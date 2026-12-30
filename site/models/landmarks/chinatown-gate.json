@@ -1,0 +1,25 @@
+{
+ "id": "chinatown-gate",
+ "name": "Chinatown gate",
+ "e": 529740.2,
+ "n": 180770.9,
+ "y": 20.99,
+ "radius": 5.4,
+ "replaces": [],
+ "lights": [
+  { "x": -1.17, "y": 3.1, "z": 2.88, "dir": [0.013, 0.861, -0.508], "kelvin": 3000, "power": 900, "colour": "#fed7b5" },
+  { "x": -2.7, "y": 6.6, "z": 2.34, "dir": [-0.175, 0.894, -0.412], "kelvin": 2800, "power": 260, "colour": "#fed4ae" },
+  { "x": -0.45, "y": 7.0, "z": 1.5, "dir": [-0.079, 0.92, -0.383], "kelvin": 2800, "power": 380, "colour": "#fed4ae" },
+  { "x": 1.17, "y": 3.1, "z": -2.88, "dir": [-0.013, 0.861, 0.508], "kelvin": 3000, "power": 900, "colour": "#fed7b5" },
+  { "x": 2.7, "y": 6.6, "z": -2.34, "dir": [0.175, 0.894, 0.412], "kelvin": 2800, "power": 260, "colour": "#fed4ae" },
+  { "x": 0.45, "y": 7.0, "z": -1.5, "dir": [0.079, 0.92, 0.383], "kelvin": 2800, "power": 380, "colour": "#fed4ae" },
+  { "x": 2.88, "y": 3.1, "z": 1.17, "dir": [-0.374, 0.861, -0.343], "kelvin": 3000, "power": 900, "colour": "#fed7b5" },
+  { "x": 3.56, "y": 6.6, "z": -0.32, "dir": [-0.175, 0.894, -0.412], "kelvin": 2800, "power": 260, "colour": "#fed4ae" },
+  { "x": 1.39, "y": 7.0, "z": 0.71, "dir": [-0.22, 0.92, -0.323], "kelvin": 2800, "power": 380, "colour": "#fed4ae" },
+  { "x": -2.88, "y": 3.1, "z": -1.17, "dir": [0.374, 0.861, 0.343], "kelvin": 3000, "power": 900, "colour": "#fed7b5" },
+  { "x": -3.56, "y": 6.6, "z": 0.32, "dir": [0.175, 0.894, 0.412], "kelvin": 2800, "power": 260, "colour": "#fed4ae" },
+  { "x": -1.39, "y": 7.0, "z": -0.71, "dir": [0.22, 0.92, 0.323], "kelvin": 2800, "power": 380, "colour": "#fed4ae" }
+ ],
+ "moving": [],
+ "note": "Not on the map, so it replaces nothing. The couplets on the posts are strokes, not words."
+}

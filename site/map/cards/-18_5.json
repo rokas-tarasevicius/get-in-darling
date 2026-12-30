@@ -1,0 +1,6 @@
+{"v":1,"tile":"-18_5","cards":[
+{"id":242481069,"of":[242481069],"axis":40.9,"parts":[{"piece":242481069,"top":15.2,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":7.95},
+{"id":836968821,"of":[836968821],"axis":-43.9,"parts":[{"piece":836968821,"top":6.0,"floors":2,"roof":{"kind":"mansard","rise":1.8}}],"looks":{},"sure":0.4,"y":8.02},
+{"id":836968822,"of":[836968822],"axis":-44.0,"parts":[{"piece":836968822,"top":5.9,"floors":2,"roof":{"kind":"mansard","rise":1.9}}],"looks":{},"sure":0.4,"y":8.05},
+{"id":836968823,"of":[836968823],"axis":-43.9,"parts":[{"piece":836968823,"top":6.0,"floors":2,"roof":{"kind":"mansard","rise":1.8}}],"looks":{},"sure":0.4,"y":7.99}
+]}

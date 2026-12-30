@@ -1,0 +1,1 @@
+{"fronts":[{"building":128072487,"edges":[3],"length":5.05,"houses":[{"x0":0,"x1":5.05,"top":12.15,"wall":{"material":"red-brick","colour":"#946450"},"storeys":[{"windows":[{"frame":"#e8e6e0"},{},{}]},{"y1":12.15,"windows":[{},{},{}]}],"ground":{},"roof":{"kind":"parapet"}}],"sure":0.7}]}

@@ -1,0 +1,6 @@
+{"v":1,"tile":"-5_5","cards":[
+{"id":168204486,"of":[168204486,168212405],"name":"Colonnade Walk","axis":23.1,"parts":[{"piece":168204486,"base":5.5,"top":25.1,"floors":6,"roof":{"kind":"flat"},"look":"main"}],"looks":{"main":{"kind":"curtain","glass":"#727e8c","frame":"#474d55","bay":1.6,"spandrel":0.25,"panel":{"material":"metal","colour":"#6a7481"}},"stone":{"order":true,"wall":{"material":"portland-stone","colour":"#a9a397"},"glass":"#3a444c","frame":"#2c2e30"}},"seen":"2025-12","sure":0.7,"y":2.81},
+{"id":536503991,"of":[536503991],"axis":-26.1,"parts":[{"piece":536503991,"top":10.1,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.51},
+{"id":536503993,"of":[536503993],"axis":-26.1,"parts":[{"piece":536503993,"top":10.1,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.5},
+{"id":542358038,"of":[542358038],"axis":-25.5,"parts":[{"piece":542358038,"top":17.2,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.52}
+]}

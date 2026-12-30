@@ -1,0 +1,35 @@
+{
+  "tracks": [
+    {"id": "contraflow", "station": "fullbeam", "title": "Contraflow", "by": "The Alan Purley Sound", "file": "contraflow.webm", "intro": 7.26, "outro": 73.42, "seconds": 75.427},
+    {"id": "temporary-lights", "station": "fullbeam", "title": "Temporary Lights", "by": "Sylvia Marsh and Her Vibes", "file": "temporary-lights.webm", "intro": 7.74, "outro": 73.56, "seconds": 78.892},
+    {"id": "man-from-the-council", "station": "fullbeam", "title": "The Man from the Council", "by": "The Alan Purley Sound", "file": "man-from-the-council.webm", "intro": 9.8, "outro": 68.58, "seconds": 75.802},
+    {"id": "ring-road", "station": "fullbeam", "title": "Ring Road", "by": "The Alan Purley Sound", "file": "ring-road.webm", "intro": 7.16, "outro": 71.64, "seconds": 77.824},
+    {"id": "see-your-house", "station": "flat94", "title": "I Can See Your House from Here", "by": "DJ Dexterity ft. Chantelle", "file": "see-your-house.webm", "bpm": 132, "beat": 0.0, "intro": 14.55, "outro": 72.727, "seconds": 87.293, "sung": [[10.76, 11.63], [21.66, 26.18], [28.94, 76.41], [79.85, 80.72]]},
+    {"id": "twenty-one-floors", "station": "flat94", "title": "Twenty-One Floors", "by": "DJ Dexterity", "file": "twenty-one-floors.webm", "bpm": 168, "beat": 0.0, "intro": 11.43, "outro": 80.0, "seconds": 91.449, "sung": [[19.88, 21.12], [22.74, 34.27], [45.6, 57.13], [65.6, 66.83], [68.45, 79.98]]},
+    {"id": "nans-kettle", "station": "flat94", "title": "Nan's Kettle", "by": "DJ Dexterity", "file": "nans-kettle.webm", "bpm": 134, "beat": 0.0, "intro": 14.33, "outro": 71.642, "seconds": 85.99},
+    {"id": "clothes-horse", "station": "flat94", "title": "Clothes Horse", "by": "Clement Hi-Power", "file": "clothes-horse.webm", "bpm": 164, "beat": 0.0, "intro": 11.71, "outro": 76.098, "seconds": 87.825},
+    {"id": "white-van", "station": "flat94", "title": "White Van", "by": "DJ Dexterity", "file": "white-van.webm", "bpm": 140, "beat": 0.0, "intro": 13.71, "outro": 68.571, "seconds": 82.306},
+    {"id": "last-bus-home", "station": "smallhours", "title": "Last Bus Home", "by": "Marguerite Bell", "file": "last-bus-home.webm", "intro": 6.11, "outro": 114.49, "sung": [[6.36, 46.3], [47.92, 71.8], [76.24, 83.54], [85.22, 100.06], [102.4, 108.34]], "seconds": 117.851},
+    {"id": "leave-the-light-on", "station": "smallhours", "title": "Leave the Light On", "by": "Otis Fairlie", "file": "leave-the-light-on.webm", "intro": 12.0, "outro": 96.0, "seconds": 103.011, "sung": [[35.9, 59.58], [71.93, 95.57]]},
+    {"id": "not-about-denise", "station": "smallhours", "title": "Not About Denise", "by": "The Closing Time Four", "file": "not-about-denise.webm", "intro": 7.87, "outro": 93.84, "seconds": 105.189},
+    {"id": "wet-pavement", "station": "smallhours", "title": "Wet Pavement", "by": "Harold Crisp", "file": "wet-pavement.webm", "intro": 7.06, "outro": 85.33, "seconds": 95.427},
+    {"id": "half-past-something", "station": "smallhours", "title": "Half Past Something", "by": "The Norman Tull Trio", "file": "half-past-something.webm", "intro": 6.27, "outro": 77.96, "seconds": 90.578},
+    {"id": "quartet-in-g", "station": "minuet", "title": "Quartet in G, slow movement", "by": "Anselm Pottinger", "file": "quartet-in-g.webm", "intro": 2.87, "outro": 92.97, "seconds": 105.569},
+    {"id": "nocturne", "station": "minuet", "title": "Nocturne No. 11", "by": "Adelaide Finch", "file": "nocturne.webm", "intro": 4.53, "outro": 91.46, "seconds": 103.242},
+    {"id": "harpsichord-concerto", "station": "minuet", "title": "Harpsichord Concerto in D", "by": "Tobias Grout", "file": "harpsichord-concerto.webm", "intro": 4.62, "outro": 78.71, "seconds": 84.076},
+    {"id": "second-staircase-waltz", "station": "minuet", "title": "The Second Staircase Waltz", "by": "Sir Cuthbert Lyle", "file": "second-staircase-waltz.webm", "intro": 5.64, "outro": 76.16, "seconds": 83.592},
+    {"id": "before-breakfast", "station": "minuet", "title": "Hampstead Heath, Before Breakfast", "by": "Edith Marlow", "file": "before-breakfast.webm", "intro": 5.12, "outro": 91.07, "seconds": 105.662},
+    {"id": "low-water", "station": "foreshore", "title": "Low Water", "by": "The Trig Lane Band", "file": "low-water.webm", "intro": 11.46, "outro": 85.55, "seconds": 98.901},
+    {"id": "clay-pipe", "station": "foreshore", "title": "Clay Pipe", "by": "The Trig Lane Band", "file": "clay-pipe.webm", "intro": 3.43, "outro": 83.15, "seconds": 90.272},
+    {"id": "queenhithe", "station": "foreshore", "title": "Queenhithe", "by": "Moira from Wapping", "file": "queenhithe.webm", "intro": 5.3, "outro": 89.82, "seconds": 96.483},
+    {"id": "tundes-tune", "station": "foreshore", "title": "Tunde's Tune", "by": "Tunde", "file": "tundes-tune.webm", "intro": 10.91, "outro": 90.0, "seconds": 100.682},
+    {"id": "what-the-river-gave-back", "station": "foreshore", "title": "What the River Gave Back", "by": "The Trig Lane Band", "file": "what-the-river-gave-back.webm", "intro": 0.0, "outro": 85.11, "seconds": 100.193}
+  ],
+  "stings": [
+    {"id": "sting-fullbeam", "station": "fullbeam", "file": "sting-fullbeam.webm", "speak": 3.29, "seconds": 6.74},
+    {"id": "sting-smallhours", "station": "smallhours", "file": "sting-smallhours.webm", "speak": 4.9, "seconds": 11.059},
+    {"id": "sting-minuet", "station": "minuet", "file": "sting-minuet.webm", "speak": 3.53, "seconds": 9.237},
+    {"id": "sting-foreshore", "station": "foreshore", "file": "sting-foreshore.webm", "speak": 4.39, "seconds": 5.401},
+    {"id": "sting-flat94", "station": "flat94", "file": "sting-flat94.webm", "speak": 2.73, "seconds": 4.633}
+  ]
+}

@@ -1,0 +1,6 @@
+{"v":1,"tile":"-10_7","cards":[
+{"id":902568195,"of":[902568195],"axis":-44.2,"parts":[{"piece":902568195,"top":8.2,"floors":2,"roof":{"kind":"gable","rise":2.9}}],"looks":{},"sure":0.4,"y":5.82},
+{"id":902568196,"of":[902568196],"axis":-44.3,"parts":[{"piece":902568196,"top":8.5,"floors":2,"roof":{"kind":"gable","rise":2.4}}],"looks":{},"sure":0.4,"y":6.02},
+{"id":902568197,"of":[902568197],"axis":-44.4,"parts":[{"piece":902568197,"top":8.4,"floors":2,"roof":{"kind":"gable","rise":2.8}}],"looks":{},"sure":0.4,"y":5.91},
+{"id":903636914,"of":[903636914,903644833,903652752,903636916,903636917],"axis":-42.7,"parts":[{"piece":903636914,"top":14.5,"floors":4,"first":3.6,"roof":{"kind":"flat"},"look":"main"},{"piece":903644833,"top":14.6,"floors":4,"first":3.6,"roof":{"kind":"flat"},"look":"main"},{"piece":903652752,"top":14.5,"floors":4,"first":3.6,"roof":{"kind":"flat"},"look":"main"},{"piece":903636916,"top":8.4,"floors":2,"first":3.6,"roof":{"kind":"flat"},"look":"main"},{"piece":903636917,"top":8.4,"floors":2,"first":3.6,"roof":{"kind":"flat"},"look":"main"}],"looks":{"main":{"kind":"windows","wall":{"material":"brown-brick","colour":"#654737"},"frame":"#d9d8d2","glass":"#4c565c","bay":3.0,"win":[1.2,1.9,0.6],"panes":[2,1],"ground":{"kind":"same"}}},"seen":"2023-05","sure":0.9,"y":6.17}
+]}

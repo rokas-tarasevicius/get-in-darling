@@ -1,0 +1,24 @@
+{
+ "id": "cenotaph",
+ "name": "The Cenotaph",
+ "e": 530160.8,
+ "n": 179858.2,
+ "y": 4.79,
+ "radius": 5.0,
+ "replaces": [
+  [
+   [530158.9, 179855.6],
+   [530162.7, 179855.6],
+   [530162.7, 179860.8],
+   [530158.9, 179860.8]
+  ]
+ ],
+ "lights": [
+  { "x": -5.55, "y": 0.3, "z": 3.43, "dir": [0.691, 0.649, -0.319], "kelvin": 3600, "power": 5200, "colour": "#fee0c8" },
+  { "x": -5.44, "y": 0.3, "z": -3.61, "dir": [0.681, 0.649, 0.34], "kelvin": 3600, "power": 5200, "colour": "#fee0c8" },
+  { "x": 5.44, "y": 0.3, "z": 3.61, "dir": [-0.681, 0.649, -0.34], "kelvin": 3600, "power": 5200, "colour": "#fee0c8" },
+  { "x": 5.55, "y": 0.3, "z": -3.43, "dir": [-0.691, 0.649, 0.319], "kelvin": 3600, "power": 5200, "colour": "#fee0c8" }
+ ],
+ "moving": [],
+ "note": "With the flags of both sides. 2026. [exempt laser: too slim for a 1 m survey] [exempt normals: the flags are single sheets of cloth]"
+}

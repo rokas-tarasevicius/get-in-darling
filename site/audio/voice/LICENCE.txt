@@ -1,0 +1,2 @@
+The voices are part of the game Get In, Darling, and under no open licence. You are free to play, film, stream and show this with the game, but not to use it in other works.
+They are synthetic: made with MOSS-VoiceGenerator and VoxCPM2 from written descriptions. They imitate nobody.

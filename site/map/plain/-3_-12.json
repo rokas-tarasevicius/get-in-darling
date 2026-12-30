@@ -1,0 +1,1 @@
+{"fronts":[{"building":235083770,"edges":[0],"length":18.8,"houses":[{"x0":0,"x1":14.6,"top":8.9,"wall":{"material":"render","colour":"#1b1d1c"},"storeys":[],"ground":{"top":4}},{"x0":14.6,"x1":18.8,"top":8.9,"wall":{"material":"metal","colour":"#72777a"},"storeys":[],"ground":{"top":4.1,"wall":{"material":"render","colour":"#1b1d1c"}},"roof":{"kind":"parapet"}}],"sure":0.5}]}

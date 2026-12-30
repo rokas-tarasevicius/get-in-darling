@@ -1,0 +1,3 @@
+{"v":1,"tile":"-9_7","cards":[
+{"id":901682797,"of":[901682797],"name":"Chelsea Gate Lodge","axis":40.6,"parts":[{"piece":901682797,"top":3.9,"floors":1,"roof":{"kind":"hip","rise":1.9,"colour":"#5c5a5a"},"look":"main"}],"looks":{"main":{"style":"georgian-brick","wall":{"material":"brown-brick","colour":"#724b3b"},"ground":{"kind":"wall","wall":{"material":"brown-brick","colour":"#724b3b"}}}},"sure":0.7,"y":7.1}
+]}

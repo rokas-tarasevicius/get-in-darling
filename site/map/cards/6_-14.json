@@ -1,0 +1,4 @@
+{"v":1,"tile":"6_-14","cards":[
+{"id":158819143,"of":[158819143],"name":"Dexters","axis":31.6,"parts":[{"piece":158819143,"top":11.0,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":32.92},
+{"id":971204267,"of":[971204267],"name":"Propeller Digital","axis":20.4,"parts":[{"piece":971204267,"top":11.8,"floors":3,"first":4.3,"roof":{"kind":"mansard","rise":1.2,"colour":"#4a4e55"},"look":"main"}],"looks":{"main":{"bay":1.5,"frame":"#dcdad3","glass":"#5c6e78","spandrel":0.8,"panel":{"material":"stucco","colour":"#d6d3ca"},"style":"georgian-brick","wall":{"material":"stock-brick","colour":"#584834"},"ground":{"kind":"same"}}},"seen":"2023-05","sure":0.7,"y":28.72}
+]}

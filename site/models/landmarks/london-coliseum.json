@@ -1,0 +1,42 @@
+{
+ "id": "london-coliseum",
+ "name": "London Coliseum",
+ "e": 530095.3,
+ "n": 180649.9,
+ "y": 16.2,
+ "radius": 18.1,
+ "replaces": [
+  [
+   [530091.4, 180645.51],
+   [530099.71, 180646.02],
+   [530099.19, 180654.41],
+   [530090.88, 180653.9]
+  ],
+  [
+   [530092.9, 180641.3],
+   [530099.2, 180641.8],
+   [530097.2, 180667.6],
+   [530091.0, 180667.2]
+  ]
+ ],
+ "lights": [
+  { "x": 0.28, "y": 21.43, "z": 4.35, "dir": [-0.025, 0.921, -0.389], "kelvin": 2910, "power": 3560, "colour": "#fed6b2" },
+  { "x": 0.23, "y": 29.68, "z": 3.6, "dir": [-0.024, 0.924, -0.381], "kelvin": 3220, "power": 2450, "colour": "#fedbbd" },
+  { "x": 0.29, "y": 17.26, "z": 4.55, "dir": [-0.013, 0.979, -0.204], "kelvin": 3070, "power": 1080, "colour": "#fed8b8" },
+  { "x": 4.35, "y": 21.43, "z": -0.28, "dir": [-0.389, 0.921, 0.025], "kelvin": 2910, "power": 3560, "colour": "#fed6b2" },
+  { "x": 3.6, "y": 29.68, "z": -0.23, "dir": [-0.381, 0.924, 0.024], "kelvin": 3220, "power": 2450, "colour": "#fedbbd" },
+  { "x": 4.55, "y": 17.26, "z": -0.29, "dir": [-0.204, 0.979, 0.013], "kelvin": 3070, "power": 1080, "colour": "#fed8b8" },
+  { "x": -0.28, "y": 21.43, "z": -4.35, "dir": [0.025, 0.921, 0.389], "kelvin": 2910, "power": 3560, "colour": "#fed6b2" },
+  { "x": -0.23, "y": 29.68, "z": -3.6, "dir": [0.024, 0.924, 0.381], "kelvin": 3220, "power": 2450, "colour": "#fedbbd" },
+  { "x": -0.29, "y": 17.26, "z": -4.55, "dir": [0.013, 0.979, 0.204], "kelvin": 3070, "power": 1080, "colour": "#fed8b8" },
+  { "x": -4.35, "y": 21.43, "z": 0.28, "dir": [0.389, 0.921, -0.025], "kelvin": 2910, "power": 3560, "colour": "#fed6b2" },
+  { "x": -3.6, "y": 29.68, "z": 0.23, "dir": [0.381, 0.924, -0.024], "kelvin": 3220, "power": 2450, "colour": "#fedbbd" },
+  { "x": -4.55, "y": 17.26, "z": 0.29, "dir": [0.204, 0.979, -0.013], "kelvin": 3070, "power": 1080, "colour": "#fed8b8" }
+ ],
+ "moving": [
+  { "node": "coliseum", "kind": "globe" },
+  { "node": "coliseum-1", "kind": "globe" },
+  { "node": "coliseum-2", "kind": "globe" }
+ ],
+ "note": "The surveyed street frontage remains in place. Globe revolves about the vertical axle. [exempt laser: the laser misses the open iron globe and its bracket. The mapped top is 55.3 m OD and the stone cap is at 49.2 m OD]"
+}

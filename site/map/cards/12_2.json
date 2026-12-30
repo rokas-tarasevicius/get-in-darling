@@ -1,0 +1,3 @@
+{"v":1,"tile":"12_2","cards":[
+{"id":100614968,"of":[100614968],"axis":25.3,"parts":[{"piece":100614968,"top":11.6,"floors":4,"first":2.9,"roof":{"kind":"hip","rise":1.9,"colour":"#6b5750"},"look":"main"}],"looks":{"main":{"wall":{"material":"red-brick","colour":"#9a543f"},"frame":"#d6d6d0","glass":"#56626a","bay":3.2,"win":[1.9,1.4,0.9],"style":"industrial","panel":{"material":"render","colour":"#c9c5bb"},"panes":[3,1],"ground":{"kind":"wall","wall":{"material":"red-brick","colour":"#9a543f"}}}},"seen":"2019-09","sure":0.9,"y":3.17}
+]}

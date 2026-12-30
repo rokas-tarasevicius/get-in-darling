@@ -1,0 +1,4 @@
+{"v":1,"tile":"9_-14","cards":[
+{"id":2809590,"of":[2809590],"name":"Holborn Studios","axis":-34.7,"parts":[{"piece":2809590,"top":10.8,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":19.42},
+{"id":208999692,"of":[208999692],"name":"Angel Wharf","axis":-33.2,"parts":[{"piece":208999692,"top":20.1,"floors":6,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":19.56}
+]}

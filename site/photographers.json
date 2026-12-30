@@ -1,0 +1,946 @@
+[
+  "4004",
+  "a-sav",
+  "agatefilm",
+  "alfa145",
+  "amaiman",
+  "ameanea",
+  "andreymaznyak",
+  "arturoae",
+  "asturksever",
+  "athuler",
+  "ccossio",
+  "cernbyln",
+  "chuck",
+  "cueditsmaps",
+  "cyclestreets",
+  "damianb",
+  "davidsong",
+  "domdomegg",
+  "dsmm",
+  "ecatmur",
+  "egorka",
+  "erias",
+  "filipb",
+  "firefishy",
+  "flestergomes11",
+  "flox",
+  "gd91021",
+  "geoengtechel",
+  "gness",
+  "goobersmash",
+  "ilyankou",
+  "jeepjockey",
+  "jeffreymartin",
+  "jethro10",
+  "jpennycook",
+  "julianlb",
+  "kgvx",
+  "kieran",
+  "laye",
+  "luftwright",
+  "mapeadora",
+  "marikocco",
+  "martinshadok",
+  "matth81",
+  "mdroads",
+  "miguel_andrade",
+  "milhouse",
+  "NatchaponJ",
+  "nb2375",
+  "oliur",
+  "paulbiv",
+  "pbb",
+  "peterleth",
+  "petya_kangalova",
+  "potaro67v",
+  "qungo",
+  "Reeal360man",
+  "richlv",
+  "ris",
+  "robot8a",
+  "rsandu",
+  "rskedgell",
+  "RyanBush",
+  "secresearch_b2026",
+  "Semir_Mapillary",
+  "simontingle1",
+  "sk53bis",
+  "smsm1",
+  "southglos",
+  "Stefdegreef",
+  "stonoga",
+  "streetograph",
+  "tallguy",
+  "tcoppel",
+  "thetornado76",
+  "tiras",
+  "tommorris",
+  "tonys999",
+  "tryl",
+  "tumblecow",
+  "txllxt",
+  "vlivyur",
+  "wasd42",
+  "yannick01",
+  "zeyy",
+  {
+    "name": "Alpin Stewart",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/4281655"
+    ]
+  },
+  {
+    "name": "Andrew Abbott",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=143890985",
+      "https://commons.wikimedia.org/?curid=151104857"
+    ]
+  },
+  {
+    "name": "Andrew Wilson",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=119873529"
+    ]
+  },
+  {
+    "name": "Basher Eyre",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=110694992",
+      "https://www.geograph.org.uk/photo/4892257",
+      "https://www.geograph.org.uk/photo/4892264",
+      "https://www.geograph.org.uk/photo/5221234",
+      "https://www.geograph.org.uk/photo/6351375",
+      "https://www.geograph.org.uk/photo/6351379",
+      "https://www.geograph.org.uk/photo/7563026",
+      "https://www.geograph.org.uk/photo/7563027",
+      "https://www.geograph.org.uk/photo/7563031",
+      "https://www.geograph.org.uk/photo/7563434",
+      "https://www.geograph.org.uk/photo/764398"
+    ]
+  },
+  {
+    "name": "Bikeboy",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=166457967"
+    ]
+  },
+  {
+    "name": "Bill Boaden",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=157768896"
+    ]
+  },
+  {
+    "name": "Bryn Holmes",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=160693948",
+      "https://commons.wikimedia.org/?curid=160881855",
+      "https://www.geograph.org.uk/photo/7746410"
+    ]
+  },
+  {
+    "name": "Chris Whippet",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=130232795",
+      "https://commons.wikimedia.org/?curid=130232839",
+      "https://commons.wikimedia.org/?curid=132186652",
+      "https://commons.wikimedia.org/?curid=132186750",
+      "https://commons.wikimedia.org/wiki/File:Mr_Fogg%27s_Tavern,_Covent_Garden_-_geograph.org.uk_-_5499446.jpg",
+      "https://www.geograph.org.uk/photo/1135690"
+    ]
+  },
+  {
+    "name": "Christine Matthews",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=106005478",
+      "https://commons.wikimedia.org/?curid=13849125"
+    ]
+  },
+  {
+    "name": "DS Pugh",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=165662833",
+      "https://commons.wikimedia.org/?curid=165662837",
+      "https://commons.wikimedia.org/?curid=165670041",
+      "https://www.geograph.org.uk/photo/5628908",
+      "https://www.geograph.org.uk/photo/7688559",
+      "https://www.geograph.org.uk/photo/7688561",
+      "https://www.geograph.org.uk/photo/7688562"
+    ]
+  },
+  {
+    "name": "David Anstiss",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=105486251"
+    ]
+  },
+  {
+    "name": "David Howard",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=134510849",
+      "https://commons.wikimedia.org/?curid=157883659",
+      "https://commons.wikimedia.org/?curid=159630108",
+      "https://commons.wikimedia.org/wiki/File:Aldwych_at_the_corner_of_The_Strand_-_geograph.org.uk_-_7503272.jpg",
+      "https://commons.wikimedia.org/wiki/File:Shops_on_The_Strand_-_geograph.org.uk_-_7498645.jpg"
+    ]
+  },
+  {
+    "name": "Des Blenkinsopp",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=161784554"
+    ]
+  },
+  {
+    "name": "Eirian Evans",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=148545482"
+    ]
+  },
+  {
+    "name": "Fernweh",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=128336953"
+    ]
+  },
+  {
+    "name": "Jennifer Petrie",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=183938061"
+    ]
+  },
+  {
+    "name": "Jim Osley",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=136594438",
+      "https://www.geograph.org.uk/photo/4251530"
+    ]
+  },
+  {
+    "name": "John Baker",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=127617638"
+    ]
+  },
+  {
+    "name": "Jonathan Clitheroe",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=109793666"
+    ]
+  },
+  {
+    "name": "Kevin Gordon",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=13406824"
+    ]
+  },
+  {
+    "name": "Michael Garlick",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=127967244",
+      "https://commons.wikimedia.org/?curid=127967346",
+      "https://commons.wikimedia.org/?curid=127967362"
+    ]
+  },
+  {
+    "name": "Mike Quinn",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=138503591",
+      "https://commons.wikimedia.org/?curid=140450553",
+      "https://www.geograph.org.uk/photo/5470585",
+      "https://www.geograph.org.uk/photo/5632469"
+    ]
+  },
+  {
+    "name": "Mr Ignavy",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=170429451",
+      "https://commons.wikimedia.org/?curid=170531993",
+      "https://commons.wikimedia.org/?curid=170532025"
+    ]
+  },
+  {
+    "name": "N Chadwick",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=108984424",
+      "https://commons.wikimedia.org/?curid=157509784",
+      "https://commons.wikimedia.org/?curid=159714902",
+      "https://commons.wikimedia.org/wiki/File:Corner_of_William_IV_St_-_geograph.org.uk_-_8057575.jpg",
+      "https://commons.wikimedia.org/wiki/File:William_IV_St_-_geograph.org.uk_-_8057576.jpg",
+      "https://www.geograph.org.uk/photo/5590738",
+      "https://www.geograph.org.uk/photo/7379206"
+    ]
+  },
+  {
+    "name": "Nigel Cox",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/1311476"
+    ]
+  },
+  {
+    "name": "Oast House Archive",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:449_The_Strand_-_geograph.org.uk_-_4422355.jpg",
+      "https://commons.wikimedia.org/wiki/File:Berwick_Street_-_geograph.org.uk_-_4581840.jpg"
+    ]
+  },
+  {
+    "name": "PAUL FARMER",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=116206439",
+      "https://commons.wikimedia.org/?curid=14395032",
+      "https://commons.wikimedia.org/wiki/File:2_Temple_Place.jpg",
+      "https://commons.wikimedia.org/wiki/File:Two_Temple_Place_-_geograph.org.uk_-_5296077.jpg"
+    ]
+  },
+  {
+    "name": "Paul Gillett",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=138284580"
+    ]
+  },
+  {
+    "name": "Paul Williams",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Charterhouse_Street_St_John_Street_Junction_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:Fabric_Club_London_2017.jpg",
+      "https://commons.wikimedia.org/wiki/File:Fabric_Club_London_and_Club_Reina_2017.jpg"
+    ]
+  },
+  {
+    "name": "Rob Farrow",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Twinings_on_The_Strand_-_geograph.org.uk_-_3360384.jpg"
+    ]
+  },
+  {
+    "name": "Robert Eva",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=134179284",
+      "https://commons.wikimedia.org/?curid=134180025"
+    ]
+  },
+  {
+    "name": "Robert Lamb",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=105694333",
+      "https://commons.wikimedia.org/?curid=123890377",
+      "https://commons.wikimedia.org/?curid=125298389",
+      "https://commons.wikimedia.org/?curid=132554580",
+      "https://commons.wikimedia.org/?curid=132555007",
+      "https://commons.wikimedia.org/?curid=143717265",
+      "https://commons.wikimedia.org/wiki/File:View_of_Arundel_House_from_Lakwena%27s_Art_Garden_on_the_roof_of_Temple_Station_-_geograph.org.uk_-_6987100.jpg",
+      "https://commons.wikimedia.org/wiki/File:View_of_Arundel_House_from_Temple_Place_-_geograph.org.uk_-_4627926.jpg",
+      "https://commons.wikimedia.org/wiki/File:View_up_Surrey_Street_from_Temple_Place_-_geograph.org.uk_-_6609173.jpg"
+    ]
+  },
+  {
+    "name": "Robin Stott",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/3948593"
+    ]
+  },
+  {
+    "name": "Robin Webster",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=139001154",
+      "https://commons.wikimedia.org/wiki/File:Fabric_Club_London_Smiths_of_Smithfield_2020.jpg",
+      "https://www.geograph.org.uk/photo/5546554",
+      "https://www.geograph.org.uk/photo/5546560",
+      "https://www.geograph.org.uk/photo/5546862",
+      "https://www.geograph.org.uk/photo/5547139",
+      "https://www.geograph.org.uk/photo/7320441",
+      "https://www.geograph.org.uk/photo/7320454"
+    ]
+  },
+  {
+    "name": "Ruth Sharville",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/1224929",
+      "https://www.geograph.org.uk/photo/1225036"
+    ]
+  },
+  {
+    "name": "Stefan Czapski",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=155185529"
+    ]
+  },
+  {
+    "name": "Stephen Richards",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=110426363",
+      "https://commons.wikimedia.org/?curid=131342318"
+    ]
+  },
+  {
+    "name": "Steve Fareham",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/699102"
+    ]
+  },
+  {
+    "name": "Stuart Taylor",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=141963978"
+    ]
+  },
+  {
+    "name": "ad acta",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=119784509"
+    ]
+  },
+  {
+    "name": "APK",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=192535213",
+      "https://commons.wikimedia.org/?curid=192760579",
+      "https://commons.wikimedia.org/?curid=193164119"
+    ]
+  },
+  {
+    "name": "Aethonatic",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:London_Coliseum_-_17_May_2026.jpg",
+      "https://commons.wikimedia.org/wiki/File:St._Martin%27s_Lane_retail_units_(1)_-_17_May_2026.jpg",
+      "https://commons.wikimedia.org/wiki/File:St._Martin%27s_Lane_retail_units_-_17_May_2026.jpg"
+    ]
+  },
+  {
+    "name": "Amanda Slater",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=198682721"
+    ]
+  },
+  {
+    "name": "Andy Li",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Bella_Italia,_St_Martins_Lane,_London_2025-07-11.jpg"
+    ]
+  },
+  {
+    "name": "Bex Walton",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=166049162"
+    ]
+  },
+  {
+    "name": "Bex Walton",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=189968385"
+    ]
+  },
+  {
+    "name": "CAPTAIN RAJU",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=161482058"
+    ]
+  },
+  {
+    "name": "CVB",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=153177377"
+    ]
+  },
+  {
+    "name": "Chris Thomas-Atkin",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=140762933"
+    ]
+  },
+  {
+    "name": "Donnchadh H",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=174952299"
+    ]
+  },
+  {
+    "name": "Doyle of London",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=116458951"
+    ]
+  },
+  {
+    "name": "Ewan Munro",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=171464058",
+      "https://commons.wikimedia.org/wiki/File:Comptoir_Gascon,_Smithfield,_2025-08-14.jpg"
+    ]
+  },
+  {
+    "name": "Ewan Munro from London, UK",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=22398879",
+      "https://commons.wikimedia.org/wiki/File:El_Vino,_Fleet_Street,_EC4_(3717382621).jpg"
+    ]
+  },
+  {
+    "name": "Ewan-M",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Old_Bell,_Fleet_Street,_EC4_-_4225541616.jpg"
+    ]
+  },
+  {
+    "name": "Ewan-M",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=174493968",
+      "https://commons.wikimedia.org/?curid=174744843",
+      "https://commons.wikimedia.org/?curid=177013360",
+      "https://commons.wikimedia.org/?curid=185735513",
+      "https://commons.wikimedia.org/?curid=185735517",
+      "https://commons.wikimedia.org/wiki/File:Alchemist,_Covent_Garden,_WC2.jpg",
+      "https://commons.wikimedia.org/wiki/File:Beduin,_Smithfield,_EC1.jpg",
+      "https://commons.wikimedia.org/wiki/File:Colonel_Saab,_Trafalgar_Square,_WC2.jpg",
+      "https://commons.wikimedia.org/wiki/File:Draft_House,_Smithfield,_EC1.jpg",
+      "https://commons.wikimedia.org/wiki/File:Fable,_Holborn,_EC1_-_2026-03-28.jpg",
+      "https://commons.wikimedia.org/wiki/File:Fabric,_Smithfield,_EC1_-_54727374281.jpg",
+      "https://commons.wikimedia.org/wiki/File:Mr_Fogg%27s_Tavern,_Covent_Garden,_WC2.jpg",
+      "https://commons.wikimedia.org/wiki/File:Old_Bank_of_England,_Fleet_Street,_EC4.jpg",
+      "https://commons.wikimedia.org/wiki/File:One_Tun,_Hatton_Garden,_2026-03-22.jpg",
+      "https://commons.wikimedia.org/wiki/File:Simmons,_Smithfield,_EC1.jpg",
+      "https://commons.wikimedia.org/wiki/File:Temple_of_Art_and_Music,_Smithfield,_EC1.jpg",
+      "https://commons.wikimedia.org/wiki/File:Ye_Olde_Cock_Tavern,_Fleet_Street,_2025-10-07.jpg"
+    ]
+  },
+  {
+    "name": "Fred Romero from Paris, France",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:London_-_El_Vino.jpg"
+    ]
+  },
+  {
+    "name": "It's No Game",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=141494363",
+      "https://commons.wikimedia.org/wiki/File:Cheapside_(49159142098).jpg",
+      "https://commons.wikimedia.org/wiki/File:St_Martin%27s_Lane_April_2022.jpg"
+    ]
+  },
+  {
+    "name": "Jim Linwood from London",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=115132072",
+      "https://commons.wikimedia.org/?curid=115132122",
+      "https://commons.wikimedia.org/?curid=115132166",
+      "https://commons.wikimedia.org/?curid=115132207",
+      "https://commons.wikimedia.org/?curid=115132220"
+    ]
+  },
+  {
+    "name": "Karlunun",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Strand_Arundel_Abend_London_225_20220425_2042.jpg"
+    ]
+  },
+  {
+    "name": "Matt Brown",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=129955926",
+      "https://commons.wikimedia.org/wiki/File:Smithfield_Market_Old_Market_building.jpg",
+      "https://commons.wikimedia.org/wiki/File:Ye_Olde_Cock_Tavern_3_May_2023.jpg"
+    ]
+  },
+  {
+    "name": "Matt Brown",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Charing_Cross_station_hotel_2025-07-03.jpg",
+      "https://commons.wikimedia.org/wiki/File:London_Coliseum_2026-10-25.jpg",
+      "https://commons.wikimedia.org/wiki/File:London_Coliseum_Theatre_tower_2025-12-09.jpg",
+      "https://commons.wikimedia.org/wiki/File:London_Museum_entrance_2026-11-09.jpg",
+      "https://commons.wikimedia.org/wiki/File:Two_Temple_Place_2025-08-10.jpg"
+    ]
+  },
+  {
+    "name": "Mx. Granger",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:17_Charterhouse_Street_1.jpg",
+      "https://commons.wikimedia.org/wiki/File:17_Charterhouse_Street_2.jpg"
+    ]
+  },
+  {
+    "name": "N Chadwick",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=158587961"
+    ]
+  },
+  {
+    "name": "Nigel Thompson",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=158891080"
+    ]
+  },
+  {
+    "name": "No Swan So Fine",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Western_Corner_Block_Of_Former_Charing_Cross_Hospital,_Covent_Garden,_March_2022.jpg"
+    ]
+  },
+  {
+    "name": "Paul the Archivist",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=62612935",
+      "https://commons.wikimedia.org/wiki/File:67-77_Charterhouse_Street,_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:79-83_Charterhouse_Street,_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:Browns_Restaurant,_St_Martin%27s_Lane,_London.jpg"
+    ]
+  },
+  {
+    "name": "Peter Trimming",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=136304281"
+    ]
+  },
+  {
+    "name": "Philafrenzy",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:190_Strand_7_Jan_2017_03.jpg",
+      "https://commons.wikimedia.org/wiki/File:Globe_House,_British_American_Tobacco,_Temple_Place_07.jpg",
+      "https://commons.wikimedia.org/wiki/File:Junction_of_Essex_Street_and_Strand.jpg"
+    ]
+  },
+  {
+    "name": "Reading Tom from Reading, UK",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=124760639",
+      "https://commons.wikimedia.org/?curid=124760641"
+    ]
+  },
+  {
+    "name": "Ricardalovesmonuments",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=122902386",
+      "https://commons.wikimedia.org/wiki/File:187_Fleet_Street_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:90_St_Martin%27s_Lane_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:Building_on_Strand_London.jpg",
+      "https://commons.wikimedia.org/wiki/File:Old_Bank_of_England_London.jpg"
+    ]
+  },
+  {
+    "name": "Roy Katzenberg",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=158253758",
+      "https://commons.wikimedia.org/wiki/File:Protestant_Truth_Society,_184_Fleet_Street,_London_EC4A_2HJ.jpg"
+    ]
+  },
+  {
+    "name": "Shkuru Afshar",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=132027516"
+    ]
+  },
+  {
+    "name": "Sludge G",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=183843926",
+      "https://commons.wikimedia.org/?curid=183843927",
+      "https://commons.wikimedia.org/?curid=183843929"
+    ]
+  },
+  {
+    "name": "Spudgun67",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=75549860",
+      "https://commons.wikimedia.org/wiki/File:61_St_Martin%27s_Lane.JPG",
+      "https://commons.wikimedia.org/wiki/File:Saracen%27s_Head_-_5_Snow_Hill_London_EC1A_2DP.jpg",
+      "https://commons.wikimedia.org/wiki/File:Site_of_Anderton%27s_Hotel_165-167_Fleet_Street_EC4A_2EA.jpg"
+    ]
+  },
+  {
+    "name": "Spudgun67",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:M_Hoare_37_Fleet_Street.jpg"
+    ]
+  },
+  {
+    "name": "Sunil060902",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 3.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=6244413",
+      "https://commons.wikimedia.org/?curid=4502992",
+      "https://commons.wikimedia.org/?curid=4858579",
+      "https://commons.wikimedia.org/?curid=6306449"
+    ]
+  },
+  {
+    "name": "Sunil060902",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=83567679",
+      "https://commons.wikimedia.org/?curid=83567677",
+      "https://commons.wikimedia.org/?curid=167272377",
+      "https://commons.wikimedia.org/?curid=110293467"
+    ]
+  },
+  {
+    "name": "The wub",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:15_and_16_Fleet_Street_-_2023-09-08.jpg",
+      "https://commons.wikimedia.org/wiki/File:17_Fleet_Street_-_2023-09-08.jpg",
+      "https://commons.wikimedia.org/wiki/File:DC_Thomson_building,_186_Fleet_Street_2026-03-05.jpg",
+      "https://commons.wikimedia.org/wiki/File:Goslings_Bank_sign,_19_Fleet_Street_2026-03-05.jpg",
+      "https://commons.wikimedia.org/wiki/File:St_Mary-le-Bow_church_clock_-_2022-09-10.jpg"
+    ]
+  },
+  {
+    "name": "TheFrog001",
+    "provider": "Wikimedia Commons",
+    "licence": "CC0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=92394846",
+      "https://commons.wikimedia.org/wiki/File:Temple_station_entrance_2020.jpg"
+    ]
+  },
+  {
+    "name": "Tom Page",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=145199692"
+    ]
+  },
+  {
+    "name": "Tony Hisgett from Birmingham, UK",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Fleet_Street_1_(4866721420).jpg",
+      "https://commons.wikimedia.org/wiki/File:Fleet_Street_2_(4866733386).jpg"
+    ]
+  },
+  {
+    "name": "Turini2",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=110255736"
+    ]
+  },
+  {
+    "name": "Victor Ochieng",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=171445811"
+    ]
+  },
+  {
+    "name": "amandabhslater",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=174387215"
+    ]
+  },
+  {
+    "name": "bob walker",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=133996972"
+    ]
+  },
+  {
+    "name": "cowbridgeguide.co.uk",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 3.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=58637562"
+    ]
+  },
+  {
+    "name": "k7hpn",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=198038956"
+    ]
+  },
+  {
+    "name": "lamblukas",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY 4.0",
+    "sources": [
+      "https://commons.wikimedia.org/?curid=194567630",
+      "https://commons.wikimedia.org/?curid=194567705"
+    ]
+  },
+  {
+    "name": "Graham Horn",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/1492658"
+    ]
+  },
+  {
+    "name": "Thomas Nugent",
+    "provider": "Geograph",
+    "licence": "CC BY-SA 2.0",
+    "sources": [
+      "https://www.geograph.org.uk/photo/8242956"
+    ]
+  },
+  {
+    "name": "Lobster1",
+    "provider": "Wikimedia Commons",
+    "licence": "CC BY-SA 3.0",
+    "sources": [
+      "https://commons.wikimedia.org/wiki/File:Temple_Place_London_-_panoramio.jpg"
+    ]
+  }
+]

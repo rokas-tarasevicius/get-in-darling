@@ -1,0 +1,4 @@
+{"v":1,"tile":"0_9","cards":[
+{"id":15908683,"of":[15908683,101866139,101866138],"axis":36.8,"parts":[{"piece":15908683,"top":75.4,"floors":22,"first":5.0,"roof":{"kind":"flat","plant":3.0},"look":"main"},{"piece":101866139,"top":8.0,"floors":2,"roof":{"kind":"flat"},"look":"main"},{"piece":101866138,"top":42.6,"floors":12,"roof":{"kind":"flat","plant":3.0},"look":"main"}],"looks":{"main":{"kind":"windows","bay":3.0,"frame":"#2c2e30","glass":"#53636e","spandrel":0.8,"panel":{"material":"metal","colour":"#4a5257"},"wall":{"material":"brown-brick","colour":"#6a4b40"},"win":[1.8,2.3,0.5],"panes":[2,1],"ground":{"kind":"glass"}}},"seen":"2023-05","sure":0.9,"y":3.38},
+{"id":987221812,"of":[987221812],"axis":-40.3,"parts":[{"piece":987221812,"top":17.0,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":3.31}
+]}

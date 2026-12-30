@@ -1,0 +1,36 @@
+{
+ "id": "elephant-town-centre-north",
+ "name": "Lumina House, Elephant and Castle town centre",
+ "e": 532010.0,
+ "n": 178930.0,
+ "y": 2.6,
+ "radius": 71.7,
+ "replaces": [
+  [
+   [531978.34, 178950.29],
+   [531975.28, 178940.56],
+   [531996.62, 178933.87],
+   [531999.36, 178942.57],
+   [532012.31, 178943.09],
+   [532017.84, 178960.56],
+   [532024.4, 178980.67],
+   [532000.32, 178975.51],
+   [531993.3, 178971.87],
+   [531993.57, 178977.81],
+   [531978.6, 178978.42],
+   [531979.08, 178990.35],
+   [531971.91, 178990.63],
+   [531971.43, 178978.71],
+   [531970.13, 178950.64]
+  ],
+  [
+   [532056.95, 178920.2],
+   [532066.11, 178954.33],
+   [532046.34, 178959.6],
+   [532037.17, 178925.49]
+  ]
+ ],
+ "lights": [],
+ "moving": [],
+ "note": "Lower storeys towards the inner square and the four storeys between the blocks are drawn from the map and from their neighbours: no open picture shows them finished. [exempt laser: rebuilt since the survey]"
+}

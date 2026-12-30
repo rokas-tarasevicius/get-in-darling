@@ -1,0 +1,9 @@
+The pictures of signs (*.webp) are cut from street photographs by contributors to Mapillary and are under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+photographs.json names the photographers and links the originals.
+
+The lists (*.json) are made from OpenStreetMap, © OpenStreetMap contributors, under the ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+They also hold information of the Food Standards Agency under the Open Government Licence v3.0: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+The drawings in brands/photographs/ are traced from photographs by contributors to Mapillary and are under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Those in brands/commons/ come from Wikimedia Commons. Each of these files has its own credit in credits.json.
+The marks themselves belong to the businesses they stand for. No licence for them is given or implied.

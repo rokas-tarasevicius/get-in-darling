@@ -1,0 +1,6 @@
+{"v":1,"tile":"14_-10","cards":[
+{"id":274594506,"of":[274594506,374275228],"axis":-28.6,"parts":[{"ring":[3783.42,-2325.58,3788.47,-2317.54,3788.24,-2297.95,3801.25,-2297.97,3801.76,-2321.98,3785.95,-2347.99,3760.96,-2328.62,3770.7,-2313.53],"top":37.7,"floors":11,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":15.36},
+{"id":274602424,"of":[274602424],"name":"Avant Garde Tower","axis":-37.7,"parts":[],"looks":{"tower":{"kind":"curtain","glass":"#6d8b91","frame":"#a9b1b2","bay":1.5,"spandrel":0.45,"panel":{"material":"metal","colour":"#b6bcbb"},"balcony":{"kind":"glass","every":2,"at":0,"wide":3.0,"out":1.2,"colour":"#b9c6c6"},"accents":["#3f8a5e"],"ground":{"kind":"glass"}},"crown":{"kind":"curtain","glass":"#4a6f90","frame":"#2f3d49","bay":1.6,"spandrel":0.4,"panel":{"material":"metal","colour":"#3f5566"}},"core":{"blind":"panels","kind":"blank","bay":3.2,"wall":{"material":"metal","colour":"#77767a"}}},"seen":"2025-06","sure":0.9,"y":14.75},
+{"id":373118158,"of":[373118158],"axis":-10.3,"parts":[{"piece":373118158,"top":9.7,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":16.09},
+{"id":373262270,"of":[373262270],"axis":-15.0,"parts":[{"piece":373262270,"top":13.2,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":16.27}
+]}

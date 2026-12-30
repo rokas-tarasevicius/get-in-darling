@@ -1,0 +1,5 @@
+{"v":1,"tile":"-12_5","cards":[
+{"id":12145169,"of":[12145169],"axis":-44.4,"parts":[{"piece":12145169,"top":22.7,"floors":7,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":6.55},
+{"id":121523403,"of":[121523403],"axis":-36.4,"parts":[{"piece":121523403,"top":7.6,"floors":2,"roof":{"kind":"gable","rise":3.4}}],"looks":{},"sure":0.4,"y":7.57},
+{"id":891872924,"of":[891872924],"axis":-34.2,"parts":[{"piece":891872924,"top":10.1,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":8.09}
+]}

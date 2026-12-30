@@ -1,0 +1,2 @@
+Everything in this folder is under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Made from photographs by the contributors to Mapillary whom the field "by" of each list (*.json) names.

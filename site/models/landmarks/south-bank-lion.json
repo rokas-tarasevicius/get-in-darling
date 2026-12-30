@@ -1,0 +1,22 @@
+{
+ "id": "south-bank-lion",
+ "name": "South Bank Lion",
+ "e": 530602.4,
+ "n": 179674.9,
+ "y": 8.0,
+ "radius": 3.8,
+ "replaces": [
+  [
+   [530604.44, 179671.83],
+   [530605.01, 179677.43],
+   [530600.49, 179677.9],
+   [530599.91, 179672.3]
+  ]
+ ],
+ "lights": [
+  { "x": 4.4, "y": 0.3, "z": 4.6, "dir": [-0.567, 0.632, -0.529], "kelvin": 3200, "power": 2600, "colour": "#fedabc" },
+  { "x": 5.0, "y": 0.3, "z": -2.5, "dir": [-0.656, 0.643, 0.394], "kelvin": 3200, "power": 2600, "colour": "#fedabc" }
+ ],
+ "moving": [],
+ "note": "With its pedestal. 2026. [exempt laser: too small for a 1 m survey] [exempt normals: the lion is one sculpted skin] [exempt ground: stands on the bridge approach, 4 m above the river walk]"
+}

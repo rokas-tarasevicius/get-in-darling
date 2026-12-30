@@ -1,0 +1,17 @@
+[
+  {"family": "BL Roman", "file": "roman.woff2", "weight": 400, "use": "carved Roman capitals: hotels, tailors, jewellers"},
+  {"family": "BL Garamond", "file": "garamond.woff2", "weight": 700, "use": "refined serif: restaurants, bookshops, galleries"},
+  {"family": "BL Didone", "file": "didone.woff2", "weight": 600, "use": "Didone: fashion, perfume, salons"},
+  {"family": "BL Grotesque", "file": "grotesque.woff2", "weight": 800, "use": "heavy grotesque: modern shops, supermarkets, box signs"},
+  {"family": "BL Geometric", "file": "geometric.woff2", "weight": 400, "use": "light geometric sans: modern shops, coffee, offices"},
+  {"family": "BL Gothic", "file": "gothic.woff2", "weight": 400, "use": "condensed gothic: pubs, takeaways, betting"},
+  {"family": "BL Humanist", "file": "humanist.woff2", "weight": 600, "use": "Gill and Johnston manner: stations, chemists, institutions"},
+  {"family": "BL Victorian", "file": "victorian.woff2", "weight": 900, "use": "fat-face capitals: pubs, gold leaf, theatres"},
+  {"family": "BL Brush", "file": "brush.woff2", "weight": 400, "use": "brush script: trattorias, cafes, signwriters"},
+  {"family": "BL Monoline", "file": "monoline.woff2", "weight": 400, "use": "monoline script: neon, restaurants"},
+  {"family": "BL Deco", "file": "deco.woff2", "weight": 400, "use": "art deco: theatres, cinemas, Soho bars"},
+  {"family": "BL Slab", "file": "slab.woff2", "weight": 700, "use": "slab: ironmongers, off-licences, butchers"},
+  {"family": "BL Typewriter", "file": "typewriter.woff2", "weight": 700, "use": "typewriter: cafes, record shops"},
+  {"family": "BL Handdrawn", "file": "handdrawn.woff2", "weight": 700, "use": "hand-drawn capitals: cafes, bakeries"},
+  {"family": "BL Nameplate", "file": "nameplate.woff2", "weight": 700, "use": "condensed bold grotesque: London street-name plates"}
+]

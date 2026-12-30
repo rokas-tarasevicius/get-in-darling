@@ -1,0 +1,4 @@
+{"v":1,"tile":"5_6","cards":[
+{"id":88832749,"of":[88832749],"name":"Lambeth County Court","axis":36.2,"parts":[{"piece":88832749,"top":10.0,"floors":2,"first":5.0,"roof":{"kind":"flat"},"look":"main"}],"looks":{"main":{"wall":{"material":"red-brick","colour":"#82503f"},"frame":"#dcdad2","glass":"#4c5358","bay":3.35,"win":[1.6,2.7,0.9],"panel":{"material":"portland-stone","colour":"#c1bdb1"},"ground":{"kind":"same"},"kind":"windows","panes":[3,4]}},"sure":0.9,"y":4.19},
+{"id":88847308,"of":[88847308],"axis":-31.5,"parts":[{"piece":88847308,"top":11.3,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":4.09}
+]}

@@ -1,0 +1,30 @@
+{
+ "id": "elephant-town-centre-south",
+ "name": "Viola House and Trocadero House, Elephant and Castle town centre",
+ "e": 532010.0,
+ "n": 178930.0,
+ "y": 2.6,
+ "radius": 73.4,
+ "replaces": [
+  [
+   [532007.05, 178881.26],
+   [532028.42, 178874.5],
+   [532049.13, 178867.96],
+   [532055.57, 178888.22],
+   [532052.5, 178889.19],
+   [532055.57, 178899.17],
+   [532057.0, 178903.83],
+   [532046.23, 178907.11],
+   [532044.81, 178902.45],
+   [532034.9, 178905.48],
+   [532013.49, 178912.48],
+   [531992.82, 178918.8],
+   [531986.34, 178897.68],
+   [531989.19, 178896.81],
+   [531986.34, 178887.8]
+  ]
+ ],
+ "lights": [],
+ "moving": [],
+ "note": "Lower storeys towards the inner square and the four storeys between the blocks are drawn from the map and from their neighbours: no open picture shows them finished. [exempt laser: rebuilt since the survey]"
+}

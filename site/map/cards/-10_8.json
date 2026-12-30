@@ -1,0 +1,4 @@
+{"v":1,"tile":"-10_8","cards":[
+{"id":903070689,"of":[903070689],"name":"Block A","axis":-42.9,"parts":[{"piece":903070689,"top":7.4,"floors":2,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.4},
+{"id":903131321,"of":[903131321],"axis":36.1,"parts":[{"piece":903131321,"top":11.5,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":6.84}
+]}

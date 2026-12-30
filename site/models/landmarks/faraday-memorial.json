@@ -1,0 +1,21 @@
+{
+ "id": "faraday-memorial",
+ "name": "Michael Faraday Memorial",
+ "e": 531949.1,
+ "n": 179061.6,
+ "y": 3.86,
+ "radius": 16.4,
+ "replaces": [
+  [
+   [531938.29, 179049.32],
+   [531945.72, 179049.86],
+   [531953.24, 179050.4],
+   [531961.69, 179051.01],
+   [531960.03, 179073.79],
+   [531936.63, 179072.1]
+  ]
+ ],
+ "lights": [],
+ "moving": [],
+ "note": "The door stands on the south side by the photographs; whether the other sides have one is not known."
+}

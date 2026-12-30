@@ -1,0 +1,4 @@
+{"v":1,"tile":"12_1","cards":[
+{"id":101358452,"of":[101358452],"name":"Rankin Building","axis":-15.1,"parts":[{"piece":101358452,"top":14.9,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":2.68},
+{"id":102403084,"of":[102403084,102411003],"name":"Hestia House","axis":25.6,"parts":[{"piece":102411003,"top":16.2,"floors":5,"roof":{"kind":"flat"}},{"piece":102403084,"top":15.7,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":2.38}
+]}

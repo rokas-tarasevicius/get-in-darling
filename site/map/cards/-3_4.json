@@ -1,0 +1,7 @@
+{"v":1,"tile":"-3_4","cards":[
+{"id":88716340,"of":[88716340],"name":"The Wellington","axis":25.7,"parts":[{"piece":88716340,"top":17.8,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":3.43},
+{"id":112682091,"of":[112682091],"name":"Prospect","axis":25.9,"parts":[{"piece":112682091,"top":19.2,"floors":6,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":3.67},
+{"id":112682102,"of":[112682102],"name":"Shephards Bookbinders","axis":26.1,"parts":[{"piece":112682102,"top":11.5,"floors":3,"roof":{"kind":"mansard","rise":4.0},"look":"main"}],"looks":{"main":{"style":"victorian-brick","wall":{"material":"red-brick","colour":"#8d5641"},"panel":{"material":"portland-stone","colour":"#c1bdb1"},"frame":"#dcd9d0","ground":{"kind":"shops","wall":{"material":"timber","colour":"#1f3138"}}}},"sure":0.9,"y":4.14},
+{"id":358866401,"of":[358866401],"name":"Westminster City Council Offices","axis":35.7,"parts":[{"piece":358866401,"top":19.8,"floors":5,"first":4.5,"roof":{"kind":"flat"},"look":"main","sides":{"s":"front"}}],"looks":{"main":{"kind":"bands","win":[1.5,1.8,0.9],"wall":{"material":"concrete","colour":"#b3b0a8"},"frame":"#c9c7c1","glass":"#5c6e78","ground":{"kind":"glass"}},"front":{"split":[{"look":"pier","w":1.6},{"look":"main","w":29.4}]},"pier":{"kind":"blank","wall":{"material":"brown-brick","colour":"#6e4a3a"}}},"seen":"2017-07","sure":0.9,"y":4.04,"over":["358866401/7"]},
+{"id":535562211,"of":[535562211],"axis":26.4,"parts":[{"piece":535562211,"top":12.8,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":4.38}
+]}

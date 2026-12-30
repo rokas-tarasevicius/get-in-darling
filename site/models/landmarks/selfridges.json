@@ -1,0 +1,62 @@
+{
+ "id": "selfridges",
+ "name": "Selfridges",
+ "e": 528275.0,
+ "n": 181146.0,
+ "y": 23.92,
+ "radius": 99.8,
+ "replaces": [
+  [
+   [528212.65, 181070.8],
+   [528289.11, 181086.84],
+   [528364.16, 181103.61],
+   [528322.87, 181222.49],
+   [528261.61, 181202.82],
+   [528260.3, 181195.52],
+   [528228.38, 181184.91],
+   [528215.41, 181180.6],
+   [528215.76, 181179.42],
+   [528182.08, 181170.2]
+  ]
+ ],
+ "lights": [
+  { "x": -54.94, "y": 8.7, "z": 75.63, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -41.84, "y": 8.7, "z": 72.8, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -28.74, "y": 8.7, "z": 69.96, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -15.65, "y": 8.7, "z": 67.13, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -2.55, "y": 8.7, "z": 64.3, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 10.55, "y": 8.7, "z": 61.46, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 23.65, "y": 8.7, "z": 58.63, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 36.74, "y": 8.7, "z": 55.8, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 49.84, "y": 8.7, "z": 52.96, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 62.94, "y": 8.7, "z": 50.13, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 76.04, "y": 8.7, "z": 47.29, "dir": [-0.052, 0.969, -0.24], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 14.88, "y": 7.0, "z": 65.64, "dir": [-0.12, 0.824, -0.554], "kelvin": 3100, "power": 5200, "colour": "#fed9b9" },
+  { "x": -38.53, "y": 24.2, "z": 72.29, "dir": [-0.112, 0.847, -0.52], "kelvin": 2900, "power": 1500, "colour": "#fed5b2" },
+  { "x": -12.33, "y": 24.2, "z": 66.62, "dir": [-0.112, 0.847, -0.52], "kelvin": 2900, "power": 1500, "colour": "#fed5b2" },
+  { "x": 40.06, "y": 24.2, "z": 55.28, "dir": [-0.112, 0.847, -0.52], "kelvin": 2900, "power": 1500, "colour": "#fed5b2" },
+  { "x": 66.26, "y": 24.2, "z": 49.62, "dir": [-0.112, 0.847, -0.52], "kelvin": 2900, "power": 1500, "colour": "#fed5b2" },
+  { "x": 86.82, "y": 8.7, "z": 29.46, "dir": [-0.232, 0.969, 0.08], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 82.23, "y": 8.7, "z": 16.24, "dir": [-0.232, 0.969, 0.08], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 77.64, "y": 8.7, "z": 3.01, "dir": [-0.232, 0.969, 0.08], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": 73.04, "y": 8.7, "z": -10.21, "dir": [-0.232, 0.969, 0.08], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -76.63, "y": 8.7, "z": 35.63, "dir": [0.234, 0.969, -0.072], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -72.53, "y": 8.7, "z": 49.02, "dir": [0.234, 0.969, -0.072], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" },
+  { "x": -68.42, "y": 8.7, "z": 62.4, "dir": [0.234, 0.969, -0.072], "kelvin": 2900, "power": 4600, "colour": "#fed5b2" }
+ ],
+ "moving": [
+  { "node": "hour-queen", "kind": "clock-hour" },
+  { "node": "minute-queen", "kind": "clock-minute" },
+  { "node": "hour-back", "kind": "clock-hour" },
+  { "node": "minute-back", "kind": "clock-minute" },
+  { "node": "hour-queen-1", "kind": "clock-hour" },
+  { "node": "minute-queen-1", "kind": "clock-minute" },
+  { "node": "hour-back-1", "kind": "clock-hour" },
+  { "node": "minute-back-1", "kind": "clock-minute" },
+  { "node": "hour-queen-2", "kind": "clock-hour" },
+  { "node": "minute-queen-2", "kind": "clock-minute" },
+  { "node": "hour-back-2", "kind": "clock-hour" },
+  { "node": "minute-back-2", "kind": "clock-minute" }
+ ],
+ "note": "Window displays are left blank. [exempt laser: the light wells are filled in]"
+}

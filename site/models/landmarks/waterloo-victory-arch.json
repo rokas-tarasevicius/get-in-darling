@@ -1,0 +1,29 @@
+{
+ "id": "waterloo-victory-arch",
+ "name": "Victory Arch, Waterloo station",
+ "e": 531002.0,
+ "n": 180004.0,
+ "y": 7.1,
+ "radius": 33.1,
+ "replaces": [],
+ "lights": [
+  { "x": 11.69, "y": 0.4, "z": -4.35, "dir": [-0.031, 0.924, 0.38], "kelvin": 4000, "power": 6200, "colour": "#fee5d2" },
+  { "x": -2.86, "y": 0.4, "z": -5.55, "dir": [-0.031, 0.924, 0.38], "kelvin": 4000, "power": 6200, "colour": "#fee5d2" },
+  { "x": 8.95, "y": 0.4, "z": -3.98, "dir": [-0.329, 0.902, 0.279], "kelvin": 4000, "power": 6200, "colour": "#fee5d2" },
+  { "x": -0.22, "y": 0.4, "z": -4.73, "dir": [0.279, 0.902, 0.329], "kelvin": 4000, "power": 6200, "colour": "#fee5d2" },
+  { "x": 4.6, "y": 0.4, "z": -7.24, "dir": [-0.036, 0.901, 0.432], "kelvin": 4000, "power": 8000, "colour": "#fee5d2" },
+  { "x": 27.93, "y": 1.6, "z": -4.8, "dir": [-0.115, 0.918, 0.38], "kelvin": 4000, "power": 3800, "colour": "#fee5d2" },
+  { "x": 23.38, "y": 1.6, "z": -6.17, "dir": [-0.115, 0.918, 0.38], "kelvin": 4000, "power": 3800, "colour": "#fee5d2" },
+  { "x": -3.9, "y": 1.6, "z": -5.5, "dir": [-0.251, 0.918, 0.307], "kelvin": 4000, "power": 3800, "colour": "#fee5d2" },
+  { "x": -7.6, "y": 1.6, "z": -8.52, "dir": [-0.251, 0.918, 0.307], "kelvin": 4000, "power": 3800, "colour": "#fee5d2" }
+ ],
+ "moving": [
+  { "node": "hour-waterloo", "kind": "clock-hour" },
+  { "node": "minute-waterloo", "kind": "clock-minute" },
+  { "node": "hour-waterloo-1", "kind": "clock-hour" },
+  { "node": "minute-waterloo-1", "kind": "clock-minute" },
+  { "node": "hour-waterloo-2", "kind": "clock-hour" },
+  { "node": "minute-waterloo-2", "kind": "clock-minute" }
+ ],
+ "note": "The front of Waterloo station by J. R. Scott, 1922, memorial to the railwaymen of the First World War. It stands before the wall of the map. [exempt normals: the hall behind the arch and the lower rooms are the station of the map, only the front is modelled]"
+}

@@ -1,0 +1,4 @@
+{"v":1,"tile":"-6_-9","cards":[
+{"id":1295730,"of":[1295730],"name":"Harley House","axis":-10.1,"parts":[{"piece":1295730,"top":22.0,"floors":6,"first":4.0,"roof":{"kind":"mansard","rise":4.5,"colour":"#55595f"},"look":"main","sides":{"s":"front"}}],"looks":{"main":{"style":"mansion-block","wall":{"material":"brown-brick","colour":"#6e5646"},"panel":{"material":"portland-stone","colour":"#b3ab9b"}},"front":{"style":"portland-commercial","wall":{"material":"bath-stone","colour":"#a39478"},"panel":{"material":"portland-stone","colour":"#b9b2a2"},"ground":{"kind":"wall","wall":{"material":"portland-stone","colour":"#aca594"}}}},"seen":"2025-07","sure":0.9,"y":27.27},
+{"id":80919869,"of":[80919869],"axis":-16.5,"parts":[],"looks":{"main":{"style":"georgian-brick","wall":{"material":"red-brick","colour":"#8d5641"},"frame":"#e4e2da","ground":{"kind":"wall","wall":{"material":"portland-stone","colour":"#bbb7ac"}}}},"seen":"2025-06","sure":0.9,"y":26.66}
+]}
