@@ -8,13 +8,14 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Transform } from 'node:stream';
-import { createGzip } from 'node:zlib';
+import { Readable, Transform } from 'node:stream';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { words as called } from '../tools/build/name.mjs';
 import { fronted } from './front.mjs';
 
 const root = fileURLToPath(new URL('../dist', import.meta.url)), GAME = called().slug;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ktx2': 'image/ktx2', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.wasm': 'application/wasm' }, /* What Pages packs on the way out: seen in its answers on 25 December 2026. Pictures and sound go as they are. */ ZIPPED = /\.(html|js|css|json|txt|md|svg|glb|wasm)$/;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ktx2': 'image/ktx2', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.wasm': 'application/wasm' }, /* What Pages packs on the way out: seen in its answers on 25 and 30 December 2026. Pictures and sound go as they are. It says how long the packed file is, which for a dense one is more than the file itself: the game has stumbled over that. */ ZIPPED = /\.(html|js|css|json|txt|md|svg|glb|wasm|blt|bin)$/;
 
 /**
  * One line for everything that is sent, as somebody at home has it: `mbit` megabits a second for all files together, whoever asks for them. Chrome's own slow line
@@ -36,7 +37,7 @@ export const sitesOf = (out) => Object.fromEntries(Object.entries(JSON.parse(rea
  */
 export async function published({ port = 0, folder = root, sites = { [GAME]: folder }, trip, sent, age = 600, mbit = 0, late = mbit ? 40 : 0 } = {}) {
   if (!existsSync(join(sites[GAME], 'index.html'))) throw new Error('Nothing is built yet: npm run build');
-  const line = mbit ? wire(mbit) : null, server = createServer(late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); function answer(q, r) {
+  const line = mbit ? wire(mbit) : null, server = createServer(late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); async function answer(q, r) {
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), [, site, ...rest] = path.split('/'), home = Object.hasOwn(sites, site) ? sites[site] : null, inside = rest.join('/') || 'index.html';
     const missing = () => { const page = home && join(home, '404.html'); r.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'access-control-allow-origin': '*' }); r.end(page && existsSync(page) ? readFileSync(page) : '<h1>404</h1>'); sent?.(site, inside, 0, 404); };
     if (!home) return missing(); if (path === `/${site}`) { r.writeHead(301, { location: `/${site}/` }); return r.end(); }
@@ -44,8 +45,8 @@ export async function published({ port = 0, folder = root, sites = { [GAME]: fol
     if (!file.startsWith(home + sep) || !existsSync(file) || !statSync(file).isFile()) return missing();
     const { size, mtimeMs } = statSync(file), etag = `"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`, head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': `max-age=${age}`, etag, 'access-control-allow-origin': '*' };
     if (q.headers['if-none-match']?.replace(/^W\//, '') === etag) { r.writeHead(304, head); sent?.(site, inside, 0, 304); return r.end(); }
-    const zip = ZIPPED.test(file) && /gzip/.test(q.headers['accept-encoding'] ?? ''); r.writeHead(200, { ...head, ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : { 'content-length': size }) });
-    if (q.method === 'HEAD') return r.end(); const s = createReadStream(file), packed = zip ? s.pipe(createGzip()) : s, out = line ? packed.pipe(line()) : packed; let n = 0; out.on('data', (d) => { n += d.length; }); s.on('error', () => r.destroy()); r.on('close', () => sent?.(site, inside, n, 200)); out.pipe(r);
+    const zip = ZIPPED.test(file) && /gzip/.test(q.headers['accept-encoding'] ?? ''), whole = zip ? await promisify(gzip)(readFileSync(file)) : null; r.writeHead(200, { ...head, 'content-length': whole?.length ?? size, ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) });
+    if (q.method === 'HEAD') return r.end(); const s = whole ? Readable.from([whole]) : createReadStream(file), out = line ? s.pipe(line()) : s; let n = 0; out.on('data', (d) => { n += d.length; }); s.on('error', () => r.destroy()); r.on('close', () => sent?.(site, inside, n, 200)); out.pipe(r);
   }
   await new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', ok); });
   return { url: `http://127.0.0.1:${server.address().port}/${GAME}/`, /** For another server that shares it (scripts/front.mjs). */ line, stop: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };

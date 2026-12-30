@@ -51,6 +51,12 @@ describe('downloads', () => {
     const l = line({}, (path, n, signal) => (n > 1 ? null : path.includes('quiet') ? new Response(new ReadableStream({ start: (c) => { c.enqueue(new Uint8Array(3)); signal!.addEventListener('abort', () => c.error(new DOMException('gone', 'AbortError'))); } })) : new Response(new Uint8Array(3), { headers: { 'content-length': '9' } })));
     const d = new Downloads({ base: BASE, fetch: l.fake, quiet: 0.03, pause: () => 0.001 }); d.expect('Map', wanted({ 'map/quiet.blt': 1, 'map/short.blt': 1 })); await Promise.all([d.fetch(`${BASE}map/quiet.blt`), d.fetch(`${BASE}map/short.blt`)]); expect(l.tries.get('map/quiet.blt')).toBe(2); expect(l.tries.get('map/short.blt')).toBe(2);
   });
+  it('takes a file from another address that packing has made a few bytes longer, and still notices one that was cut short', async () => {
+    // GitHub Pages sends map/tiles/-1_-4.blt, 80921 bytes, as 80964 packed ones, and a page on Vercel cannot see that they are packed.
+    const far = (bytes: number, promised: number): Response => Object.defineProperty(new Response(new Uint8Array(bytes), { headers: { 'content-length': `${promised}` } }), 'type', { value: 'cors' });
+    const l = line({}, (path, n) => (path.includes('packed') ? far(80921, 80964) : far(n > 1 ? 80921 : 70000, 80921))), d = new Downloads({ base: BASE, fetch: l.fake, pause: () => 0.001 }); d.expect('Map', wanted({ 'map/packed.blt': 1, 'map/short.blt': 1 }));
+    await Promise.all([d.fetch(`${BASE}map/packed.blt`), d.fetch(`${BASE}map/short.blt`)]); expect(l.tries.get('map/packed.blt')).toBe(1); expect(l.tries.get('map/short.blt')).toBe(2);
+  });
   it('gives up on what nobody needs, and passes on a plain 404', async () => {
     const l = line({}, (path) => (path.includes('gone') ? new Response('', { status: 404 }) : Promise.reject(new TypeError('no')))), d = new Downloads({ base: BASE, fetch: l.fake, pause: () => 0.001 }); d.open(); expect((await d.fetch(`${BASE}models/gone.glb`)).status).toBe(404); await expect(d.fetch(`${BASE}models/broken.glb`)).rejects.toThrow('no'); expect(l.tries.get('models/broken.glb')).toBe(4);
   });

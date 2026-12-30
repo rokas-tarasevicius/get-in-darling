@@ -147,7 +147,8 @@ export class Downloads {
         if (!r.ok) { if (r.status < 500 && r.status !== 408 && r.status !== 429) { if (item) throw new Gone(r.status); return r; } throw new Error(`${r.status}`); }
         const promised = Number(r.headers.get('content-length')); if (item?.bytes === GUESS && promised) item.bytes = promised; const parts: Uint8Array<ArrayBuffer>[] = [], reader = r.body?.getReader();
         if (reader) for (;;) { const { done, value } = await reader.read(); if (done) break; alive(); parts.push(value); had += value.length; this.bytes += value.length; if (item) { item.got = had; this.moved = this.now(); this.changed(); } }
-        if (promised && !r.headers.get('content-encoding') && had < promised) throw new Error('cut short');
+        // The length is that of what was sent. When it was packed on the way, a file that is dense already is sent a few bytes longer than it is, and from another address the browser does not say that it was packed.
+        const packing = r.type === 'cors' ? 64 + promised / 1000 : 0; if (promised && !r.headers.get('content-encoding') && had < promised - packing) throw new Error('cut short');
         if (item && item.failures) { item.failures = 0; this.look(null); }
         this.good = this.now(); this.fails = 0; const type = r.headers.get('content-type'); return new Response(new Blob(parts, type ? { type } : {}), { status: 200, headers: type ? { 'content-type': type } : {} });
       } catch (e) {
