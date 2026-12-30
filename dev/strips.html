@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>{{name}} · Surface check</title>
+<style>body{margin:0;background:#1b1e21}canvas{display:block}</style>
+<!-- Strip-light booth for judging bodywork.
+     #?glb=/data/work/sculpt/body.glb&look=strips|zebra|clay&views=front34,side&wire=/data/work/sculpt/cage.glb -->
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search || location.hash.split('?')[1]);
+const look = q.get('look') || 'strips';
+const views = (q.get('views') || 'front34,side,rear34,front,top34,rear').split(',');
+const renderer = new T.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(2);
+renderer.toneMapping = T.AgXToneMapping;
+renderer.toneMappingExposure = 1;
+document.body.append(renderer.domElement);
+const scene = new T.Scene();
+// The booth: a dark room with long tubes over and beside the car.
+const booth = new T.Scene();
+booth.background = new T.Color(.012,.013,.015);
+const tube = (x,y,z,w,h,l,k) => {
+  const m = new T.Mesh(new T.BoxGeometry(w,h,l), new T.MeshBasicMaterial({ color:new T.Color(k,k,k*1.02) }));
+  m.position.set(x,y,z); booth.add(m);
+};
+for (const x of [-3.4,-1.7,0,1.7,3.4]) tube(x,3.6,0,.26,.05,14,7);
+for (const s of [-1,1]) for (const y of [.75,1.55,2.4]) tube(s*4.6,y,0,.05,.16,13,4.5);
+for (const s of [-1,1]) for (const x of [-1.8,0,1.8]) tube(x,1.7,s*7.5,.16,2.6,.05,4.5);
+const floor = new T.Mesh(new T.PlaneGeometry(40,40), new T.MeshBasicMaterial({ color:new T.Color(.05,.052,.056) }));
+floor.rotation.x = -Math.PI/2; floor.position.y = -.6; booth.add(floor);
+const pmrem = new T.PMREMGenerator(renderer);
+const env = pmrem.fromScene(booth, 0, .1, 100, { size:1024, position:new T.Vector3(0,.7,0) });
+scene.environment = env.texture;
+scene.background = new T.Color(look === 'clay' ? 0x8d9296 : 0x23272b);
+const ground = new T.Mesh(new T.PlaneGeometry(60,60), new T.MeshStandardMaterial({ color:0x3a3e42, roughness:.55 }));
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+const key = new T.DirectionalLight(0xffffff, look === 'clay' ? 2.6 : .5); key.position.set(-3,6,-5); scene.add(key);
+
+const zebra = new T.ShaderMaterial({ side:T.DoubleSide,
+  vertexShader:`varying vec3 n; varying vec3 p; void main(){ n = mat3(modelMatrix)*normal; vec4 w = modelMatrix*vec4(position,1.); p = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`varying vec3 n; varying vec3 p; void main(){ vec3 r = reflect(normalize(p-cameraPosition), normalize(n));
+    float a = atan(r.y, abs(r.x)+1e-4); float s = sin(a*26.); float w = fwidth(a*26.);
+    float k = smoothstep(-w,w,s); gl_FragColor = vec4(vec3(mix(.03,.95,k)),1.); }` });
+const paint = new T.MeshPhysicalMaterial({ color:0x020203, roughness:.42, clearcoat:1, clearcoatRoughness:.02, side:T.DoubleSide });
+const clay = new T.MeshStandardMaterial({ color:0xb9b2a6, roughness:.62, side:T.DoubleSide });
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const model = (await loader.loadAsync(q.get('glb') || '/data/work/sculpt/body.glb')).scene;
+if (q.get('raw') !== '1') model.traverse(o => { if (o.isMesh) o.material = look === 'zebra' ? zebra : look === 'clay' ? clay : paint; });
+scene.add(model);
+if (q.get('wire')) scene.add((await loader.loadAsync(q.get('wire'))).scene);
+
+const places = {
+  front34:[[-4.6,1.55,-6.0],[0,.86,-.1],30], front34r:[[4.6,1.55,-6.0],[0,.86,-.1],30], side:[[-11,1.2,0],[0,.92,0],27],
+  rear34:[[4.6,1.7,6.0],[0,.86,.1],30], front:[[0,1.25,-9.5],[0,.95,0],15], rear:[[0,1.35,9.5],[0,.95,0],15],
+  top34:[[-4.2,5.2,-4.6],[0,.8,-.1],33], top:[[0,14,.01],[0,.9,0],21],
+  wing:[[-2.6,1.75,-4.3],[-.45,.85,-1.75],30], corner:[[-1.9,1.2,-3.9],[-.6,.75,-2.0],27],
+  pillar:[[-2.7,1.75,-2.9],[-.7,1.2,-.9],30], tail:[[2.7,1.6,4.4],[.45,1.05,2.0],30], shoulder:[[-3.4,1.5,2.6],[-.8,1.1,.6],32],
+};
+const cols = views.length > 4 ? 3 : views.length > 1 ? 2 : 1, rows = Math.ceil(views.length/cols);
+function draw() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w,h); renderer.setScissorTest(true);
+  views.forEach((v,i) => {
+    const [pos,at,fov] = places[v], cw = w/cols, ch = h/rows, x = (i%cols)*cw, y = h-ch*(1+Math.floor(i/cols));
+    const cam = new T.PerspectiveCamera(fov, cw/ch, .05, 60); cam.position.set(...pos); cam.lookAt(...at);
+    renderer.setViewport(x,y,cw,ch); renderer.setScissor(x,y,cw,ch); renderer.render(scene,cam);
+  });
+}
+draw(); onresize = draw;
+window.__bl = { ready:true, gpu:'', perf:() => ({ triangles:renderer.info.render.triangles }) };
+</script>
+</html>

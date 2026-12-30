@@ -1,0 +1,80 @@
+.title { position: absolute; inset: 0; pointer-events: auto; }
+.glass-wet { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; overflow: hidden; &.in { opacity: 1; } &.gone { opacity: 0; transition: opacity .5s .1s; }
+  & canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  & > i { display: none; position: absolute; width: .85rem; margin-left: -.42rem; transform-origin: 50% 100%; background: linear-gradient(90deg, #050506, #1d1e20 45%, #08080a); border-radius: .3rem .3rem 0 0; clip-path: polygon(18% 0, 82% 0, 100% 78%, 72% 100%, 28% 100%, 0 78%); }
+}
+.title-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 7 10 / .5), rgb(6 7 10 / .26) 26%, transparent 46%), linear-gradient(0deg, rgb(6 7 10 / .42), transparent 24%); }
+.title-in { position: absolute; left: max(5.5rem, calc(var(--safe-l) + 2rem)); top: 50%; transform: translateY(-52%); display: flex; flex-direction: column; align-items: flex-start; }
+/* The name of the game. */
+.title-name { margin: 0 0 .9rem; font: 400 5rem/.92 'BL Caff', 'Cooper Black', Georgia, serif; color: #ffc35a; text-shadow: 0 .03em 0 #7a3a04, 0 .06em .3em rgb(0 0 0 / .7), 0 0 1.1em rgb(255 140 20 / .28); max-width: 4.6em; }
+.title-line { margin: 0 0 1.7rem .1rem; max-width: 24rem; font-size: 1.95rem; line-height: 1.12; font-weight: 600; text-wrap: balance; text-shadow: 0 1px 6px rgb(0 0 0 / .8); }
+.title-go { display: flex; flex-direction: column; align-items: flex-start; gap: .85rem; }
+
+/* A plate you can press. The one your lights are on is the one you get. */
+.go .plate small { font-size: max(.72rem, calc(var(--size) * .33)); } .go { display: block; position: relative; filter: brightness(.72) saturate(.85); transition: filter .12s, transform .18s var(--out); &:focus, &:hover { filter: none; transform: translateX(.5rem); }
+  &::before { content: ''; position: absolute; left: -1.55rem; top: 50%; width: .62rem; height: 1.5rem; margin-top: -.75rem; border-radius: .16rem; background: linear-gradient(#ffc862, #f28705); box-shadow: 0 0 1rem .2rem rgb(255 150 30 / .55); opacity: 0; transition: opacity .12s; } &:focus::before { opacity: 1; }
+  &:active { transform: translateX(.5rem) scale(.985); } & .plate { --size: 1.72rem; } & .plate.big { --size: 2.75rem; }
+}
+[data-device='touch'] .go { filter: none; transform: none; &::before { display: none; } }
+.waiting .go:not(.chosen) { opacity: .35; } .go:disabled { opacity: .55; cursor: default; &:hover { filter: brightness(.72) saturate(.85); transform: none; } } .go.chosen { filter: none; }
+.title-more { display: flex; gap: 1.9rem; margin: 2.1rem 0 0 .2rem; }
+.word { font-size: 1.12rem; font-weight: 600; color: var(--cream); padding: .3rem 0; text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 .55em rgb(0 0 0 / .85), 0 0 1.1em rgb(0 0 0 / .6); box-shadow: inset 0 -2px 0 transparent; &:focus, &:hover { box-shadow: inset 0 -2px 0 var(--amber); color: #ffd48f; } }
+[data-device='touch'] .word { min-height: 2.75rem; }
+
+.fetching { position: absolute; right: max(2.2rem, var(--edge-r)); bottom: max(2rem, var(--edge-b)); display: flex; align-items: center; gap: 1rem; transition: opacity .5s .2s, transform .5s .2s; &.ready { opacity: 0; transform: translateY(1rem); } }
+.fetch-meter { display: flex; align-items: baseline; gap: .35rem; background: linear-gradient(#171213, #0b0808); border: .3rem solid #161617; border-radius: .7rem; padding: .7rem .8rem .6rem; box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .08); & .led { font-size: 2.1rem; } & small { font: 600 .8rem/1 'BL Sign', sans-serif; color: rgb(255 240 225 / .5); } }
+.fetch-words { max-width: 21rem; line-height: 1.25; text-shadow: 0 1px 6px rgb(0 0 0 / .8); & b { display: block; font-size: 1.18rem; font-weight: 700; } & span { opacity: .82; } }
+.broken .fetch-words b { color: #ff9f86; }
+
+[data-layout='tall'] { & .title-shade { background: linear-gradient(0deg, rgb(6 7 10 / .8), rgb(6 7 10 / .5) 45%, transparent 68%); }
+  & .title-name { position: fixed; left: 0; right: 0; top: calc(var(--safe-t) + 4.5vh); margin: 0; max-width: none; text-align: center; font-size: min(12.4vw, 6.4vh); }
+  & .title-in { left: 0; right: 0; top: auto; bottom: calc(var(--edge-b) + 5.6rem); transform: none; align-items: center; } & .title-line { margin: 0 0 1.8rem; font-size: 1.75rem; text-align: center; } & .title-go { align-items: center; gap: .8rem; } & .go .plate { --size: 1.4rem; white-space: normal; max-width: calc(100vw - 2rem); & small { line-height: 1.25; } } & .go .plate.big { --size: 2.1rem; } & .title-more { margin-top: 1.3rem; }
+  & .fetching { left: var(--edge-l); right: var(--edge-r); bottom: var(--edge-b); justify-content: center; } & .fetch-meter .led { font-size: 1.6rem; }
+  /* Where the meter was. */
+  & .title-turn { position: absolute; left: var(--edge-l); right: var(--edge-r); bottom: calc(var(--edge-b) + 1rem); text-align: center; text-wrap: balance; font-size: max(14px, 1rem); opacity: .82; text-shadow: 0 1px 6px rgb(0 0 0 / .8); pointer-events: none; }
+}
+[data-layout='wide'] { & .title-in { left: max(2.2rem, calc(var(--safe-l) + .4rem)); } & .title-name { margin: 0 0 .35rem; max-width: none; font-size: 2.7rem; } & .title-line { margin: 0 0 .8rem .1rem; max-width: none; font-size: 1.3rem; } & .title-go { gap: .5rem; } & .go .plate { --size: 1.16rem; } & .go .plate.big { --size: 1.85rem; } & .title-more { margin-top: .5rem; gap: 1.6rem; } & .fetching { right: var(--edge-r); bottom: calc(var(--safe-b) + .7rem); } & .fetch-words { max-width: 14rem; font-size: .92rem; } & .fetch-meter .led { font-size: 1.5rem; } }
+
+/* A crossed-out log book entry needs a second, deliberate press. */
+.restart { display: grid; place-items: center; padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); background: rgb(9 8 6 / .8); }
+.restart section { width: min(30rem, 100%); padding: 1.6rem; background: var(--tex-paper, none), #f6f0de; background-blend-mode: multiply; color: var(--ink); transform: rotate(-.4deg); box-shadow: 0 .8rem 2rem #0008; }
+.restart h2 { font: 700 1.7rem/1 'BL Sign', sans-serif; text-transform: uppercase; border-bottom: 2px solid; padding-bottom: .5rem; }
+.restart p { font-size: 1.12rem; margin: .9rem 0 1.2rem; }
+.restart .slab { font-size: 1rem; padding-inline: .72rem; box-shadow: inset 0 0 0 1.5px; margin-right: .5rem; &:focus, &:hover { background: var(--biro); color: white; } }
+[data-layout='tall'] .title .title-more { gap: 1.05rem; margin-inline: 0; & .word { font-size: 1rem; } }
+
+/* A first visit starts with the browser bars extended. Leave room for the
+   loading meter as well as the row of links under the plates. */
+.bl[data-device='touch'][data-layout='tall'] .title {
+  & .title-line { max-width: 92vw; text-wrap: balance; }
+  & .title-more { gap: .9rem; }
+}
+@media (max-height: 645px) {
+  .bl[data-device='touch'][data-layout='tall'] .title {
+    & .title-in { bottom: calc(var(--edge-b) + 4.4rem); }
+    & .title-line { margin: 0 0 .9rem; max-width: 92vw; font-size: max(14px, 1.25rem); }
+    & .title-more { margin-top: .5rem; }
+    & .title-go { gap: .52rem; }
+    & .plate.big { --size: 1.74rem; }
+    & .fetching { gap: .6rem; }
+  }
+}
+.bl[data-device='touch'][data-layout='wide'] .title {
+  & .title-in { top: calc((100% + var(--safe-t) - var(--safe-b)) / 2); transform: translateY(-50%); }
+  & .title-line { font-size: max(14px, 1.3rem); }
+}
+@media (max-height: 350px) {
+  .bl[data-device='touch'][data-layout='wide'] .title {
+    & .title-line { margin: 0 0 .45rem; font-size: max(14px, 1.1rem); }
+    & .title-go { gap: .35rem; }
+    & .title-more { margin-top: .2rem; gap: 1rem; }
+    & .fetching { flex-direction: column; align-items: flex-start; gap: .55rem; max-width: 12rem; }
+    & .go .plate { padding-block: .35rem; }
+  }
+}
+@media (max-height: 290px) {
+  .bl[data-device='touch'][data-layout='wide'] .title {
+    & .go:not(:disabled) .plate small { display: none; }
+    & .go .plate { min-height: 40px; display: grid; align-content: center; }
+  }
+}

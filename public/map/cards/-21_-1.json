@@ -1,0 +1,4 @@
+{"v":1,"tile":"-21_-1","cards":[
+{"id":720139333,"of":[720139333],"name":"80 Holland Park","axis":-10.8,"parts":[{"piece":720139333,"top":10.9,"floors":3,"roof":{"kind":"gable","rise":3.0}}],"looks":{},"sure":0.4,"y":20.18},
+{"id":793522929,"of":[793522929],"axis":3.0,"parts":[{"piece":793522929,"top":10.0,"floors":3,"roof":{"kind":"hip","rise":4.1}}],"looks":{},"sure":0.4,"y":22.28}
+]}

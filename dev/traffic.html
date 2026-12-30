@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{name}} · Street watch</title>
+<style>
+  * { box-sizing:border-box }
+  html, body { margin:0; height:100%; overflow:hidden; background:#1c1f22; color:#ece8df; font:12px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none }
+  canvas.dragging { cursor:grabbing } canvas.placing { cursor:crosshair }
+  [hidden] { display:none !important }
+  select, button, input { font:inherit; color:inherit }
+  select, button, input[type=number], input[type=search] { background:#2a2f33; border:1px solid #ffffff1f; border-radius:5px; padding:3px 7px; min-width:0 }
+  button { cursor:pointer } button:hover { background:#363c41 } button.on { background:#ffb548; border-color:#ffb548; color:#17140d }
+  :focus-visible { outline:2px solid #ffb548; outline-offset:1px }
+  input[type=range] { accent-color:#ffb548; min-width:0; height:16px; margin:0 }
+  .controls, .card, .strip, .log button { background:#14171aeb; border:1px solid #ffffff1c }
+  .controls { position:fixed; left:12px; top:12px; width:236px; border-radius:9px; max-height:calc(100% - 76px); display:flex; flex-direction:column }
+  .controls header { padding:8px 12px; cursor:pointer; color:#b9b4a8 } .controls header b { color:#ffb548; margin-right:4px }
+  .controls .body { padding:0 12px 10px; display:grid; grid-template-columns:minmax(0,1fr); gap:6px; overflow:auto } .controls.shut .body { display:none }
+  .row { display:flex; align-items:center; gap:6px } .row > span:first-child { width:46px; flex:none; color:#a39e92 } .row > select, .row > input { flex:1 } .row input[type=number] { width:52px; flex:1 }
+  .row output { width:34px; text-align:right; flex:none }
+  .keys { display:flex; gap:4px; flex:1 } .keys button { flex:1; padding:3px 0 }
+  details { color:#a39e92; border-top:1px solid #ffffff14; padding-top:6px } summary { cursor:pointer } details p { margin:6px 0; line-height:1.45 }
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px } .legend i, .chip i, .log i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; box-shadow:0 0 0 1px #ffffff40 }
+  .foot { position:fixed; left:12px; right:12px; bottom:12px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; pointer-events:none } .foot > * { pointer-events:auto }
+  .log { display:flex; flex-direction:column; align-items:flex-start; gap:3px } .controls:not(.shut) ~ .foot .log { margin-left:248px }
+  .log button { border-radius:5px; padding:2px 8px; text-align:left } .log time { color:#a39e92; margin-right:7px } .log b { color:#ffc04a; margin-left:7px }
+  .strip { border-radius:9px; padding:6px 12px 7px; max-width:100%; color:#a39e92 } .line { display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px } .strip button { background:none; border:0; padding:0 } .strip button:hover { text-decoration:underline } .strip b { color:#f4f1e8; font-weight:600 }
+  .clock b { font-size:15px } .clock small { font-size:12px } .kinds { gap:2px 11px } .chip.none { opacity:.35 }
+  .cell.warn b { color:#ffc04a } .cell.bad { color:#ff8fe6 } .cell.bad b { color:#ff5ce0; font-size:15px }
+  .cards { position:fixed; right:12px; top:12px; bottom:76px; width:270px; display:flex; flex-direction:column; gap:8px; pointer-events:none }
+  .card { border-radius:9px; pointer-events:auto; min-height:90px; display:flex; flex-direction:column; overflow:hidden } .card.gone { opacity:.55 }
+  .card header { display:flex; align-items:center; gap:7px; padding:7px 8px 7px 12px; border-bottom:1px solid #ffffff14 } .card header b { color:#5ed6ff } .card header span { flex:1; color:#ffb548; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .card header button { padding:1px 7px }
+  .fields { display:grid; grid-template-columns:auto 1fr; gap:0 10px; padding:6px 12px 8px; overflow:auto; font-size:11px; line-height:1.45 } .fields em { font-style:normal; color:#8f8b80 } .fields span { overflow-wrap:anywhere } .fields span.bad { color:#ff5145; font-weight:700 } .fields hr { grid-column:1/-1; width:100%; border:0; border-top:1px solid #ffffff14; margin:4px 0 }
+  .banner { position:fixed; left:50%; top:12px; transform:translateX(-50%); max-width:min(760px, calc(100% - 560px)); background:#14171af2; border:1px solid #ffb54880; border-radius:9px; padding:8px 14px; white-space:pre-wrap } .banner.bad { border-color:#ff5145; color:#ffd5d0 }
+</style>
+<canvas id="view"></canvas>
+<script type="module" src="./traffic.ts"></script>
+</html>

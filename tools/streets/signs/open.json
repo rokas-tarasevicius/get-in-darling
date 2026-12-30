@@ -1,0 +1,18 @@
+{
+  "breitling": {
+    "author": "Breitling SA",
+    "licence": "CC BY-SA 4.0",
+    "link": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sha256": "9bd3561252c41daefa0127d2dae19043fade3b97b172598253a2ad2ff8f0a90e",
+    "source": "https://commons.wikimedia.org/wiki/File:Breitling_Full_Logo.png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Breitling_Full_Logo.png"
+  },
+  "burberry": {
+    "author": "Burberry Group Plc.",
+    "licence": "CC0",
+    "link": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sha256": "5eebf5befc9bf9dafd0fbee1df3ce7320ddea05e57f53a777c9de6efa0dc9eee",
+    "source": "https://commons.wikimedia.org/wiki/File:Logo_Burberry_01.svg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Logo_Burberry_01.svg"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "note": "Corrections to single ways of the source map, each with its reason. `drop` takes the way off the road network, `unset` and `set` change its tags, `until` ends it at one of its own points.",
+  "kerbs": [
+    {
+      "street": "Greek Street",
+      "nodes": [500486430, 9512939],
+      "chord": [[-212.77, -1135.63], [-174.84, -1051.73]],
+      "profile": [[30, -2.5, 3.35], [40, -2.55, 3.15], [50, -2.55, 2.95], [60, -2.8, 3.05], [70, -2.8, 3.05], [76, -2.75, 3.0]],
+      "seen": "2026-06-17",
+      "images": ["1391792719824345", "1041454102004845", "1419901139953209", "973312171686307", "1906654236669314", "27252563397755127", "4363558853954262", "1340176534958787"]
+    },
+    {
+      "street": "Archer Street",
+      "nodes": [107812, 2587253639],
+      "chord": [[-435.98, -813.39], [-365.23, -863.35]],
+      "profile": [[62, -3.05, 1.85], [72, -3.05, 1.85], [76, -2.85, 2.05]],
+      "seen": "2026-06-30",
+      "images": ["1694645288422340", "1054680043673392", "1555812529368491", "1084355217261599", "1261626995976573"]
+    }
+  ],
+  "ways": {
+    "628426435": { "why": "the Romilly Street contraflow shares the tarmac with the vehicle lane", "set": { "_contraflow": "yes" } },
+    "615092345": { "why": "a second copy of The Mall by the Duke of York steps, lying on the first", "drop": true },
+    "155313766": { "why": "its last 100 m run beside the way that carries The Mall on to Admiralty Arch", "until": 345881288 },
+    "522735404": { "why": "Admiralty Arch, inbound: shut only for the building works on the arch", "unset": ["access"] },
+    "575394076": { "why": "Admiralty Arch, inbound", "unset": ["access"] },
+    "537932911": { "why": "Admiralty Arch, inbound", "unset": ["access"] },
+    "537932914": { "why": "Admiralty Arch, inbound", "unset": ["access"] },
+    "294010665": { "why": "the forecourt and cab rank of Charing Cross station", "unset": ["access", "service"], "set": { "name": "Charing Cross Station", "taxi": "designated", "motor_vehicle": "destination" } },
+    "326018187": { "why": "way in to the Charing Cross forecourt", "unset": ["service"], "set": { "name": "Charing Cross Station" } },
+    "437200581": { "why": "way out of the Charing Cross forecourt", "unset": ["service"], "set": { "name": "Charing Cross Station" } },
+    "3995480": { "why": "South Carriage Drive's slip to Hyde Park Corner, an everyday cut through the park", "unset": ["access"] },
+    "1080844528": { "why": "South Carriage Drive's slip to Hyde Park Corner", "unset": ["access"] },
+    "1548735710": { "why": "South Carriage Drive's slip to Hyde Park Corner", "unset": ["access"] },
+    "1490879519": { "why": "Harewood Avenue by Marylebone station: fifteen metres shut only for the cycle route works", "unset": ["access"] },
+    "17691742": { "why": "Goods Way from York Way: twenty metres shut for works, which cut off the whole one-way street", "unset": ["motor_vehicle:forward"] },
+    "153173956": { "why": "the road through the north tower stays on the bridge deck", "set": { "bridge": "yes" } },
+    "153173957": { "why": "the road through the south tower stays on the bridge deck", "set": { "bridge": "yes" } },
+    "1574161288": { "why": "way from Pancras Road into the King's Cross cab rank", "set": { "name": "King's Cross Station", "taxi": "designated" } },
+    "1272131769": { "why": "way out of the Euston rank", "set": { "name": "Euston Station" } },
+    "1272414318": { "why": "way into the Euston rank", "set": { "name": "Euston Station" } },
+    "997309339": { "why": "cab access from Euston Square to the rank", "set": { "name": "Euston Station" } },
+    "416443889": { "why": "the King's Cross cab rank on Pancras Road", "unset": ["access"], "set": { "name": "King's Cross Station", "taxi": "designated", "motor_vehicle": "no" } },
+    "77871209": { "why": "Charlie Chaplin Walk is a pedestrian tunnel to the sunken plaza of the IMAX, not a road across the roundabout", "drop": true },
+    "566846059": { "why": "the footpath to Kensington Court", "drop": true },
+    "1198959269": { "why": "the footpath to Kensington Court", "drop": true },
+    "1574161289": { "why": "the way out of the King's Cross cab rank", "unset": ["access"], "set": { "name": "King's Cross Station", "taxi": "designated", "motor_vehicle": "no" } }
+  }
+}

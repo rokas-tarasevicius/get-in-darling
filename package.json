@@ -1,0 +1,44 @@
+{
+  "name": "get-in-darling",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Drive a London black cab for a year.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "types": "tsc --noEmit",
+    "boundaries": "node scripts/check-boundaries.mjs",
+    "test": "vitest run",
+    "soak": "SOAK=1 vitest run tests/sim/soak",
+    "story": "node tools/run.mjs tools/story/cli.ts",
+    "bot": "node tools/run.mjs tools/bot/cli.ts",
+    "shot": "node scripts/shot.mjs",
+    "twin": "bash tools/streets/twin/run.sh",
+    "serve": "node scripts/serve.mjs",
+    "voice": "bash tools/voice/run.sh",
+    "survey": "bash tools/streets/hand/survey.sh",
+    "rights": "node scripts/rights.mjs",
+    "numbers": "node tools/run.mjs tools/build/numbers.ts",
+    "icons": "node scripts/icons.mjs",
+    "poster": "node scripts/poster.mjs",
+    "check": "npm run types && npm run boundaries && npm test"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "earcut": "3.3.0",
+    "inkjs": "2.4.1",
+    "preact": "11.3.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "license": "SEE LICENSE IN LICENCES.md"
+}

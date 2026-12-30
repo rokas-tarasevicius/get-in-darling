@@ -1,0 +1,371 @@
+/* A touch screen. The left half steers and the lower right goes, so everything you read sits along the top, and the thumbs get the rest. */
+[data-device='touch'] {
+  & .corner { position: absolute; left: var(--edge-l); top: var(--edge-t); display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; --map-w: 11rem; --map-h: 7.6rem; }
+  & .corner > * { position: static; } & .corner > .mini { position: relative; left: auto; bottom: auto; width: var(--map-w); height: var(--map-h); flex: none; margin: .3rem 0 0 .3rem; }
+  & .corner > .street { transform: translateX(-1rem); &.here { transform: none; } & .plate { --size: 1.4rem; } &:empty { display: none; } }
+  & .corner > .goals { position: relative; left: auto; bottom: auto; margin-top: .25rem; } & .mini-ref { top: 0; bottom: auto; } & .lesson { text-wrap: balance; }
+  /* How fast, on the corner of the map; the limit beside it when you are over. */
+  & .corner > .speed { position: absolute; left: .5rem; top: calc(var(--map-h) - 1.35rem); right: auto; bottom: auto; flex-direction: row-reverse; pointer-events: none; & b { font-size: 1.15rem; min-width: 1.9ch; } & small { font-size: .68rem; margin-left: .15rem; } & .strip { background: rgb(10 11 13 / .86); padding: .12rem .4rem .14rem; } & .limit { position: absolute; left: calc(var(--map-w) - .6rem); bottom: -.1rem; width: 2.5rem; height: 2.5rem; font-size: 1.05rem; border-width: .3rem; } }
+  & .clock-c, & .clock-date { display: none; }
+  & .answer { min-height: 2.95rem; padding: .35rem .95rem .4rem .8rem; } & .answers { gap: .4rem; }
+}
+[data-device='touch'][data-layout='wide'] {
+  & .corner { top: calc(var(--safe-t) + .35rem); --map-w: 7.6rem; --map-h: 5.1rem; } & .corner > .street .plate { --size: 1.12rem; } & .street-new { font-size: 1.15rem; }
+  & .clock { top: calc(var(--safe-t) + .6rem); padding: .25rem .6rem; & .led { font-size: 1.05rem; } } & .pause-button { margin: -.5rem -.9rem -.5rem -.4rem; }
+  & .goals { width: 13rem; padding: .4rem .65rem .45rem .6rem; & .goal-text { font-size: 1.3rem; } } & .goals-to { font-size: .98rem; & em { font-size: .84rem; } } & .goal-mark { width: 1.4rem; height: 1.4rem; } & .goals.folded, & .goals.next { width: auto; max-width: 13rem; }
+  & .goals.full { & .goal-open:not(.goal-keep) .goal-note { display: none; } & .goal { margin-top: .3rem; } & .goal-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } & .goal-note { font-size: .84rem; margin-top: 0; } }
+  & .answers { --size: 1.08rem; left: calc(var(--safe-l) + 13.5rem); right: calc(var(--safe-r) + 12.4rem); width: auto; margin: 0; bottom: calc(var(--safe-b) + .35rem); gap: .28rem; } & .answer { min-height: 2.7rem; }
+  & .slips { top: calc(var(--safe-t) + 3.3rem); } & .slip { max-width: 12.6rem; font-size: .92rem; padding: .35rem .6rem; } & :is(.slip-tip, .slip-fare, .slip-cost) { font-size: 1.1rem; & b { font-size: 1.5rem; } } & .slip-fine { width: 12rem; padding-top: .8rem; & b { font-size: 1.4rem; } }
+  & .lesson, & .prompt { font-size: calc(1.05rem * var(--grow)); } & .lesson { width: max-content; max-width: calc(100vw - var(--safe-l) - var(--safe-r) - 25.5rem); white-space: normal; text-align: center; } & .prompts { padding: 0 calc(var(--safe-r) + 12.4rem) 0 calc(var(--safe-l) + 12.4rem); text-align: center; } & .lesson, & .prompts { bottom: calc(var(--safe-b) + .5rem); }
+}
+[data-device='touch'][data-text='l'][data-layout='wide'] .answers { --size: 1.2rem; } [data-device='touch'][data-text='xl'][data-layout='wide'] .answers { --size: 1.34rem; }
+
+/* Upright: the mirror goes across the top with the pause beside it, and the meter hangs under it next to the clock. */
+[data-layout='tall'] {
+  --side: 3.4rem; --mirror-w: calc(100vw - 2 * var(--gap) - var(--side) - .72rem); --mirror-h: calc(var(--mirror-w) / 2.7); --row: calc(var(--safe-t) + .5rem + var(--mirror-h) + .72rem);
+  & .unit { left: var(--edge-l); margin: 0; --rim: .36rem; --glass-w: var(--mirror-w); --glass-h: var(--mirror-h); --unit-w: calc(var(--glass-w) + 2 * var(--rim)); top: calc(var(--safe-t) + .5rem); }
+  & .unit-case { display: block; height: calc(var(--glass-h) + 2 * var(--rim)); border-radius: 1.1rem; } & .glass { width: 100%; border-radius: .8rem; }
+  & .meter { position: absolute; right: .5rem; top: calc(100% + var(--rim)); width: auto; height: 2.1rem; flex-direction: row; align-items: center; gap: .42rem; margin: 0; padding: 0 .55rem; border-radius: 0 0 .55rem .55rem; background: linear-gradient(#141416, #0c0a0a 30%); box-shadow: 0 .3rem .9rem rgb(0 0 0 / .4); } & .meter-fare { font-size: 1.32rem; align-self: center; order: 2; } & .meter-row { & .lamp:not(.lit):not(:has(.led)) { display: none; } } & .meter-row:first-child { order: 1; } & .meter-row:last-child { order: 3; & .lamp:first-child { display: none; } } & .meter-stopped .lamp, & .meter .lamp { font-size: .58rem; }
+  & .unit > .tape { left: .9rem; bottom: auto; top: calc(100% - 1.5rem); font-size: .6rem; max-width: 80%; } & .unit-stalk { height: 4rem; }
+  & .top-light { top: calc(var(--safe-t) + .55rem); } & .roof { font-size: 1.2rem; }
+  & .clock { left: var(--edge-l); right: auto; top: calc(var(--safe-t) + .5rem); padding: .3rem .65rem; transition: top .3s var(--out); } & .is-hired .clock { top: calc(var(--row) + .3rem); padding-block: .24rem; & .led { font-size: 1.05rem; } }
+  & .pause-button { position: fixed; right: var(--edge-r); top: calc(var(--safe-t) + .5rem); margin: 0; background: var(--glass); border-radius: .3rem; }
+  & .subs, & .looking .subs { top: calc(var(--row) + 2.75rem); --line: 1.3rem; } & .looking .subs { top: calc(var(--safe-t) + 3.6rem); } & .sub { max-width: 100vw; }
+  & .corner { top: calc(var(--row) + 6.9rem); --map-w: 7.6rem; --map-h: 6rem; }
+  /* With nobody aboard there is no mirror: the map goes up under the clock, and the words beside it. */
+  & .is-looking .corner { top: calc(var(--safe-t) + 3.75rem); } & .is-looking .corner > .street.street { position: absolute; left: calc(var(--map-w) + .9rem); top: .3rem; & .plate { --size: min(1.05rem, 4.3vw); width: max-content; max-width: calc(100vw - var(--map-w) - 98px); } }
+  & .is-looking:has(.street.here) .on-air { visibility: hidden; } & .looking .subs.subs { left: 9.2rem; justify-content: flex-start; & .sub { text-align: left; padding: 0 .5rem; } } & .corner > .street .plate { --size: 1.25rem; white-space: normal; max-width: calc(100vw - 5rem); } & .street-new { font-size: 1.2rem; }
+  & .goals { width: 13.4rem; padding: .45rem .7rem .5rem; & .goal-text { font-size: 1.35rem; } } & .goals.folded, & .goals.next { width: auto; max-width: 13.4rem; }
+  & .slips { top: calc(var(--row) + 6.9rem); right: var(--edge-r); } & .slip { max-width: 13.5rem; font-size: .96rem; } & .slip-fine { width: 12.6rem; }
+  & .answers { left: var(--edge-l); right: var(--edge-r); width: auto; margin: 0; --size: 1.12rem; bottom: calc(var(--safe-b) + 6.2rem); }
+  & .lesson, & .prompt { font-size: calc(1.12rem * var(--grow)); } & .lesson { width: max-content; max-width: calc(100vw - 2rem); white-space: normal; text-align: center; } & .lesson, & .prompts { bottom: calc(var(--safe-b) + 6.4rem); } & .prompts { padding: 0 1rem; text-align: center; }
+}
+[data-layout='tall'][data-text='s'] { & .subs, & .looking .subs { --line: 1.12rem; } & .answers { --size: 1.02rem; } } [data-layout='tall'][data-text='l'] { & .subs, & .looking .subs { --line: 1.55rem; } & .answers { --size: 1.28rem; } } [data-layout='tall'][data-text='xl'] { & .subs, & .looking .subs { --line: 1.85rem; } & .answers { --size: 1.45rem; } & .corner, & .slips { top: calc(var(--row) + 8.4rem); } }
+
+/**
+ * The controls themselves. What they do and where a thumb finds them is src/ui/input; this only dresses them, by the names it gives them:
+ * ribbed rubber pedals, and black switches off the dash.
+ */
+.bl-touch.bl-touch { font-family: 'BL Sign', 'Arial Narrow', sans-serif; text-shadow: none; }
+.bl-touch.bl-touch button { border: 0; border-radius: 50%; opacity: .82; font-size: 0; color: #f7f0e1; background: radial-gradient(circle at 38% 28%, #4a4c50, #232427 46%, #111214); box-shadow: 0 0 0 2px rgb(8 8 9 / .85), 0 .25rem .8rem rgb(0 0 0 / .45), inset 0 1.5px 1px rgb(255 255 255 / .28); transition: opacity .15s;
+  &::before { content: ''; position: absolute; inset: 22%; background: currentColor; -webkit-mask: var(--sign, none) center / contain no-repeat; mask: var(--sign, none) center / contain no-repeat; }
+  &.on { opacity: 1; background: radial-gradient(circle at 42% 34%, #ffce78, #ff9f1c 55%, #d97a08); color: #221404; box-shadow: 0 0 0 2px rgb(8 8 9 / .85), 0 0 1.2rem rgb(255 150 30 / .5); } }
+.bl-touch.bl-touch :is(button[aria-label='Savoy turn']) { --sign: var(--icon-savoy); } .bl-touch.bl-touch :is(button[aria-label='Handbrake']) { --sign: var(--icon-brake); } .bl-touch.bl-touch :is(button[aria-label='Horn']) { --sign: var(--icon-horn); } .bl-touch.bl-touch :is(button[aria-label='Change camera']) { --sign: var(--icon-view); }
+/* The button. Red, and with nothing on it, because everybody knows. */
+.bl-touch.bl-touch button[aria-label='Boost'] { background: radial-gradient(circle at 40% 30%, #ff8d72, #d42a1c 45%, #86100a); &::before { display: none; } }
+.bl-touch.bl-touch :is(button[aria-label='Accelerate'], button[aria-label^='Brake']) { border-radius: .7rem; font: 800 .68rem/1 'BL Sign', sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 0 0 .5rem; display: flex; align-items: flex-end; justify-content: center; color: rgb(247 240 225 / .85); text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  background: linear-gradient(rgb(255 255 255 / .1), transparent 22% 74%, rgb(8 8 9 / .78) 76%), repeating-linear-gradient(90deg, #1b1c1e 0 .42rem, #45474b .42rem .5rem, #0c0c0d .5rem .66rem) center / calc(100% - .7rem) calc(100% - .7rem) no-repeat, linear-gradient(120deg, #a5abb1, #5b6066 40%, #8b9197 60%, #3e4247); box-shadow: 0 .3rem 1rem rgb(0 0 0 / .5), inset 0 0 0 1px rgb(0 0 0 / .6); &::before { display: none; }
+  &.on { color: #ffd48f; background: linear-gradient(rgb(255 160 40 / .34), rgb(255 150 30 / .16)), linear-gradient(transparent 74%, rgb(8 8 9 / .78) 76%), repeating-linear-gradient(90deg, #1b1c1e 0 .42rem, #45474b .42rem .5rem, #0c0c0d .5rem .66rem) center / calc(100% - .7rem) calc(100% - .7rem) no-repeat, linear-gradient(120deg, #d3a65c, #7c5a22 40%, #c99a4c 60%, #54390f); transform: translateY(2px); } }
+/* The map and the pause have better places already. */
+.bl-touch.bl-touch :is(button[aria-label='Map'], button[aria-label='Pause']) { display: none !important; }
+/* The orange light is its own switch: this one lies over it, unseen. */
+.bl-touch.bl-touch button[aria-label='Taxi light'] { left: calc(50% - 4.5rem) !important; right: auto !important; top: env(safe-area-inset-top, 0px) !important; bottom: auto !important; width: 9rem !important; height: 3.6rem !important; opacity: 0; } [data-cab='hired'] .bl-touch.bl-touch button[aria-label='Taxi light'] { display: none !important; }
+.bl-touch.bl-touch button[aria-label='Change camera'] { left: auto !important; right: calc(max(.75rem, env(safe-area-inset-right, 0px)) + 9.5rem) !important; bottom: auto !important; top: calc(env(safe-area-inset-top, 0px) + .52rem) !important; width: 2.75rem !important; height: 2.75rem !important; border-radius: .3rem; background: rgb(10 11 13 / .68); box-shadow: none; opacity: 1; &::before { inset: 20%; } }
+@media (orientation: portrait) { .bl-touch.bl-touch button[aria-label='Change camera'] { right: .8rem !important; top: calc(env(safe-area-inset-top, 0px) + 3.6rem) !important; } }
+/* While there is something to answer, whatever is in the way of the answers steps aside. */
+[data-asked='yes'] .bl-touch.bl-touch :is(button[aria-label='Horn'], button[aria-label='Boost']) { opacity: 0; pointer-events: none; } [data-asked='yes'] .bl-touch.bl-touch .pad { opacity: .25; }
+@media (orientation: portrait) { [data-asked='yes'] .bl-touch.bl-touch button[aria-label='Horn'] { opacity: .82; pointer-events: auto; } }
+/* Upright the answers lie under the wheel, so it moves up a little while nobody holds it. */
+@media (orientation: portrait) { [data-asked='yes'] .bl-touch.bl-touch .pad.rest { margin-top: -58px; } }
+/* Where the thumb steers: a worn patch on the rim of the wheel. */
+.bl-touch.bl-touch .pad { border: 0; background: radial-gradient(closest-side, transparent 72%, rgb(10 11 13 / .5) 74% 97%, transparent 99%); opacity: .8; } .bl-touch.bl-touch .knob { background: radial-gradient(circle at 38% 28%, rgb(90 92 98 / .95), rgb(34 35 38 / .92) 48%, rgb(15 16 18 / .92)); box-shadow: 0 0 0 2px rgb(247 240 225 / .5), 0 .2rem .8rem rgb(0 0 0 / .5); }
+.bl-touch.bl-touch .pad[style*='height: 68px'] { background: linear-gradient(90deg, rgb(10 11 13 / .55), rgb(10 11 13 / .3) 40% 60%, rgb(10 11 13 / .55)); box-shadow: inset 0 0 0 1.5px rgb(247 240 225 / .28); border-radius: 34px; }
+/* The lessons say it better. */ .bl-touch.bl-touch p { display: none !important; }
+/* On a phone there is only room for the words while there is something to answer: the slip keeps the address and whatever is going wrong. */
+[data-asked='yes'] [data-device='touch']:is([data-layout='wide'], [data-layout='tall']) .corner { & .street, & .goal-text, & .goal:not(.goal-risk) { display: none; } & .goals { width: auto; max-width: 12.6rem; } & .goal { align-items: center; } & .goals-to em { display: none; } & .goal-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } & .goals-to span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+[data-asked='yes'] [data-device='touch'][data-layout='tall'][data-layout] .corner .goals-to span { -webkit-line-clamp: 1; }
+
+/* A clean shot leaves only the world and, in the viewfinder, the camera controls. */
+html[data-bare] {
+  & .bl > .scene, & .bl-touch, & .bl > .sheet:has(~ .sheet .photo) { display: none !important; }
+}
+
+/* The thread disappears towards silence. The pale reel end is visible even when the colour changes. */
+.thread::before { content: ''; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: #ede3ca55; }
+.thread > span { height: 4px; margin-top: -2px; border-right: 4px solid white; }
+.thread.under { position: absolute; bottom: -.35rem; inset-inline: .38rem; }
+.answer-words { overflow-wrap: anywhere; }
+.answer { font-variant-numeric: tabular-nums; }
+.answer:disabled { cursor: default; }
+.answered .said.act .answer-words { color: var(--ink); }
+[data-device='touch'] .answer { width: 100%; }
+[data-layout='desk'] {
+  & .is-hired .street .plate { max-width: calc(50vw - 20rem); white-space: normal; text-wrap: balance; }
+  & .is-hired .street .plate.x-long { --size: 1.55rem; }
+  & .answers { max-width: calc(100vw - 36rem); margin: 0; transform: translateX(-50%); }
+}
+[data-layout='wide'][data-device='touch'] {
+  & .answers { left: calc(var(--safe-l) + 10.1rem); right: calc(var(--safe-r) + 12.4rem); bottom: calc(var(--safe-b) + .35rem); gap: .2rem; }
+  & .answer { font-stretch: 90%; padding: .12rem .56rem; min-height: 44px; line-height: 1.1; text-wrap: pretty; }
+  & .answer-lesson { position: absolute; right: calc(100% + .55rem); bottom: 0; white-space: nowrap; font-size: .98rem; }
+  & .subs { top: calc(var(--safe-t) + 6.12rem); }
+  & .sub { line-height: 1.25; font-stretch: 93%; }
+  & .hud:has(.answers) .corner .goals { max-width: 9rem; }
+  & .hud:has(.answers) .slips { display: none; }
+  & .hut-talk .answers { left: calc(var(--safe-l) + 3rem); right: calc(var(--safe-r) + 3rem); }
+}
+[data-layout='wide'][data-device='touch'][data-text='xl'] .answer { font-size: min(1.29rem, 4.9vh); }
+[data-layout='tall'] {
+  & .hud:has(.answers) .slips, & .hud:has(.answers) .goals { visibility: hidden; }
+  & .hud:has(.answers) .corner { --map-h: 4.7rem; --map-w: 6.5rem; }
+  & .answer { min-height: 44px; padding: .32rem .65rem; text-wrap: pretty; }
+  & .hud:has(.answers) .answer-lesson { position: absolute; right: 0; bottom: calc(100% + .45rem); }
+}
+[data-layout='tall'][data-text='xl'] .answer { font-stretch: 92%; line-height: 1.1; }
+[data-device='touch'] .lone-pause, [data-device='touch'] .scene-pause {
+  position: absolute; right: var(--edge-r); top: var(--edge-t); margin: 0;
+  background: #151719e3; color: var(--cream); border-radius: .25rem;
+}
+
+/* When he asks for darkness, keep the pedals under the same fingers, even in the dark. */
+[data-tunnel='dark'] {
+  & .hud { background: #000; }
+  & .hud .top > :not(.subs) { display: none !important; }
+  & .bl-touch { opacity: 0; }
+  & .hud .subs { top: auto; bottom: 14%; }
+}
+.tunnel-pause { position: absolute; right: var(--edge-r); top: var(--edge-t); width: 48px; height: 48px; pointer-events: auto; }
+.equipment { display: flex; gap: .7rem; align-items: center; }
+.bl-touch.bl-touch button[data-kit], .heater {
+  --switch-size: 46px;
+  pointer-events: auto; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.1rem) !important;
+  left: auto !important; right: calc(max(.85rem, env(safe-area-inset-right, 0px)) + var(--offset)) !important;
+  width: var(--switch-size) !important; height: var(--switch-size) !important;
+  border-radius: .55rem; text-align: center; text-transform: uppercase; color: #fff3d5;
+  font: 750 11.5px/1 'BL Sign', sans-serif; font-stretch: 80%; letter-spacing: .01em;
+  background: linear-gradient(#373532,#191817); box-shadow: inset 0 2px 1px #ffffff2e, 0 0 0 2px #120f0c, 0 3px 7px #0006;
+  &::before { display: none; }
+  &::after { content: ''; position: absolute; bottom: 5px; left: 36%; right: 36%; height: 3px; background: #0d0b09; }
+}
+.bl-touch.bl-touch button[data-kit='mirror'] { --offset: 53px; }
+.bl-touch.bl-touch button[data-kit='lights'] { --offset: 0px; }
+.bl-touch.bl-touch button[data-kit='jump'] { --offset: 106px; background: radial-gradient(circle at 40% 25%, #e94c32, #a31e14 56%, #61110b); border-radius: 50%; }
+.bl-touch.bl-touch button[data-kit='brassHorn'] { --offset: 159px; color: #ffdf9d; border-radius: 50%; border: 3px solid #bc985a; }
+.heater { --offset: 212px; }
+[data-mirror='up'] .bl-touch button[data-kit='mirror']::after, [data-lamps='off'] .bl-touch button[data-kit='lights']::after, .heater[aria-pressed='true']::after { background: #ffb741; }
+[data-request='mirror'] button[data-kit='mirror'], [data-request='lights'] button[data-kit='lights'], [data-request='brassHorn'] button[data-kit='brassHorn'], [data-request='jump'] button[data-kit='jump'], [data-request='heat'] .heater { outline: 3px solid #ffc165; outline-offset: 1px; }
+[data-layout='tall'] .no-glass {
+  & .unit { margin: 0; width: calc(100vw - 2 * var(--gap) - 3.4rem); }
+  & .unit-case { height: 3rem; border-radius: .45rem; }
+  & .meter { right: -.36rem; top: -.36rem; height: 3rem; }
+  & .unit > .tape { top: 30%; left: .3rem; max-width: 36%; overflow: hidden; }
+}
+[data-layout='tall'] .is-hired:has(.no-glass) { --row: calc(var(--safe-t) + 4.4rem); }
+@media (orientation: landscape) and (max-height: 519px) {
+  .bl-touch.bl-touch button[data-kit], .heater { top: calc(env(safe-area-inset-top, 0px) + 3.8rem) !important; --switch-size: 44px; }
+  .bl-touch.bl-touch button[data-kit='jump'] { --offset: 0px; top: calc(env(safe-area-inset-top, 0px) + 3.8rem + 51px) !important; }
+  .bl-touch.bl-touch button[data-kit='brassHorn'] { --offset: 53px; top: calc(env(safe-area-inset-top, 0px) + 3.8rem + 51px) !important; }
+  .heater { --offset: 106px; }
+}
+@media (orientation: portrait) {
+  .bl-touch.bl-touch button[data-kit], .heater { top: calc(50% - 77px) !important; }
+  .bl-touch.bl-touch button[data-kit='jump'] { --offset: 0px; top: calc(50% - 24px) !important; }
+  .bl-touch.bl-touch button[data-kit='brassHorn'] { --offset: 53px; top: calc(50% - 24px) !important; }
+  .heater { --offset: 106px; }
+}
+html[data-cab] .bl-touch button[data-kit] { font: 760 11.5px/1 'BL Sign', sans-serif; font-stretch: 75%; letter-spacing: 0; padding-inline: 0; }
+[data-device='touch'][data-layout='tall'] .hud:has(.heater) .goals { max-width: calc(100vw - 12rem); }
+
+/* The size of the usable windscreen changes as the browser bars extend. Keep the
+   dashboard labels legible even where the decorative parts still scale down. */
+.bl[data-device='touch'] {
+  -webkit-text-size-adjust: 100%;
+  & :is(.unit .lamp, .unit .lamp .led, .unit .tape, .corner .speed small, .mini-ref,
+      .goals-to em, .goals-to small, .goal-note, .scale small, .line-label small,
+      .licence small, .plate small, .sale small, .form-head small, .form-box,
+      .form-tabs .press i, .dish small, .menu-sub, .new-shelf p, .credits-page li,
+      .map-scale, .map-key, .neg > span:last-child, .map-ref, .save-when) {
+    font-size: 14px;
+  }
+  & .unit .tape { font-size: calc(14px * var(--grow)); font-stretch: 75%; letter-spacing: .03em; }
+  & .unit .lamp { letter-spacing: 0; font-stretch: 70%; }
+  & .meter-row .lamp:not(.lit):not(:has(.led)) { display: none; }
+  & .meter-row { justify-content: flex-end; }
+  & .plate small { font-stretch: 75%; letter-spacing: .03em; }
+  & .plate b { font-size: max(14px, var(--size)); }
+  & .form-page { padding-bottom: calc(var(--safe-b) + 1.4rem); }
+  & .heater { font-size: 14px; }
+  & .goals-to, & .corner .speed .limit { font-size: max(14px,1rem); }
+  & .prompt, & .lesson { font-size: calc(max(14px,1rem) * var(--grow)); }
+  & .sub.on-air { font-size: max(14px, calc(var(--line) * .78)); }
+  & .pause-button, & .hut-pause { width: 44px; height: 44px; }
+  & .clock .pause-button { margin: 0 -.45rem 0 -.35rem; }
+  & .clock { padding-block: 0; gap: .5rem; }
+  & .answer { font-size: max(14px,var(--size)); }
+}
+html[data-cab] .bl-touch button:is([data-kit], [aria-label='Accelerate'], [aria-label^='Brake']) { font-size: 14px; }
+/* The switches are 44 px wide, and the longest word on them has to fit. */
+html[data-cab] .bl-touch.bl-touch button[data-kit] { font: 700 14px/1 'BL Sign', sans-serif; font-stretch: 62%; letter-spacing: 0; padding-inline: 0; }
+.bl-touch.bl-touch button[aria-label='Change camera'] { width: 44px !important; height: 44px !important; }
+.bl[data-device='touch'][data-layout='desk'] {
+  & .clock { top: var(--edge-t); }
+  & .corner { --map-w: 10rem; }
+  & .answers { max-width: calc(100vw - 380px); }
+  & .answers .answer { font-size: max(14px,min(var(--size),2.5vw)); }
+  & .form { max-width: calc(100vw - 3rem); }
+  & .form-page .line { flex-wrap: wrap; gap: .4rem; }
+}
+@media (orientation: landscape) {
+  .bl-touch.bl-touch button[aria-label='Change camera'] { right: calc(max(12px,env(safe-area-inset-right)) + var(--clock-w, 133px) + 10px) !important; }
+}
+@media (orientation: portrait) {
+  .bl-touch.bl-touch button[aria-label='Change camera'] { top: calc(env(safe-area-inset-top) + 56px) !important; }
+}
+.bl[data-device='touch'][data-layout='tall'] {
+  & .clock, & .is-hired .clock { padding: .36rem .48rem; }
+  & .clock .pause-button { margin: 0; }
+  & .plate { max-width: 94vw; white-space: normal; }
+  & .form-tabs .press { flex: 1 0 auto; padding-inline: .5rem; }
+  & .form-head { padding-left: max(96px,6.6rem); }
+  & .pause-in { top: var(--edge-t); bottom: var(--edge-b); overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
+  & .pause-in > * { flex-shrink: 0; }
+  & .meter { right: 0; padding-inline: .36rem; gap: .3rem; }
+  /* Leave the left of the mirror for the map when somebody is waiting for an answer. */
+  & .hud:has(.answers) {
+    --mirror-w: calc(100vw - 2 * var(--gap) - 152px);
+    --mirror-h: clamp(60px,calc(var(--mirror-w) / 2.7),90px);
+    --row: calc(var(--safe-t) + .5rem + var(--mirror-h) + .72rem);
+    & .corner { top: calc(var(--safe-t) + 5px); --map-w: 82px; --map-h: 64px; }
+    & .corner .mini-ref, & .corner .limit, & .corner .goals, & .corner .street { display: none; }
+    & .unit { left: calc(var(--edge-l) + 94px); }
+    & .unit .tape { max-width: 94%; left: .25rem; }
+    & .is-hired .clock, & .clock { top: calc(var(--row) + .3rem); }
+    & .meter { right: -16px; }
+    & .answers { bottom: calc(var(--safe-b) + 95px); gap: 4px; }
+    & .answer { padding-block: 4px; font-size: max(14px,min(var(--size),5.55vw)); }
+    & .subs { top: calc(var(--row) + 2.8rem); }
+    & .sub { font-size: max(14px,min(var(--line),6.7vw)); line-height: 1.22; }
+    & .answer-lesson { display: none; }
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .bl[data-device='touch'][data-layout='tall'] .hud:has(.equipment) .corner {
+    top: calc(var(--row) + 6.4rem);
+    & .goals { max-width: 11rem; }
+  }
+  .bl[data-device='touch'][data-layout='tall'] .hud:has(.answers) {
+    & .answer { font-size: max(14px,min(var(--size),4.9vw)); line-height: 1.08; }
+    & .sub { font-size: max(14px,min(var(--line),6vw)); }
+  }
+}
+.bl[data-device='touch'][data-layout='wide'] {
+  & .clock { top: calc(var(--safe-t) + 4px); }
+  & .unit { --glass-w: min(calc(var(--glass-h) * 2.7), calc(100vw - var(--safe-l) - var(--safe-r) - 446px)); left: 46%; }
+  & .meter { gap: .15rem; }
+  & .unit .tape { bottom: .2rem; max-width: calc(100% - var(--meter-w) - 2rem); }
+  & .hud:has(.answers) {
+    /* Clear of the wheel, as far as the words leave room for it: src/ui/input/tap.ts sees to the rest. */
+    & .answers { left: calc(var(--safe-l) + clamp(128px, 100vw - 476px, 232px)); right: calc(var(--safe-r) + 186px); }
+    & .answer { font-size: max(14px,min(var(--size),4.85vh)); }
+    & .sub { max-width: calc(100vw - var(--safe-l) - var(--safe-r) - 240px); }
+  }
+  /* The biggest words need every bit of the way across. */
+  &[data-text='xl'] .hud:has(.answers) .answers { left: calc(var(--safe-l) + 128px); }
+  &[data-thumbs='left'] .hud:has(.answers) .answers { left: calc(var(--safe-l) + clamp(200px, 100vw - 360px, 300px)); right: calc(var(--safe-r) + 16px); }
+  &[data-thumbs='right'] .hud:has(.answers) .answers { left: calc(var(--safe-l) + 16px); right: calc(var(--safe-r) + clamp(200px, 100vw - 360px, 300px)); }
+  & .hut .hut-pause { right: var(--edge-r); top: var(--safe-t); margin: 0; }
+  & .form-tabs .press, & .form-page, & .dish, & .pause-line { font-size: max(14px,1rem); }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  /* Two shorter pedal faces make room for the whole switch bank above the wheel. */
+  html[data-cab] .bl-touch.bl-touch {
+    & button[aria-label='Accelerate'], & button[aria-label^='Brake'] { bottom: calc(env(safe-area-inset-bottom) + 6px) !important; height: 63px !important; }
+    & button[aria-label='Savoy turn'], & button[aria-label='Handbrake'] { bottom: calc(env(safe-area-inset-bottom) + 76px) !important; width: 50px !important; height: 50px !important; }
+    & button[data-kit='brassHorn'], & button[data-kit='jump'] { top: calc(env(safe-area-inset-top) + 103px) !important; }
+  }
+  .bl[data-device='touch'][data-layout='wide'] .hud:has(.answers) {
+    & .sub { font-size: min(1.6rem,6.5vh); line-height: 1.1; }
+    & .subs { top: calc(var(--safe-t) + 5.75rem); }
+    & .answer { min-height: 37px; padding-block: 1px; }
+    & .answers { gap: 2px; bottom: calc(var(--safe-b) + 3px); }
+  }
+}
+
+.bl[data-device='touch'] {
+  & .new-shelf small, & .nails-head, & .page-head, & .page-note, & .pink, & .tag em,
+  & .tag small, & .form-tabs .press, & .dish-name, & .dish-price, & .radio-lcd small,
+  & .form-foot .press, & .rent .press, & .fetch-meter small, & .fetch-words, & .credits-page li i,
+  & .save-acts .word, & .save-said, & .job-price small, & .job-words span, & .till-paper,
+  & .till-why, & .az-page p, & .map-key .key-row, & .form-word {
+    font-size: max(14px,1rem);
+  }
+  & .clock .led { font-size: max(14px,1.05rem); }
+  & .title-more .word { font-size: max(14px,1.05rem); }
+  & .licence-side { min-width: 7rem; }
+}
+.bl[data-device='touch'][data-layout='wide'] {
+  & .pause-in {
+    top: calc(var(--safe-t) + 6px); bottom: calc(var(--safe-b) + 6px);
+    overflow-y: auto; touch-action: pan-y; justify-content: safe center;
+    width: min(29rem, calc(100vw - var(--safe-l) - var(--safe-r) - 3rem));
+    & > * { flex-shrink: 0; }
+    & .plate { white-space: normal; }
+  }
+}
+@media (orientation: landscape) and (max-height: 364px) {
+  .bl[data-device='touch'][data-layout='wide'] .pause-in {
+    & > .licence { display: none; }
+    & .go .plate small { display: none; }
+    & .title-go { gap: .35rem; }
+    & .go .plate { padding-block: .55rem; }
+    & .title-more { margin-top: .55rem; }
+  }
+}
+/* Both halves of the hut are within reach on a tablet. Slide the book up from
+   the shelf, leaving the exits in the same place throughout. */
+@media (max-width: 1150px) {
+  .bl[data-layout='desk'][data-device='touch'] .hut {
+    & .hut-in {
+      inset: var(--safe-t) var(--safe-r) calc(var(--safe-b) + 6rem) var(--safe-l);
+      grid-template: 'board menu' 40rem 'map nails' 17rem 'book book' 18rem 'shelf shelf' auto / minmax(0,1fr) minmax(0,1fr);
+      overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 1.8rem 2rem;
+    }
+    & .window-sign { grid-area: shelf; width: 100%; display: flex; justify-content: center; gap: 3rem; }
+    & .new-shelf { background: var(--shelter); padding: 1rem; }
+    & .sale { white-space: nowrap; }
+    & .book-open { width: 100%; }
+    & .hut-out { flex-direction: row; justify-content: center; inset: auto 0 var(--safe-b); }
+    & .hut-pause { margin: 0; top: var(--edge-t); right: var(--edge-r); }
+  }
+}
+
+/* The bank of switches occupies the right side of the windscreen. */
+.bl[data-device='touch'][data-layout='wide'] .slips {
+  top: calc(var(--safe-t) + 6.5rem); left: calc(var(--safe-l) + 16rem); right: calc(var(--safe-r) + 11rem);
+  align-items: center;
+  & .slip { max-width: 100%; font-size: max(14px,1rem); }
+}
+.bl[data-device='touch'][data-layout='tall'] .slips {
+  top: calc(var(--safe-t) + 104px); left: 9.4rem; right: var(--edge-r);
+  & .slip { max-width: 100%; font-size: max(14px,1rem); }
+}
+.bl[data-device='touch'][data-layout='tall'] .is-hired .slips { top: calc(var(--row) + 2.9rem); right: var(--edge-r); }
+@media (orientation: portrait) {
+  html[data-cab][data-asked='yes'][data-request='']:has(.bl[data-layout='tall']) :is(.bl-touch button[data-kit], .heater) { display: none !important; }
+}
+
+.bl[data-device='touch'] {
+  & .save-words > span, & .licence.blank, & .map-bar i, & .map-to small,
+  & .map-to > span, & .mapillary .photo-names { font-size: max(14px, 1rem); }
+  & .licence-side small { letter-spacing: 0; font-stretch: 75%; }
+}
+.bl[data-device='touch'][data-layout='tall'] .save {
+  & .save-cab { max-width: 100%; }
+  & .licence { --n: min(2.6rem, 9.4vw); width: 100%; padding-inline: .65rem; }
+  & .licence-main { min-width: 0; flex: 1; }
+  & .licence-main small { letter-spacing: 0; font-stretch: 78%; }
+  & .licence-side { margin-left: .45rem; padding-left: .45rem; min-width: 5.9rem; width: 5.9rem; }
+}
+
+/* "Size of everything" makes the words bigger. What stands side by side along the top of a phone has no room to grow. */
+.bl[data-device='touch'][data-layout='tall'] {
+  & .clock { font-size: max(14px, min(.98rem, 4.1vw)); padding-inline: min(.5rem, 2vw); & .led { font-size: max(14px, min(1.05rem, 4.4vw)); } }
+  & .roof { font-size: min(1.2rem, 4.9vw); }
+  --side: min(3.4rem, 14vw);
+  & .meter { right: calc((16px - 1rem) * 2); gap: min(.3rem, 5px); padding-inline: min(.36rem, 6px); font-size: min(1rem, 4.1vw); height: min(2.1rem, 8.7vw); & .meter-fare { font-size: min(1.32rem, 5.5vw); } }
+  & .corner { --map-w: min(7.6rem, 32vw); --map-h: min(6rem, 25vw); }
+}
+.bl[data-device='touch'][data-layout='wide'] {
+  & .clock .led { font-size: clamp(14px, 1.05rem, 17px); }
+  & .corner { --map-w: min(7.6rem, 124px); --map-h: min(5.1rem, 84px); & > .speed .limit { width: min(2.5rem, 40px); height: min(2.5rem, 40px); font-size: 16px; border-width: min(.3rem, 5px); } }
+}

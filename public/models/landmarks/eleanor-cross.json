@@ -1,0 +1,17 @@
+{
+ "id": "eleanor-cross",
+ "name": "Queen Eleanor Memorial Cross",
+ "e": 530199.7,
+ "n": 180500.2,
+ "y": 12.79,
+ "radius": 2.6,
+ "replaces": [],
+ "lights": [
+  { "x": 2.55, "y": 0.3, "z": -2.55, "dir": [-0.246, 0.938, 0.246], "kelvin": 3000, "power": 2600, "colour": "#fed7b5" },
+  { "x": -2.55, "y": 0.3, "z": -2.55, "dir": [0.246, 0.938, 0.246], "kelvin": 3000, "power": 2600, "colour": "#fed7b5" },
+  { "x": -2.55, "y": 0.3, "z": 2.55, "dir": [0.246, 0.938, -0.246], "kelvin": 3000, "power": 2600, "colour": "#fed7b5" },
+  { "x": 2.55, "y": 0.3, "z": 2.55, "dir": [-0.246, 0.938, -0.246], "kelvin": 3000, "power": 2600, "colour": "#fed7b5" }
+ ],
+ "moving": [],
+ "note": "E. M. Barry, carved by Thomas Earp, 1865. It stands for the medieval cross that gave Charing Cross its name."
+}

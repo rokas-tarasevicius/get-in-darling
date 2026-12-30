@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+data/
+*.log
+.DS_Store
+.env*
+# Copied in from the branch `site`: see the readme.
+public/textures/skins/
+public/textures/floor/
+public/audio/voice/

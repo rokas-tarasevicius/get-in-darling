@@ -1,0 +1,3 @@
+Most of these are adapted from models by others under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+credits.json, two folders up, names each author and links the original. Badges were removed, shapes simplified and paint and lights made anew.
+Our own are cab, bus, taxi, taxi-old, cycle, ebike and moped, and the pictures. They are under no open licence. You are free to play, film, stream and show this with the game, but not to use it in other works.

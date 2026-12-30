@@ -1,0 +1,309 @@
+# station: flat94
+# cast: Dex = dex, Nan = nan-pearl, Keith = keith-ofcom
+# phone:
+
+// FLAT 94. Garage and jungle from the twenty-first floor of Pomfret House, SE1. It is a pirate station.
+// Nobody must ever know where it is. It is named after the address.
+// Dex thinks he runs it. His nan, whose flat it is, ran a sound system with her husband Clement in 1969 and knows more about bass than he ever will.
+// The spine is Keith from Ofcom, in the van downstairs, who has been sent to shut them down and has not eaten.
+
+// ---------- who we are ----------
+
+=== ident-location ===
+# kind: jingle
+Dex: You're locked to Flat 94! We can't say where we are, for legal reasons. #happy
+Nan: Twenty-first floor, Pomfret House, SE1. Mind the door, it sticks.
+Dex: Nan!
+
+=== ident-rules ===
+# kind: jingle
+Nan: House rules. No swearing before nine. Shoes off after nine. And if you buzz, buzz properly.
+
+=== ident-lift ===
+# kind: jingle
+Dex: Flat 94! Lift's out, aerial's up, and Nan's on the mic! #shout
+Nan: Good evening.
+
+// ---------- the year ----------
+
+=== jan-aerial ===
+# kind: link
+# months: 1
+# once
+Dex: Happy new year, London! They took the aerial again. It's calm. We've improvised. #happy
+Nan: That is my clothes horse.
+Dex: It's a temporary transmitter, Nan.
+Nan: It had my smalls on it, Dexter.
+Dex: Yeah. So if you're picking us up in Croydon tonight, that's, um. That's Nan's smalls. Big up Croydon.
+
+=== feb-dedications ===
+# kind: link
+# months: 2
+# once
+Nan: Valentine's messages. Marlon to Chantelle. "Sorry about the thing."
+Dex: Aw.
+Nan: No. What thing, Marlon? I am not reading it out until I know what thing.
+Dex: Nan, just say "love is—
+Nan: Chantelle, darling. Ring me.
+
+=== mar-text ===
+# kind: link
+# months: 3
+# once
+Dex: Shout to everyone on the texts. Got one here, no name. "Excellent signal tonight. Four hundred watts, bearing one six five."
+...
+Dex: Who's measuring us, fam? #scared
+Nan: What a polite message. Say thank you, Dexter.
+
+=== apr-van ===
+# kind: link
+# months: 4
+# once
+Dex: Don't panic, right. There's a white van downstairs with a thing going round on the roof. It's Ofcom. #whisper
+Nan: He's been sat there since four o'clock. He's had nothing to eat.
+Dex: Nan. Nan, where are you going with that plate?
+~ sound("door")
+...
+Dex: She's taken him a plate. #whisper
+
+=== may-letter ===
+# kind: link
+# months: 5
+# once
+Nan: I have had a letter from the council. They would like to knock down Pomfret House.
+Nan: It says that in the meantime, I will be decanted.
+...
+Nan: I have lived here for fifty-one years. I am not a wine.
+Dex: ...This is a big tune, this one.
+
+=== jun-lift ===
+# kind: link
+# months: 6
+# once
+Dex: Breaking news! The lift is working! I repeat, the lift is working! #shout
+Nan: Nobody use it.
+Dex: Why not?
+Nan: We're saving it.
+
+=== jul-fridge ===
+# kind: link
+# months: 7
+# once
+Dex: It's thirty-six degrees up here. The amp was smoking. So we've put the amp in the fridge. #tired
+Nan: And where is my chicken?
+Dex: On the balcony, Nan.
+...
+Nan: Dexter. The chicken is cooked.
+Dex: Big up the balcony! #happy
+
+=== aug-carnival ===
+# kind: link
+# months: 8
+# once
+Nan: Carnival, nineteen seventy-nine. My Clement had eight boxes under the Westway. Each one the size of a wardrobe.
+Nan: First tune he dropped, the bass moved a policeman.
+Dex: Moved him how?
+Nan: To the left.
+...
+Nan: He came back the next year in his own clothes. #happy
+
+=== sep-raid ===
+# kind: link
+# months: 9
+# once
+~ sound("knock")
+Keith: Good evening. It's Ofcom. #scared
+Dex: Oh my days. #whisper
+Nan: Shoes.
+Keith: I beg your pardon?
+Nan: Shoes off. Come in. Sit.
+Keith: Mrs Baptiste, I'm here to seize the transmitter.
+Nan: After you've eaten.
+...
+Keith: Could you play the one from Tuesday? #whisper
+
+=== oct-report ===
+# kind: link
+# months: 10
+# once
+Dex: Keith's back. He's got to put in a report about where we are.
+Keith: I've written "location unknown".
+Dex: The station's called Flat 94, Keith.
+Keith: It's a big city.
+Nan: Have some more rice.
+
+=== nov-fireworks ===
+# kind: link
+# months: 11
+# once
+Dex: Bonfire Night, from the twenty-first floor. You can see every single one. Crystal Palace, Ally Pally, Blackheath, Battersea.
+Nan: Every year I stand here and I count them. Me and Clement used to do it together.
+Dex: How many did you get to?
+... 2
+Nan: We always got talking. #happy
+
+=== dec-vote ===
+# kind: link
+# months: 12
+# once
+Nan: They have counted the vote on Pomfret House. Knock it down, or mend it.
+Dex: And?
+Nan: A hundred and twelve flats. A hundred and eleven said mend it! #happy
+Dex: Who said knock it down?
+Nan: Dennis, in eighty-six. He ticked the wrong box. He says it was his first time.
+
+=== dec-licence ===
+# kind: link
+# months: 12
+# once
+Keith: I've got something for you, Mrs Baptiste. It's a licence. I did the forms. You're legal.
+...
+Nan: Legal?
+Dex: Nan? You all right, Nan?
+Nan: Thirty-one years I have been a criminal. What am I supposed to do with my evenings? #sad
+
+=== dec-keith ===
+# kind: link
+# months: 12
+# after: dec-licence
+# once
+Dex: Big moment, London. First time on the mic. Make some noise for Keith! #shout
+Keith: Hello. This is Keith. #scared
+Nan: Louder.
+Keith: THIS IS KEITH! #shout
+~ sound("airhorn")
+...
+Keith: Oh, that's marvellous. Can I do the horn? #happy
+
+// ---------- any night ----------
+
+=== shouts-lift ===
+# kind: link
+Dex: Shout-outs! Big up the night cleaners at Waterloo. Big up the bakery on the Walworth Road. #happy
+Dex: Big up the man who fixed the lift. Big up the lift. Rest in peace, the lift.
+
+=== shouts-cabs ===
+# kind: link
+# hours: 18-6
+Dex: Big up every cab driver out there. Light on, nobody in it, radio up. We see you.
+Nan: We do see them. I've got the binoculars.
+
+=== shouts-you ===
+# kind: link
+# near: elephant 750
+Nan: There's a black cab down there. By the Elephant.
+Dex: Nan's on the binoculars again.
+Nan: That one's got us on, Dexter. I can see the head going.
+...
+Nan: Sit up straight, driver.
+
+=== rewind ===
+# kind: link
+~ sound("rewind")
+Nan: Pull it up, Dexter! From the start! #shout
+Dex: Yes! You like that one, Nan? #happy
+Nan: I was in the toilet.
+
+=== kettle ===
+# kind: link
+~ sound("brownout")
+Dex: Who's put the kettle on? #shout
+Nan: I am allowed a cup of tea, Dexter.
+Dex: We lose the whole of Zone Two when you do that, Nan.
+Nan: Then Zone Two can have a cup of tea.
+
+=== clement ===
+# kind: link
+# hours: 19-6
+Nan: That is a good bass. You don't hear a bass like that. You get told about it, by your chest.
+Dex: You used to say that about Grandad's.
+Nan: Your grandad's you could hear from Lewisham. The bass got to the party before he did.
+
+=== jungle-request ===
+# kind: link
+Dex: Got a request here from Mrs Achebe, in flat sixty-two. "Please could you play something quiet."
+Nan: What did you tell her?
+Dex: I said we've got jungle.
+Nan: Play the jungle. But play it politely.
+
+// ---------- adverts, read out loud between records ----------
+
+=== ad-cheryl ===
+# kind: advert
+Dex: Big Cheryl's, on the Walworth Road. Nails! Vapes! Passport photos! Do all three at once! #happy
+Nan: I went there. My hands look lovely.
+Nan: In my passport, I look like I'm on fire.
+
+=== ad-rave ===
+# kind: advert
+Dex: This Saturday! Under the arches, Druid Street! Two rooms of garage, one room of jungle! Ladies free before eleven, Nan free all night! #shout
+Nan: Will there be chairs?
+Dex: There'll be chairs, Nan.
+Nan: There'll be chairs. #shout
+
+=== ad-lorraine ===
+# kind: advert
+Dex: Lorraine's Bakery, East Street. The dough is hard. The bread is hard. The queue is long. Lorraine is not here to chat.
+Nan: She's my cousin. She is not here to chat to me either.
+
+=== ad-tyres ===
+# kind: advert
+Dex: Ahmet's All-Night Tyres, New Kent Road. Are your tyres all right?
+...
+Dex: See, now you're thinking about it. Ahmet's.
+
+// ---------- weather, from the twenty-first floor ----------
+
+=== weather-rain ===
+# kind: weather
+# weather: rain, drizzle
+Dex: Weather from the twenty-first floor. It's raining up here. Should be with you lot in about a minute.
+
+=== weather-fog ===
+# kind: weather
+# weather: fog
+Nan: I have opened the curtains, and there is no London.
+Dex: We're above it, Nan.
+Nan: Then who's listening?
+Dex: Everyone. They're just underneath.
+
+=== weather-snow ===
+# kind: weather
+# weather: snow
+Dex: It's snowing up! I swear down, it's going up, past the window! #happy
+Nan: It does that, up here. Clement used to say it was changing its mind.
+
+=== weather-storm ===
+# kind: weather
+# weather: storm
+Dex: That is lightning, you know. That is close. And we've got a metal pole on the tallest block in Walworth. #scared
+Nan: So somebody will have to hold it, Dexter. It's blowing about.
+Dex: ...She's given me an oven glove. #scared
+
+=== weather-heat ===
+# kind: weather
+# weather: heat
+Nan: It is so hot that the pigeons are walking.
+
+// ---------- the small hours, and the morning ----------
+
+=== late-family ===
+# kind: link
+# hours: 2-5
+Dex: If you're still up at this time, you're not a listener. You're family.
+Nan: And family should be in bed.
+
+=== early ===
+# kind: link
+# hours: 6-11
+Dex: Morning, London. We're keeping it down, cos Nan's still— #whisper
+Nan: I have been up since five.
+
+=== school-run ===
+# kind: link
+# hours: 7-9
+# weekdays: mon-fri
+Dex: Big up the school run. Big up everyone doing times tables on the bus.
+Nan: Seven eights.
+Dex: ...Moving on! #scared
+Nan: Seven eights, Dexter.

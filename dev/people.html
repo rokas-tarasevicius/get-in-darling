@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}} · Cast</title>
+<link rel="icon" href="data:,">
+<style>
+  * {box-sizing:border-box}
+  body{margin:0;background:#111315;color:#eee8df;font:15px/1.5 system-ui}
+  #views{display:grid;gap:12px;padding:16px 24px 24px;grid-template-columns:repeat(2,1fr)}
+  figure{margin:0;background:#1a1d1f;overflow:hidden;border-radius:9px}
+  canvas{display:block;width:100%}
+  figcaption{display:flex;align-items:baseline;gap:11px;line-height:32px;padding:0 12px;color:#f2ece2;font-size:14px;font-weight:500}
+  small{font:12px monospace;letter-spacing:.06em;color:#e0a856}
+  header,.slate{display:flex;gap:18px;align-items:center;padding:14px 24px;flex-wrap:wrap}
+  b{font-size:20px;margin-right:auto;letter-spacing:-.02em}
+  button,select{background:#272e34;color:inherit;border:0;padding:7px 11px;font:inherit;border-radius:5px}
+  button{cursor:pointer}
+  a{color:#ffbd62}
+  .slate{padding-bottom:0}
+  .slate b{font-size:32px;letter-spacing:-.035em}
+  .slate small{font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+  .slate span{color:#b4b2ab}
+  .sheet #views{grid-template-columns:repeat(4,1fr)}
+  .strip .slate{padding-top:18px}
+  .strip figcaption{font-size:16px;line-height:36px}
+  .strip small{font-size:14px}
+  .live #views {justify-content:center;grid-template-columns:minmax(0,850px);padding-top:10vh}
+  .live canvas{border-radius:12% / 27%;box-shadow:0 0 0 3px #525452,0 0 0 13px #272727,0 20px 45px #0009}
+  @media(max-width:900px){.sheet #views{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><b>{{name}} · Back seat</b><a href="?sheet=1">Cast</a><a href="?strip=1">Dialogue</a><a href="?street=1">Kerb</a>
+<select aria-label="Person" id="person"></select><select aria-label="Emotion" id="emotion"></select>
+<select aria-label="Gaze" id="gaze"><option>driver</option><option>window</option><option>down</option></select>
+<button id="pause">Pause</button></header>
+<div id="views"></div>
+<script type="module" src="./people.js"></script>
+</html>

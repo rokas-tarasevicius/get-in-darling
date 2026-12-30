@@ -1,0 +1,33 @@
+name: This building is wrong
+description: A house, shop, sign, junction or station that is not like the real one
+title: "Wrong: "
+labels: [london]
+body:
+  - type: markdown
+    attributes:
+      value: "Please send nothing from Google, Apple or Bing, not even a link: we may not use it, and do not look at it. If the street itself or a turn ban is wrong, put it right in [OpenStreetMap](https://www.openstreetmap.org/): the next map we make has it."
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: Street and house number, or the name of the shop. The game shows the street in the corner of the screen.
+      placeholder: 28 Greek Street
+    validations: { required: true }
+  - type: textarea
+    id: game
+    attributes:
+      label: What does the game show?
+      description: A picture of it helps.
+    validations: { required: true }
+  - type: textarea
+    id: real
+    attributes:
+      label: What is really there?
+      description: And when did you last see it? A photograph you took yourself helps most.
+    validations: { required: true }
+  - type: checkboxes
+    id: photo
+    attributes:
+      label: If you add a photograph
+      options:
+        - label: I took it myself, and it may be used in the game under CC BY-SA 4.0.

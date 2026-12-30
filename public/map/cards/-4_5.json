@@ -1,0 +1,5 @@
+{"v":1,"tile":"-4_5","cards":[
+{"id":448420154,"of":[448420154],"name":"Bencrest Chemist","axis":-43.3,"parts":[{"piece":448420154,"top":11.8,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.44},
+{"id":448420158,"of":[448420158],"name":"Eureka!","axis":-25.5,"parts":[{"piece":448420158,"top":12.5,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.44},
+{"id":536745556,"of":[536745556],"axis":35.9,"parts":[{"piece":536745556,"top":17.8,"floors":6,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.29}
+]}

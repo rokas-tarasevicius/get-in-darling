@@ -1,0 +1,1 @@
+Measurements of house fronts, read from street photographs by contributors to Mapillary whom public/map/fronts/sources.json names. Under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/

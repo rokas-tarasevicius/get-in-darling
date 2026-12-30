@@ -1,0 +1,17 @@
+[
+  { "id": "sting-fullbeam", "station": "fullbeam", "salt": 31, "bpm": 120, "duration": 11, "keyscale": "G major", "timesignature": "4",
+    "caption": "1970s radio station jingle. Bright close-harmony vocal group singing the station name together, punchy brass stabs, tight drums, electric bass, big happy final chord. Cheesy, catchy, polished, short.",
+    "lyrics": "[Jingle]\nFull Beam!\nNinety-seven point seven!" },
+  { "id": "sting-smallhours", "station": "smallhours", "salt": 32, "bpm": 66, "duration": 11, "keyscale": "Eb major", "timesignature": "4",
+    "caption": "Late-night soul radio jingle, 1970s. Smooth breathy female vocal trio in close harmony, sung slowly and softly, warm Fender Rhodes chords, vibraphone, a brushed cymbal. Velvety, intimate, short.",
+    "lyrics": "[Jingle]\nThe Small Hours\nOooh" },
+  { "id": "sting-minuet", "station": "minuet", "salt": 33, "bpm": 76, "duration": 11, "keyscale": "G major", "timesignature": "3",
+    "caption": "Elegant classical radio station ident. A harp glissando, hushed strings, then a small cathedral choir singing one word on a glowing major chord, long natural hall reverb. Refined, serene, short.",
+    "lyrics": "[Choir]\nMinuet" },
+  { "id": "sting-foreshore", "station": "foreshore", "salt": 34, "bpm": 104, "duration": 11, "keyscale": "C major", "timesignature": "4",
+    "caption": "Homemade folk radio jingle. A few friends singing together round a table, cheerful and slightly out of time, ukulele, melodica, spoons tapping. Warm, charming, close room recording, short.",
+    "lyrics": "[Jingle]\nForeshore, Foreshore\nMind the steps!" },
+  { "id": "sting-flat94", "station": "flat94", "salt": 35, "bpm": 132, "duration": 11, "keyscale": "F minor", "timesignature": "4",
+    "caption": "UK pirate radio dubplate jingle, 1997 London garage. A pitched-up chopped female vocal repeating the station name with heavy tape delay, skippy drums, warping sub bass drop, siren. Raw, exciting, short.",
+    "lyrics": "[Jingle]\nFlat ninety-four\nFlat, flat, flat ninety-four\nTwenty-first floor" }
+]

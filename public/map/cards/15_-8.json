@@ -1,0 +1,4 @@
+{"v":1,"tile":"15_-8","cards":[
+{"id":270424947,"of":[270424947,270432866],"axis":9.5,"parts":[{"piece":270424947,"top":12.5,"floors":4,"roof":{"kind":"flat"}},{"piece":270432866,"top":3.7,"floors":1,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":12.74},
+{"id":381446747,"of":[381446747],"name":"McGlashon House","axis":9.3,"parts":[{"piece":381446747,"top":17.2,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":12.4}
+]}

@@ -1,0 +1,280 @@
+# station: minuet
+# cast: Perpetua = perpetua, Hobday = hobday, Kev = big-kev
+# phone:
+
+// MINUET 90.7. Classical music and very posh adverts, with Perpetua Lyle-Hatherley.
+// Hobday reads the adverts. He used to be her butler. Nobody has told either of them that he isn't.
+// The spine: over the year Perpetua runs out of money, loses the house, moves to Penge, and has never been so happy. The adverts come down in the world with her.
+
+// ---------- who we are: listen to the slogan ----------
+
+=== ident-second ===
+# kind: jingle
+# months: 1-4
+Perpetua: This is Minuet. Music for people with a second staircase.
+
+=== ident-a ===
+# kind: jingle
+# months: 5-7
+Perpetua: This is Minuet. Music for people with... a staircase.
+
+=== ident-near ===
+# kind: jingle
+# months: 8-11
+Perpetua: This is Minuet. Music for people who live near some stairs. #happy
+
+=== ident-people ===
+# kind: jingle
+# months: 12
+Perpetua: This is Minuet. Music for people. #happy
+
+// ---------- the year ----------
+
+=== jan-roof ===
+# kind: link
+# months: 1
+# once
+Perpetua: There is a small leak in the east wing at Hatherley. We've put a bucket under it, and a man under the bucket.
+
+=== feb-valentine ===
+# kind: link
+# months: 2
+# once
+Perpetua: Today one receives a card from an admirer, who must never be named.
+...
+Perpetua: Thank you, Hobday.
+
+=== mar-recital ===
+# kind: link
+# months: 3
+# once
+Perpetua: On Thursday I shall give a recital, in aid of a roof. Mine. Tickets are four hundred pounds.
+Perpetua: Do wear a hat. It isn't that sort of occasion. It's just that you'll need one.
+
+=== apr-lions ===
+# kind: link
+# months: 4
+# once
+Perpetua: For sale. One pair of stone lions, seventeen ninety. Buyer collects.
+Perpetua: They don't get on. That's why they're at opposite ends of the steps.
+
+=== may-gnome ===
+# kind: link
+# months: 5
+# once
+Perpetua: At the Chelsea Flower Show, Lady Daubeny's Garden of Contemplation has been disqualified. There was a gnome in it.
+Perpetua: She says that somebody put it there.
+... 2
+Perpetua: Somebody did. #happy
+
+=== jun-tiara ===
+# kind: advert
+# months: 6
+# once
+Perpetua: We have a new sponsor. It says here, "We Buy Any Tiara, dot com. Broken, sentimental, no questions asked."
+...
+Perpetua: They were perfectly nice about it. #sad
+
+=== jul-bus ===
+# kind: link
+# months: 7
+# once
+Perpetua: There is no Tube, so I took an omnibus. One simply taps a card, and they let one on! With everybody!
+Perpetua: And there's an upstairs! Hobday, did you know there's an upstairs? #happy
+Hobday: Yes, madam.
+
+=== aug-penge ===
+# kind: link
+# months: 8
+# once
+Perpetua: Everybody is in Tuscany. I am in Penge. I've taken a small house there.
+Perpetua: It has one staircase. It's marvellous. One always knows where the staircase is. #happy
+
+=== sep-kev ===
+# kind: link
+# months: 9
+# once
+Perpetua: My things were moved by Big Kev's Van Hire. No job too small. He carried my great-grandfather down three flights, in oils.
+Kev: Heavy geezer.
+Perpetua: Kevin has stayed for tea. #happy
+
+=== oct-pie ===
+# kind: advert
+# months: 10
+# once
+Perpetua: This is an advertisement for Tubby Doyle's Pie and Mash, Tower Bridge Road. I'm told I need only read it out.
+...
+Perpetua: I've been. I had it standing up, with a wooden spoon. There's a green sauce.
+Perpetua: I haven't been so happy since my divorce. #happy
+
+=== nov-sparkler ===
+# kind: link
+# months: 11
+# once
+Perpetua: In former years, one had the staff do Bonfire Night. This year I was handed a sparkler. One writes one's name in the air.
+Perpetua: I've rather a long name. One has to be quick.
+...
+Perpetua: I got as far as "Perpetua Lyle-Hath". It was glorious. #happy
+
+=== dec-house ===
+# kind: link
+# months: 12
+# once
+Perpetua: Hatherley has been sold. They are making it into flats. There are to be eleven staircases.
+... 2
+Perpetua: I do hope somebody runs on them. We weren't allowed. #sad
+
+=== dec-hobday ===
+# kind: link
+# months: 12
+# after: dec-house
+# once
+Hobday: Before the news, madam, may I say something?
+Perpetua: Of course, Hobday.
+Hobday: I left your service in August. I have been coming in because I like it.
+... 2
+Perpetua: Oh, Hobday. So have I. #sad
+
+// ---------- the music. The composers do not exist ----------
+
+=== track-quartet ===
+# kind: track
+# track: quartet-in-g
+Perpetua: The slow movement of a quartet by Anselm Pottinger. He wrote it in a cupboard. His wife played the cello, and he was hiding.
+
+=== track-nocturne ===
+# kind: track
+# track: nocturne
+Perpetua: Adelaide Finch was told that ladies did not write nocturnes. So she wrote eleven, and posted them all to the man who'd said it.
+
+=== track-harpsichord ===
+# kind: track
+# track: harpsichord-concerto
+Perpetua: Now, a concerto for the harpsichord. The harpsichord is a piano that has never been hugged.
+
+=== track-waltz ===
+# kind: track
+# track: second-staircase-waltz
+Perpetua: This waltz was written for a ball at Hatherley, in eighteen ninety-one. Nobody danced. There had been some unpleasantness about a spoon.
+
+=== track-breakfast ===
+# kind: track
+# track: before-breakfast
+Perpetua: "Hampstead Heath, Before Breakfast." You'll hear an oboe. That's the lark. Then you'll hear a horn. That's a man who has lost his dog.
+
+// ---------- adverts ----------
+
+=== ad-umbrella ===
+# kind: advert
+# months: 1-9
+Hobday: Threlkeld and Daughters. The second-oldest umbrella hospital in London.
+Perpetua: They saved Daddy's. It was touch and go. We weren't allowed to see it for a week.
+Hobday: Visiting is from two until four.
+
+=== ad-fog ===
+# kind: advert
+# weather: fog
+Hobday: Hartnell-Pugh. Private fog.
+...
+Perpetua: Why share?
+Hobday: Delivered before breakfast, as far as the railings.
+
+=== ad-queue ===
+# kind: advert
+# months: 1-8
+Hobday: Stand-Ins, of St James's. We send a man to queue, so that you needn't meet anybody.
+Perpetua: Mine met his wife in my queue for the opera. I'm godmother.
+...
+Perpetua: I never did see the opera.
+
+=== ad-ice ===
+# kind: advert
+# months: 5-9
+Hobday: Aldous and Byng, of Piccadilly. Ice, since seventeen forty-four.
+Perpetua: Some of it is the original.
+
+=== ad-ancestors ===
+# kind: advert
+# months: 1-9
+Hobday: Ormerod and Vail, of Jermyn Street. Ancestors, painted to order.
+Perpetua: Would you like to have your grandfather's chin?
+...
+Perpetua: Would you like him to have had one?
+
+=== ad-regrets ===
+# kind: advert
+Hobday: Regrets, of the Burlington Arcade. Hand-lettered cards of apology.
+Perpetua: "So sorry about the gate." "So sorry about the dog."
+... 2
+Perpetua: "So sorry about Julian."
+
+=== ad-moat ===
+# kind: advert
+# weather: heat, clear
+# months: 5-9
+Hobday: Is your moat low?
+Perpetua: Ours went right down in seventy-six. We found two Cavaliers and a Mini.
+Hobday: Moatcare. Don't suffer in silence.
+
+=== ad-school ===
+# kind: advert
+# months: 1-9
+Hobday: St Crispin's Preparatory School. We take them at four, and we give them back at forty.
+Perpetua: Mine didn't know who I was. That's how one could tell it had worked.
+
+=== ad-removals ===
+# kind: advert
+# months: 1-8
+Hobday: Pargeter's Discreet Removals, of Mayfair. For when the marriage is over, but the paintings are not.
+Perpetua: They were in and out before he'd finished his egg.
+
+=== ad-kev ===
+# kind: advert
+# months: 9-12
+Kev: Big Kev's Van Hire. Man and van. Or just van. Or, Tuesdays, just man.
+Perpetua: He's awfully good with pianos. #happy
+Kev: Aw. Cheers, Perps. #happy
+
+// ---------- travel and weather, for those with grounds ----------
+
+=== travel-bentleys ===
+# kind: traffic
+# months: 1-8
+Perpetua: Travel. Two Bentleys have met in Cheyne Walk, and neither will reverse. This is the fourth day. Sandwiches are being sent.
+
+=== travel-river ===
+# kind: traffic
+# months: 1-8
+Perpetua: The river is closed at Chelsea. Someone is having a birthday.
+
+=== travel-late ===
+# kind: traffic
+# months: 9-12
+Perpetua: Travel. The one-seven-six is running late. But the driver's so nice, one doesn't like to say. #happy
+
+=== weather-rain ===
+# kind: weather
+# weather: rain, drizzle, storm
+Perpetua: It is raining. On everyone, I'm afraid. We did ask.
+
+=== weather-snow ===
+# kind: weather
+# weather: snow
+Perpetua: In Belgravia, the snow is lying. Elsewhere, it's just lying about.
+
+=== weather-wind ===
+# kind: weather
+# weather: windy
+Perpetua: High winds are expected. If your flag is loose, do bring it in. If it is somebody else's flag, let it go.
+
+=== weather-heat ===
+# kind: weather
+# weather: heat
+Perpetua: It is thirty-four degrees. Gentlemen may remove one thing.
+...
+Perpetua: Choose carefully.
+
+=== weather-fog ===
+# kind: weather
+# weather: fog
+Perpetua: There is fog in the park. If you should walk into a horse, apologise. If the horse is wearing a hat, apologise to the man on top.

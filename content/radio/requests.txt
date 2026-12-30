@@ -1,0 +1,50 @@
+// What passengers without a story say about the radio. One row each.
+//   who | want | what they say            who: lad, girl, posh, nan
+// want: a station (foreshore, minuet, flat94, fullbeam, smallhours), or: change, off, louder, on
+// Then what they say when they get it (thanks), and when they do not (sulk).
+// "from flat94" on the end means they only say it about that station.
+
+=== ask ===
+lad | change | Can we have something else on, mate?
+lad | flat94 | You don't get Flat 94 in here, do you? #happy
+lad | louder | Oh, tune! Turn it up, turn it up! #happy | from flat94
+lad | fullbeam | Put the hole on. Have they filled it in yet?
+lad | change | Is this what's on, or is it broken? | from minuet
+lad | on | Bit quiet, innit. Got any music?
+lad | smallhours | Stick that sad bloke on, will you? Makes me feel better about myself.
+girl | change | Is there anything on that isn't this?
+girl | flat94 | Have you got the one with the nan?
+girl | foreshore | Can you find that mud lady? She's my favourite person.
+girl | louder | Ooh, no, leave that. Up a bit. #happy
+girl | smallhours | Put Leonard on. I want to know if she's emailed.
+girl | off | Can we have it off? Sorry. I've just got to make a phone call I don't want to make.
+girl | change | I can't listen to a violin today. | from minuet
+posh | minuet | I wonder if you'd find Minuet, driver. I've had a day.
+posh | off | Would you mind awfully if we had it off? The radio.
+posh | change | What is this? Is someone hurt? | from flat94
+posh | louder | Actually, driver, I rather like this. Would you turn it up? | from flat94
+posh | change | Must we listen to that man shouting about a hole? | from fullbeam
+posh | foreshore | There's a station with a woman and some mud. Would you mind?
+nan | foreshore | Put Joss on, darling. I want to see what they've found.
+nan | fullbeam | Is that Bernie? Turn that up, darling. She taught my Darren. | from fullbeam
+nan | change | Haven't you got anything with a tune, love?
+nan | flat94 | Do you get that jungle on here? I like the jungle. #happy
+nan | smallhours | See if you can get the one with the lovely voice. He wants feeding.
+nan | off | Turn it off a minute, love. I like to hear the engine. Oh. There isn't one.
+
+=== thanks ===
+lad | flat94 | See, now I like you. #happy
+lad | any | Yes, driver. Get in. #happy
+girl | any | You're a star. #happy
+girl | off | Thanks. Right. Here goes.
+posh | any | Bless you.
+posh | flat94 | Marvellous. What is it? #happy
+nan | any | Ooh, lovely. Leave that there.
+nan | off | That's better. Now, where was I? #happy
+
+=== sulk ===
+lad | any | No, fair enough. Your cab.
+lad | any | I'll just hum, then.
+girl | any | Right. So we're listening to this, then.
+posh | any | No, no. I'm sure it grows on one.
+nan | any | Never mind, darling. I'll turn my ears off.

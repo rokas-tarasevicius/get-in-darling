@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{name}} · Sound</title>
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#0f1214;color:#efe6d6;font:15px/1.45 system-ui;-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:2;background:#0f1214f2;padding:12px 16px;border-bottom:1px solid #2a3036} h1{font-size:19px;margin:0 0 8px} h2{font-size:16px;margin:22px 0 8px} h3{font-size:13px;margin:12px 0 5px;color:#a79f90;font-weight:600}
+  main{padding:0 16px 60px;max-width:1180px;margin:auto} canvas{display:block;width:100%;height:150px;background:#090b0c;border-radius:6px}
+  button,select,input[type=text],input[type=search]{background:#21272c;color:inherit;border:0;border-radius:5px;padding:7px 11px;font:inherit} button{cursor:pointer;margin:0 5px 6px 0} button:hover{background:#2d353b} button.on{background:#c96a12;color:#fff} button.loop{border-left:3px solid #6b7a45}
+  #scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:8px} .scene{text-align:left;margin:0;padding:10px 12px;display:block} .scene b{display:block;font-weight:600} .scene small{color:#b6ad9c} .scene.on small{color:#ffe9d2}
+  .knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 18px} label{display:block;font-size:13px;color:#c6bdac} input[type=range]{width:100%;accent-color:#e58a2e} #facts,#level{font:12.5px/1.5 ui-monospace,monospace;color:#b9b0a0;white-space:pre-wrap;margin:6px 0 0} #bar{height:5px;background:#22282d;border-radius:3px;overflow:hidden;margin-top:6px} #bar i{display:block;height:100%;width:0;background:#e58a2e} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<header><div class="row"><h1 style="margin-right:auto">Sound workshop</h1><select id="camera" aria-label="Camera"><option value="">Camera: as the scene</option><option value="chase">Behind the cab</option><option value="bonnet">Bonnet</option><option value="seat">Driver's seat</option><option value="cinematic">Across the street</option></select><button id="stop">Pause</button><button id="horn">Horn</button><button id="hand">Handbrake</button><button id="clap">Thunder</button></div>
+<canvas id="scope" width="1140" height="150"></canvas><div id="bar"><i></i></div><p id="level"></p><p id="facts"></p></header>
+<main>
+  <h2>Scenes</h2><p id="about" style="color:#c6bdac;margin:0 0 8px">Pick one. They run on the real map with real traffic.</p><div id="scenes"></div>
+  <h2>Weather</h2><div id="presets"></div>
+  <div class="knobs"><label>Rain <input id="rain" type="range" min="-0.05" max="1" step="0.01" value="-0.05"></label><label>Lying snow <input id="snow" type="range" min="-0.05" max="1" step="0.01" value="-0.05"></label><label>Wind <input id="wind" type="range" min="-0.05" max="1" step="0.01" value="-0.05"></label></div>
+  <h2>Mix</h2><div class="knobs"><label>Everything <input id="v-master" type="range" min="0" max="1" step="0.01"></label><label>People <input id="v-voices" type="range" min="0" max="1" step="0.01"></label><label>The cab <input id="v-cab" type="range" min="0" max="1" step="0.01"></label><label>London <input id="v-city" type="range" min="0" max="1" step="0.01"></label><label>Weather <input id="v-weather" type="range" min="0" max="1" step="0.01"></label><label>Radio <input id="v-radio" type="range" min="0" max="1" step="0.01"></label><label><input id="quiet" type="checkbox"> Late at night</label><label><input id="mono" type="checkbox"> Same in both ears</label></div>
+  <h2>What a writer might ask for</h2><div class="row"><input id="word" type="text" placeholder="cab-door-shuts" aria-label="Sound name"><span id="found" style="color:#c6bdac"></span></div>
+  <h2>Every sound</h2><div class="knobs"><label>Find <input id="find" type="search" aria-label="Find a sound"></label><label>Speed <input id="rate" type="range" min="0.4" max="2.2" step="0.01" value="1"></label><label>Top end <input id="cut" type="range" min="80" max="18000" step="10" value="18000"></label></div><div id="sounds"></div>
+</main>
+<script type="module" src="./audio.ts"></script>
+</html>

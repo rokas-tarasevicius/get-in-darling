@@ -1,0 +1,584 @@
+# station: fullbeam
+# cast: Bernie = bernie-coyle, Ray = ray-pocock, Pauline = pauline-pimlico, Dennis = dennis-first-time, Gavin = gavin-streetworks, Kelly-Ann = kelly-ann, Martin = martin-actuary, Colin = colin-lights
+# cast: Clive = clive-hole, Yasmin = yasmin-viewing, Stephen = stephen-fine, Phil = phil-van, Marcus = marcus-bike, Geoffrey = geoffrey-space, Nigel = nigel-bus-lane, Pearl = nan-pearl, Dex = dex, Kev = kev-casserole, Nurse = nurse-break
+# cast: Voice = vo-fullbeam, Barry = vo-cone-daddy, Trisha = vo-trisha, Woman = vo-nearmiss, Man = vo-nearmiss-man
+# phone: Ray, Pauline, Dennis, Kelly-Ann, Martin, Colin, Clive, Yasmin, Stephen, Phil, Marcus, Geoffrey, Nigel, Pearl, Dex, Kev, Nurse
+
+// FULL BEAM 97.7. A phone-in about roadworks, run by a woman who taught infants in Nunhead for thirty-one years.
+// She treats the drivers of London exactly as she treated Year One. It works.
+// The spine is the hole in Theobalds Road. It arrives in January, everybody hates it, and in December they fill it in.
+
+// ---------- who we are ----------
+
+=== ident-livid ===
+# kind: jingle
+Voice: Full Beam. Ninety-seven point seven. London's wide awake. And it's livid.
+
+=== ident-indoor ===
+# kind: jingle
+# hours: 6-24
+Voice: You're on Full Beam, with Bernie Coyle!
+Bernie: Indoor voices, please.
+
+=== ident-count ===
+# kind: jingle
+# hours: 6-24
+Bernie: If you're angry, ring in. If you're very angry, count to ten, have a biscuit, then ring in.
+Voice: Full Beam!
+
+// ---------- the hole, month by month ----------
+
+=== hole-jan ===
+# kind: call
+# months: 1
+# hours: 6-24
+# once
+Bernie: Line one is Ray, from Rotherhithe. What's the matter, Ray, my love?
+Ray: There's a hole in Theobalds Road, Bernie! #angry
+Bernie: There is. And how does that make us feel?
+Ray: It's got cones. It's got a little fence. It's got a sign saying sorry. #angry
+Ray: What it hasn't got, Bernie, is a man. #angry
+Bernie: Perhaps he's at lunch.
+Ray: Since the fourth of January?
+Bernie: Well, it's a big hole, Ray. It'll be a big lunch.
+
+=== hole-feb ===
+# kind: call
+# months: 2
+# hours: 6-24
+# once
+Bernie: Line two. Who's this?
+Dennis: Dennis. First-time caller. I'm in the hole.
+Bernie: In it, Dennis?
+Dennis: I was crossing Theobalds Road in the fog. There is a ladder, but it's only the top half.
+Bernie: Are you hurt, darling?
+Dennis: No, no. It's quite nice, actually. It's out of the wind.
+Bernie: And has anybody come?
+Dennis: One chap looked over. He asked me if I was the man.
+
+=== hole-mar ===
+# kind: call
+# months: 3
+# hours: 6-24
+# once
+Pauline: Somebody's put flowers in it, Bernie. In the hole. Carnations.
+Bernie: Who'd do that?
+Pauline: There's a card. It says "Mum".
+...
+Pauline: I don't think there's anybody down there. I think he was on his way to Highgate, and he met the diversion.
+Bernie: Oh, Pauline. #sad
+Pauline: So I've put them in some water. There's plenty.
+
+=== hole-apr ===
+# kind: call
+# months: 4
+# hours: 6-24
+# once
+Bernie: Ray. Big breath. What is it?
+Ray: There's a duck on it! #angry
+Bernie: On the hole?
+Ray: It's filled up, hasn't it, with the rain. There's a duck. It's built a nest. On a traffic cone! #angry
+Bernie: Well, that's lovely, Ray.
+Ray: It's not lovely, Bernie, it's protected! A man's come. First man I've seen there since January. And he's from the ducks! #shout
+Bernie: And what's he doing?
+Ray: ...He's put up another fence.
+
+=== hole-may ===
+# kind: call
+# months: 5
+# hours: 6-24
+# once
+Pauline: It's won a medal, Bernie.
+Bernie: What has, Pauline?
+Pauline: The hole. One of the judges got lost on her way to the Chelsea Flower Show. It was the weeds that did it. And the duck.
+Bernie: What did she give it?
+Pauline: Silver-gilt. She said it was the only garden all week with anything to say.
+Bernie: I've got Ray on the other line. Ray, have you heard?
+Ray: It's a hole, Bernie! #shout
+
+=== hole-jun ===
+# kind: call
+# months: 6
+# hours: 6-24
+# once
+Bernie: Line three. You sound tired, my love.
+Yasmin: I've just been to view it, Bernie. #tired
+Bernie: View what?
+Yasmin: The hole. It's up with an agent. Compact lower-ground studio, Bloomsbury borders, own ladder. #tired
+Bernie: How much?
+Yasmin: Sixteen hundred a month. And there's a sitting tenant.
+Bernie: Who?
+Yasmin: The duck.
+Bernie: Did you put in an offer?
+Yasmin: There were fourteen of us, Bernie. It had gone before I got to the bottom of the ladder. #sad
+
+=== hole-jul ===
+# kind: call
+# months: 7
+# hours: 6-24
+# once
+Bernie: Ray's on line one. Ray, what's all that splashing?
+~ sound("splash")
+Ray: ...I'm in it, Bernie.
+Bernie: In what, Ray?
+Ray: The hole.
+...
+Bernie: You have rung me about that hole every day since January.
+Ray: I know.
+Bernie: And how does it make us feel?
+Ray: Lovely. It makes us feel lovely. #happy
+
+=== hole-aug ===
+# kind: call
+# months: 8
+# hours: 6-24
+# once
+Bernie: With me is Gavin, from the London Streetworks Partnership. Hands out of your pockets, Gavin. Whose hole is it?
+Gavin: What I can say, Bernie, is that it isn't gas. #scared
+Bernie: Is it water?
+Gavin: It's not water. We've spoken to water.
+Bernie: Electric?
+Gavin: Electric thought it was gas.
+Bernie: Then who dug it, Gavin? Look at me when I'm talking.
+Gavin: That's just it. Nobody. We think it may have been there before the road. #whisper
+
+=== hole-sep ===
+# kind: call
+# months: 9
+# hours: 6-24
+# once
+Bernie: Pauline has some news.
+Pauline: They've listed it, Bernie. The hole. Grade Two.
+Bernie: Listed? But it's not a building.
+Pauline: That's why. It's the last bit of Holborn that isn't.
+Bernie: So now they can't fill it in?
+Pauline: They can't even sweep it. Ray tried. He's been written to.
+
+=== hole-oct ===
+# kind: call
+# months: 10
+# hours: 6-24
+# once
+Bernie: Line four, you'll have to speak up, darling. There's an echo.
+Clive: Hello? Is that the radio? I'm the man.
+Bernie: Which man, my love?
+Clive: The man. From the hole. I went down on the fourth of January to look at a valve. There's a door, Bernie.
+Bernie: And where does it go?
+Clive: There's a platform. There's tram lines. There's a newspaper on the bench. It says the King's died.
+Bernie: Clive. Sweetheart. They stopped the trams in nineteen fifty-two.
+... 2
+Clive: Right. I'll tell the others. #whisper
+
+=== hole-nov ===
+# kind: call
+# months: 11
+# hours: 6-24
+# once
+Bernie: Ray, you're whispering. You never whisper.
+Ray: They want to fill it in, Bernie. #whisper
+Bernie: You've asked them to fill it in two hundred and eleven times, Ray. I've got a chart.
+Ray: That was before I knew it. #sad
+Bernie: What have you done?
+Ray: I've chained myself to the fence. The little one. Only it's not attached to anything.
+Ray: So I've just sort of got a fence on me now.
+
+=== hole-dec ===
+# kind: call
+# months: 12
+# hours: 6-24
+# once
+Ray: They filled it in, Bernie. This morning. It took them eleven minutes. #sad
+...
+Ray: It's just road now. You'd never know. #sad
+Bernie: Oh, Ray.
+Ray: How does that make us feel, Bernie? #sad
+... 3
+Bernie: We'll go to the travel. #sad
+
+=== hole-dec-dennis ===
+# kind: call
+# months: 12
+# hours: 6-24
+# after: hole-dec
+# once
+Bernie: Line one. Go on. #tired
+Dennis: Hello, Bernie. Dennis. First-time caller. There's a hole in Lamb's Conduit Street.
+... 2
+Bernie: How big? #whisper
+
+// ---------- the news. Most of it is one burglar, going backwards. The rest belongs to the story: see the bible ----------
+
+=== news-fish-knives ===
+# kind: news
+# months: 4
+# hours: 6-24
+# once
+Bernie: Here's the news. Police in Pimlico are baffled. Somebody has broken into a house, and left a set of fish knives.
+Pauline: Pauline, Pimlico. I've been right round, Bernie. There's nothing gone.
+Bernie: Well, that's a relief.
+Pauline: I've left the window open. I'm short of a gravy boat.
+
+=== news-pike ===
+# kind: news
+# months: 6
+# hours: 6-24
+# once
+Bernie: A stuffed pike has been returned to a family in Barnsbury, who are said to be shaken.
+...
+Bernie: They'd only just got used to it not looking at them.
+
+=== news-cup ===
+# kind: news
+# months: 8
+# hours: 6-24
+# once
+Bernie: In Highbury, somebody's got in through a bathroom window, and left a christening cup. That's fifty-eight.
+Ray: Fifty-eight what?
+Bernie: Fifty-eight houses, Ray. And he's wiped his feet in every one.
+Ray: It's a disgrace, Bernie! #angry
+...
+Ray: ...Does he do Rotherhithe?
+
+// The morning after an old man sat down in the Charing Cross Road. Late enough that nobody hears it here first.
+=== news-sixty-one ===
+# kind: news
+# months: 10
+# days: 31-31
+# hours: 11-21
+# needs: !stopped_for_hat
+# once
+Bernie: Sit down, please, everybody. On Saturday night, in the fog, an old man sat down in the middle of the Charing Cross Road.
+Bernie: Sixty-one of you drove round him. #sad
+... 2
+Bernie: I'm not going to ask who. Indoor voices, please, for the rest of the day.
+
+=== news-sixty-one-star ===
+# kind: news
+# months: 10
+# days: 31-31
+# hours: 11-21
+# needs: stopped_for_hat
+# once
+Bernie: Sit down, please, everybody. On Saturday night, in the fog, an old man sat down in the middle of the Charing Cross Road.
+Bernie: Sixty-one of you drove round him. #sad
+... 2
+Bernie: And one of you stopped. I've got a gold star here, my love, and I don't know what to write on it.
+
+=== news-ray ===
+# kind: call
+# months: 11
+# hours: 6-24
+# once
+Ray: Can I say something, Bernie? It's not about the hole. #sad
+Bernie: Course you can, my love.
+Ray: That old boy, sat in the road. In the fog. I was one of them. I went round him. #sad
+...
+Ray: I thought somebody else would stop. #sad
+Bernie: That's what they all thought, Ray.
+
+=== news-bill ===
+# kind: news
+# months: 11
+# hours: 14-24
+# needs: hut_saved
+# once
+Bernie: The Street Heritage Bill has fallen by one vote. A Member was stuck in a cab. He says he couldn't find Parliament.
+...
+Bernie: It's the big one, darling. By the river. With the clock on.
+
+=== news-big-ben ===
+# kind: news
+# months: 12
+# weather: snow
+# hours: 20-24
+# once
+Bernie: It's snowing on the hands of Big Ben. So if he's late tonight, nobody's to ring in. #whisper
+Bernie: He's very old, and he's doing his best. #whisper
+
+// ---------- the travel. They cannot afford a helicopter ----------
+
+=== travel-soup ===
+# kind: traffic
+# hours: 6-24
+Voice: The travel!
+Bernie: Full Beam can't afford a helicopter. So here's Kelly-Ann, on the top deck of the thirty-eight.
+Kelly-Ann: Thanks, Bernie. I'm at Cambridge Circus. I've been at Cambridge Circus for nine minutes. #happy
+Kelly-Ann: From up here I can see a man eating soup with a fork. That's the travel! #happy
+
+=== travel-hole ===
+# kind: traffic
+# months: 2-11
+# hours: 6-24
+Kelly-Ann: We're on Theobalds Road, Bernie. We're going round the hole now. Everybody's stood up to look.
+Bernie: Sit down, all of you. It's only a hole.
+Kelly-Ann: The driver's slowed down so they can get a photo. #whisper
+
+=== travel-rain ===
+# kind: traffic
+# weather: rain, drizzle, storm
+# hours: 6-24
+Kelly-Ann: The windows have all steamed up, Bernie, so a lot of this is guesswork. I've wiped a hole.
+Bernie: What can you see?
+Kelly-Ann: Another bus. There's a woman on the top deck, and she's wiped a hole too. She's waving! #happy
+...
+Kelly-Ann: Oh. She's gone. #sad
+Bernie: What's happened?
+Kelly-Ann: It's moving, Bernie. The traffic's moving. #sad
+
+=== travel-strike ===
+# kind: traffic
+# months: 7
+# hours: 6-24
+# once
+Bernie: There's no Tube today, so be kind. Kelly-Ann, how's the thirty-eight?
+Kelly-Ann: There's a hundred and ten people on it, Bernie. One of them's on my lap.
+Bernie: Do we know him?
+Kelly-Ann: His name's Martin. Say hello, Martin.
+Martin: Hello. I'm so sorry. #scared
+Kelly-Ann: He's an actuary. He says the odds of this were very low. #laugh
+Martin: They were tiny.
+
+=== travel-martin ===
+# kind: traffic
+# months: 8-11
+# hours: 6-24
+# after: travel-strike
+# once
+Bernie: Here's Kelly-Ann on the thirty-eight. Is it moving, Kelly-Ann?
+Kelly-Ann: Ever so quickly, Bernie. He's met my mum. #happy
+Bernie: I meant the bus.
+Kelly-Ann: Oh! No. No, we're in Islington.
+
+=== travel-proposal ===
+# kind: traffic
+# months: 12
+# hours: 6-24
+# once
+Kelly-Ann: I've got some travel news, Bernie. Martin's asked me to marry him! Top deck, front seat! #shout
+Bernie: Oh, my love. And what did you say?
+Kelly-Ann: I said yes, and everybody clapped! And then the bus said, "This bus terminates here." #happy
+Martin: We're not reading anything into it.
+
+=== travel-snow ===
+# kind: traffic
+# weather: snow
+# hours: 6-24
+Kelly-Ann: Nothing's moving, Bernie. Nothing at all. The driver's got off. He's making a snowman on Rosebery Avenue.
+Bernie: So it's bad out there.
+Kelly-Ann: No. It's lovely. You can hear people's feet. #whisper
+
+// ---------- Colin, at the lights ----------
+
+=== colin-red ===
+# kind: call
+# hours: 6-24
+Bernie: Line two is Colin. Where are you, Colin?
+Colin: I'm at some temporary lights, Bernie. On Marylebone Lane. They're on red.
+Bernie: How long for?
+Colin: Forty minutes. There's nobody digging.
+Bernie: Can't you just go through, my love?
+Colin: I did think about it. But there are eleven people behind me now. I don't want to be the one who starts something.
+
+=== colin-fox ===
+# kind: call
+# hours: 20-24
+# after: colin-red
+Colin: It's Colin again, Bernie. It's gone green for a fox.
+Bernie: Well, that's kind of it.
+Colin: Yes. It's letting the fox go first.
+Bernie: And is the fox going?
+Colin: The fox has sat down.
+...
+Colin: I think they might be waiting for each other. #whisper
+
+=== colin-snow ===
+# kind: call
+# weather: snow
+# hours: 6-24
+Colin: It's snowed over, Bernie. The light. I can't tell what colour it is. I thought, better wait.
+Bernie: That's very sensible.
+Colin: Yes, I thought so. ...Oh. A black cab's just gone past. Sideways.
+Bernie: Sideways?
+Colin: The driver waved. #happy
+
+// ---------- other people ----------
+
+=== call-fine ===
+# kind: call
+# hours: 6-24
+Bernie: Line five is Stephen. What's made you angry, Stephen?
+Stephen: Nothing, really. I just drove from Vauxhall to the Angel, and it was fine.
+... 2
+Bernie: Say that again, my love?
+Stephen: It was fine. All the lights were green. A man let me out.
+Bernie: Stephen. Are you somewhere safe? Is there somebody with you?
+Stephen: I've parked, Bernie. #whisper
+Stephen: Right outside. #whisper
+
+=== call-old-street ===
+# kind: call
+# hours: 6-24
+Bernie: Phil drives a van and Marcus rides a bike, and they're both furious. Phil, where are you?
+Phil: Old Street! #angry
+Bernie: And where are you, Marcus?
+Marcus: Old Street! #angry
+Bernie: Are you two, by any chance, looking at each other?
+...
+Phil: ...He's got a little light on his helmet.
+Bernie: Give him a wave, Phil.
+...
+Marcus: He waved. #happy
+Bernie: There we are. That's all anybody wants.
+
+=== call-space ===
+# kind: call
+# hours: 6-24
+Bernie: What's upset you, Geoffrey?
+Geoffrey: I've rented a parking space in Marylebone since nineteen eighty-eight. They've put it up to ninety pounds a week.
+Bernie: What do you drive?
+Geoffrey: Oh, I sold the car. Years ago.
+Bernie: So what do you keep in the space?
+Geoffrey: Me. I stand in it. Evenings, mostly.
+...
+Geoffrey: It's the only bit of London I could ever afford. It gets the sun till four.
+
+=== call-pearl ===
+# kind: call
+# hours: 6-24
+Bernie: Line three is Pearl, from the Elephant. Are you angry, Pearl?
+Pearl: I am not angry, I am disappointed. Your jingle is too thin, darling. There's no bottom in it.
+Bernie: Do you know about that sort of thing?
+Pearl: I am in broadcasting.
+Bernie: Oh, how lovely. Whereabouts?
+Dex: Nan? Nan! Who are you on the phone to? #shout
+Pearl: I can't say. #whisper
+~ sound("line-drop")
+
+=== call-bus-lane ===
+# kind: call
+# hours: 6-24
+Bernie: Line six would rather not give his name.
+Nigel: It's Nigel. I drove in a bus lane, Bernie. #whisper
+Bernie: When was this, Nigel?
+Nigel: Nineteen ninety-four. Camberwell New Road. I was only getting round a milk float. #whisper
+Bernie: Did anybody see you?
+Nigel: A bus.
+Bernie: And have you told anyone?
+Nigel: My wife knows there's something. #whisper
+
+=== call-reunion ===
+# kind: call
+# hours: 6-24
+Bernie: Dennis has got a notice to read out. Off you go, Dennis. Nice and clear.
+Dennis: First-time caller. Were you on the speed awareness course in Croydon, in March?
+Dennis: Because so was I. I was the one in the scarf.
+...
+Dennis: We only had four hours. But they went ever so slowly. #sad
+
+// ---------- weather ----------
+
+=== weather-fog ===
+# kind: weather
+# weather: fog
+# hours: 6-24
+Bernie: Weather. I've had a look out of the window for you, and I can't see any.
+
+=== weather-heat ===
+# kind: weather
+# weather: heat
+# hours: 6-24
+Bernie: It's too hot for shouting. So for the next hour, we're whispering. Ray? #whisper
+Ray: It's a disgrace, Bernie. #whisper
+Bernie: Much better. #whisper
+Ray: They want shooting. #whisper
+Bernie: Lovely, Ray. Lovely and quiet. #whisper
+
+=== weather-rain ===
+# kind: weather
+# weather: rain, storm
+# hours: 6-24
+Bernie: It's raining. So everybody in London has got into a car, to ring me up and tell me about it.
+
+=== weather-wind ===
+# kind: weather
+# weather: windy
+# hours: 6-24
+Bernie: It's blowy out. There's a trampoline on the Westway, doing about thirty. It's in the correct lane.
+Bernie: Which is more than I can say for some of you.
+
+// ---------- adverts ----------
+
+=== ad-cones ===
+# kind: advert
+Barry: Need to park? Course you do. Cones.
+Barry: Three cones, twenty quid. Nobody has ever questioned a cone.
+Barry: Hi-vis, another tenner. In the hi-vis you can go anywhere. I've been in the Palace.
+Barry: Cone Daddy, Old Kent Road. You can't miss us. There's cones.
+
+=== ad-trisha ===
+# kind: advert
+Trisha: Have you been in an accident that was your fault? So have I, darling. So have most people.
+Trisha: Ring Trippett and Daughter, Solicitors. We can't get you any money. You just get me, on reception. I'm here till six.
+Trisha: I'll go first. Mine was a marquee.
+...
+Trisha: There was a wedding in it. #whisper
+
+=== ad-nearmiss ===
+# kind: advert
+Woman: You shouted something at her through the windscreen. She shouted something back.
+...
+Woman: What if that was it?
+Woman: NearMiss. The dating app for people who've nearly met.
+Man: I called her a muppet. We've got twins. #happy
+
+// ---------- midnight to six: the answerphone ----------
+
+=== night-ray ===
+# kind: answerphone
+# hours: 0-6
+# track: temporary-lights
+Voice: You're through to Full Beam. Bernie has gone to bed. Please leave your complaint after the tone.
+~ sound("beep")
+Ray: It's me. It's Ray. I'm not angry. I was just awake. #tired
+... 2
+Ray: Night night, Bernie. #tired
+
+=== night-dennis ===
+# kind: answerphone
+# hours: 0-6
+~ sound("beep")
+Dennis: Hello. Dennis. First-time messager. I've listened for nine years, and I think everyone's doing very well.
+Dennis: It's not a complaint. I couldn't find the button for anything else.
+~ sound("beep")
+
+=== night-pauline ===
+# kind: answerphone
+# hours: 0-6
+~ sound("beep")
+Pauline: Pauline, Pimlico. It is four minutes past three. A night bus has gone by my window. Empty.
+~ sound("beep")
+Pauline: Nine minutes past. Another one. Empty as well.
+~ sound("beep")
+Pauline: Fourteen minutes past. I waved.
+~ sound("beep")
+Pauline: Nineteen minutes past. It slowed down. #whisper
+
+=== night-casserole ===
+# kind: answerphone
+# hours: 0-6
+~ sound("beep")
+Kev: Sandra. Sandra, it's me. Is this your posh voice? #drunk
+Kev: I've got your casserole dish. I've had it since March. I've been using it, Sandra. It's a really good dish. #drunk
+...
+Kev: Come and get your dish. #sad
+
+=== night-nurse ===
+# kind: answerphone
+# months: 4-12
+# hours: 0-6
+# once
+~ sound("beep")
+Nurse: Hi. I'm on my break, at St Thomas's. We had a man in tonight who couldn't speak. So we put the radio on. #tired
+Nurse: You were doing the one about the duck. And he laughed. #tired
+... 2
+Nurse: I don't know who you're meant to tell. So I'm telling you. #tired

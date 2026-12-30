@@ -1,0 +1,3 @@
+{"v":1,"tile":"11_1","cards":[
+{"id":26249000,"of":[26249000],"name":"Aylesford House","axis":32.7,"parts":[{"piece":26249000,"top":14.9,"floors":5,"first":3.0,"roof":{"kind":"hip","rise":2.3,"colour":"#47474a"},"look":"main"}],"looks":{"main":{"kind":"windows","wall":{"material":"brown-brick","colour":"#69524a"},"frame":"#ecece8","glass":"#7d878c","bay":3.2,"win":[1.4,1.8,0.7],"panes":[2,2],"ground":{"kind":"same"}}},"seen":"2024-04","sure":0.9,"y":3.13}
+]}

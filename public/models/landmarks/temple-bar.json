@@ -1,0 +1,22 @@
+{
+ "id": "temple-bar",
+ "name": "Temple Bar Memorial",
+ "e": 531113.0,
+ "n": 181108.1,
+ "y": 14.17,
+ "radius": 2.4,
+ "replaces": [
+  [
+   [531112.14, 181106.66],
+   [531114.46, 181107.42],
+   [531113.79, 181109.54],
+   [531111.47, 181108.77]
+  ]
+ ],
+ "lights": [
+  { "x": 2.77, "y": 0.3, "z": -1.07, "dir": [-0.295, 0.949, 0.113], "kelvin": 3200, "power": 900, "colour": "#fedabc" },
+  { "x": -2.84, "y": 0.3, "z": 1.08, "dir": [0.295, 0.949, -0.113], "kelvin": 3200, "power": 900, "colour": "#fedabc" }
+ ],
+ "moving": [],
+ "note": "The bronze reliefs in the plinth are plain plates. [exempt normals: wings are thin skins] [exempt flicker: wing leather between its bones] [exempt footprint: the bollards stand outside]"
+}

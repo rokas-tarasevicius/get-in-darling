@@ -1,0 +1,22 @@
+{
+ "id": "ual-elephant",
+ "name": "London College of Communication",
+ "e": 532040.0,
+ "n": 179005.0,
+ "y": 3.0,
+ "radius": 54.2,
+ "replaces": [
+  [
+   [532043.34, 178969.99],
+   [532063.87, 178962.93],
+   [532086.07, 179033.37],
+   [532059.9, 179041.9],
+   [532032.67, 179041.92],
+   [532018.02, 179041.93],
+   [531998.1, 179024.62]
+  ]
+ ],
+ "lights": [],
+ "moving": [],
+ "note": "The south and east sides are drawn from the pattern of the photographed ones. The board fence round the site is left out. [exempt laser: rebuilt since the survey]"
+}

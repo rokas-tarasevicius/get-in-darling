@@ -1,0 +1,22 @@
+name: This is mine, please take it out
+description: Your business, sign or photograph, or a credit that is wrong or missing
+title: "Please take out: "
+labels: [take-out]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: What is it?
+      description: The name on the sign, the photograph, or the credit.
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: The street, or the file.
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else we should know?
+      description: You do not have to give a reason, and please write nothing private here, as everybody can read it. It goes with the next version.

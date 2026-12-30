@@ -1,0 +1,256 @@
+# station: smallhours
+# cast: Leonard = leonard-vane, Luna = luna, Carol = carol-n29
+# phone:
+
+// THE SMALL HOURS 102.9. Soul and jazz with Leonard Vane, who has the most beautiful voice in London and has given up.
+// He never knows he is being funny. He reads everything, adverts too, as if it were the last line of a love song.
+// The spine is an email from Carol, who drives the N29. The new owners have also bought a machine called Luna to do the mornings, and she is kind to him.
+
+// ---------- who we are ----------
+
+=== ident-still-up ===
+# kind: jingle
+# hours: 20-6
+Leonard: This is The Small Hours. I'm Leonard Vane. You're still up. So am I. Let's not make a thing of it.
+
+=== ident-day ===
+# kind: jingle
+# hours: 6-20
+Leonard: You're listening to The Small Hours, in the day. This is a recording. I'm asleep in the next room. Please keep the engine down. #whisper
+
+=== ident-luna ===
+# kind: jingle
+# months: 8-12
+# hours: 6-20
+Luna: Good day. This is Luna, looking after The Small Hours while Leonard sleeps. He was very good last night. I didn't tell him.
+
+// ---------- the year ----------
+
+=== jan-resolution ===
+# kind: link
+# months: 1
+# once
+Leonard: It's a new year. I made one resolution. It was to sound more upbeat.
+... 3
+Leonard: That was it.
+
+=== feb-dedications ===
+# kind: link
+# months: 2
+# once
+Leonard: Valentine's dedications. This is for Janice, from Paul. "Janice. You know what you did."
+... 2
+Leonard: I'm not certain that's a dedication, Paul. Here's a saxophone.
+
+=== mar-cardigan ===
+# kind: link
+# months: 3
+# once
+Leonard: I found a cardigan of Denise's, behind the mixing desk. I've been told not to say Denise on the air.
+...
+Leonard: I'm not living here, by the way. I sleep here, and my post comes here. But I'm not living here.
+
+=== apr-carol ===
+# kind: link
+# months: 4
+# once
+Leonard: There's an email. There's never an email. It's from Carol, who drives the N29. #shocked
+Leonard: She says, "Are you all right, Leonard?"
+... 3
+Leonard: Here's a record. #sad
+
+=== may-answer ===
+# kind: link
+# months: 5
+# once
+Leonard: Last month, Carol, who drives the N29, asked me if I was all right. I've given it some thought.
+... 2
+Leonard: No.
+...
+Leonard: But it was nice to be asked. This is for anybody driving a bus.
+
+=== jun-shortest ===
+# kind: link
+# months: 6
+# once
+Leonard: Monday was the shortest night of the year. I'd like to thank everybody involved.
+
+=== jul-trousers ===
+# kind: link
+# months: 7
+# once
+Leonard: It's very warm in the studio. I'll be honest with you. I'm not wearing any trousers.
+... 2
+Leonard: It's radio. I needn't have said. That's the sort of week it's been.
+
+=== aug-luna ===
+# kind: link
+# months: 8
+# once
+Leonard: The new owners have put in a machine to do the mornings. Her name is Luna. She did four hours yesterday without sighing.
+Luna: Good evening, Leonard. You sound two per cent warmer tonight.
+Leonard: It's the lamp.
+Luna: Was it Carol?
+... 2
+Leonard: It's the lamp.
+
+=== sep-luna ===
+# kind: link
+# months: 9
+# once
+Luna: Leonard, may I ask you something? Every one of these songs is about missing somebody. What is it like?
+... 2
+Leonard: You know when the fridge stops humming? You never noticed it was making a noise. And then it isn't. #sad
+Luna: That's very good. May I use it?
+Leonard: No.
+... 2
+Leonard: Go on, then.
+
+=== oct-bus ===
+# kind: link
+# months: 10
+# once
+Leonard: Every night, at fourteen minutes past two, the N29 goes past this window. Last night, it flashed its lights.
+...
+Leonard: It may have been the indicator. I've decided it wasn't.
+
+=== nov-enfield ===
+# kind: link
+# months: 11
+# once
+Leonard: Some of you noticed that I wasn't here last night. One of you wrote in to ask if I'd died.
+Leonard: I went on a bus.
+...
+Leonard: To Enfield. And back.
+... 2
+Leonard: And then to Enfield. #happy
+
+=== dec-happy ===
+# kind: link
+# months: 12
+# once
+Leonard: I have some bad news. I'm happy.
+... 2
+Leonard: I don't know what to do with my voice. I've tried it a few ways. It keeps going up at the end? #happy
+
+=== dec-egg ===
+# kind: link
+# months: 12
+# after: dec-happy
+# hours: 18-6
+# once
+Leonard: Carol's here. In the studio. She's brought sandwiches, in foil. Say something, Carol. #happy
+... 2
+Carol: ...It's egg. #scared
+Leonard: It's egg, ladies and gentlemen. Happy new year. #happy
+
+// ---------- the records ----------
+
+=== track-last-bus-home ===
+# kind: track
+# track: last-bus-home
+Leonard: This is Marguerite Bell, and "Last Bus Home". She did it in one take. She had a bus to catch.
+
+=== track-leave-the-light-on ===
+# kind: track
+# track: leave-the-light-on
+Leonard: Otis Fairlie, "Leave the Light On". He left it on for eleven years. I've seen the bill.
+
+=== track-not-about-denise ===
+# kind: track
+# track: not-about-denise
+Leonard: This next one has no words, so it could be about anybody.
+...
+Leonard: It's called "Not About Denise".
+
+=== track-wet-pavement ===
+# kind: track
+# track: wet-pavement
+Leonard: Here's a trumpet. There's a thing stuck in the end of it, to stop it saying what it means.
+
+=== track-half-past-something ===
+# kind: track
+# track: half-past-something
+Leonard: I've lost the sleeve for this one. It's an organ, and a man's playing it. He seems all right.
+
+// ---------- the time ----------
+
+=== time-three ===
+# kind: time
+# hours: 3-4
+Leonard: It's gone three. You know that already. You wouldn't be here if it hadn't.
+
+=== time-four ===
+# kind: time
+# hours: 4-5
+Leonard: Four o'clock. It isn't late any more, and it isn't early. It's just us, and the foxes.
+
+=== time-five ===
+# kind: time
+# hours: 5-7
+Leonard: There are people getting up now, with plans. Don't make eye contact. Let them pass.
+
+=== time-midnight ===
+# kind: time
+# hours: 0-1
+Leonard: That's midnight. If today was no good, there's another one just come in.
+
+// ---------- the news, the travel and the weather ----------
+
+=== news ===
+# kind: news
+Leonard: There's been some news. I've read it. I'll keep it to myself.
+
+=== travel ===
+# kind: traffic
+# months: 9-12
+# hours: 20-6
+Leonard: Travel. There's a bus. That's all the travel. I know who's driving it. #happy
+
+=== weather-rain ===
+# kind: weather
+# weather: rain, drizzle, storm
+Leonard: It's raining. I can hear it coming through the studio roof. That's not a mood. There's a bucket.
+
+=== weather-fog ===
+# kind: weather
+# weather: fog
+Leonard: There's fog on all the bridges. If you've got somewhere to be, take care. If you haven't, it's lovely out.
+
+=== weather-snow ===
+# kind: weather
+# weather: snow
+Leonard: It's snowing. Very softly, all night long, whether or not anybody's listening. I know how it feels. #sad
+
+=== weather-clear ===
+# kind: weather
+# weather: clear
+# hours: 21-5
+Leonard: It's a clear night over London. You can see both stars.
+
+// ---------- a letter, and the people who pay for this ----------
+
+=== letter-malcolm ===
+# kind: letter
+Leonard: A letter from Malcolm, in Tooting. "Dear Leonard, I put you on every night, to help me sleep." Thank you, Malcolm.
+...
+Leonard: He goes on. "It isn't working. I lie there worrying about you." #sad
+
+=== ad-hummock ===
+# kind: advert
+Leonard: The Small Hours is brought to you by Hummock Mattresses. I've got one. It's a double.
+Leonard: I sleep on the left.
+... 2
+Leonard: The right's like new. #sad
+
+=== ad-storage ===
+# kind: advert
+Leonard: Fogarty's Self Storage, Nine Elms. Somewhere to put it all, until you can look at it.
+Leonard: Open twenty-four hours. I go in sometimes, about four. I take a lamp.
+
+=== ad-solo ===
+# kind: advert
+# months: 11-12
+Leonard: From Solo, who make dinners for one. This month, the Christmas dinner. There's a cracker in the box.
+...
+Leonard: And instructions for the cracker. #sad

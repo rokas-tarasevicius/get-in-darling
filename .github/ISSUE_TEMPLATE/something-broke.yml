@@ -1,0 +1,32 @@
+name: Something broke
+description: The game stops, looks wrong, runs badly, or a passenger gets stuck
+title: "Broken: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Where in London, which month, which passenger? A picture helps, and so does what the browser's console says in red.
+    validations: { required: true }
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again?
+      options: ["Every time", "Sometimes", "Once", "I have not tried"]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and computer or phone
+      placeholder: Firefox 162 on Windows 11, GeForce RTX 3060
+    validations: { required: true }
+  - type: input
+    id: quality
+    attributes:
+      label: Quality in the game's settings
+      placeholder: Automatic, or high, medium, low
+  - type: textarea
+    id: save
+    attributes:
+      label: Your log book, if the story is stuck
+      description: Saved cabs, on the front page, lets you take it with you. It holds your year in the game and nothing about you.

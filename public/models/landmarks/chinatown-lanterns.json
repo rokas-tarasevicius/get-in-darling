@@ -1,0 +1,12 @@
+{
+ "id": "chinatown-lanterns",
+ "name": "Chinatown lanterns",
+ "e": 529790.0,
+ "n": 180845.0,
+ "y": 22.48,
+ "radius": 88.7,
+ "replaces": [],
+ "lights": [],
+ "moving": [],
+ "note": "Hung lanterns, no buildings. [exempt floating: they hang from the houses on both sides] [exempt ground: nothing stands on it] [exempt laser: hung lanterns]"
+}

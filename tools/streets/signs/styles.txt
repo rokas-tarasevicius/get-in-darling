@@ -1,0 +1,141 @@
+# Board, lettering, frame, type, weight, lighting, projecting sign, awning. Equals overrides display text.
+682235 f6ead4 442630 slab bold face disc 682235:Pret A Manger=PRET|Petit Pret=PETIT PRET
+67152d f9efe5 2c2325 sans black face disc 701832:Costa=COSTA COFFEE
+183b31 f6f6ee 1c2e2b wide black face disc 095741:Starbucks=STARBUCKS COFFEE
+171f24 83cfeb 182027 condensed black halo board 83cdea:Caffè Nero=CAFFÈ NERO
+f9f9f7 e82131 163b7b sans bold box board -:Tesco Express=TESCO express|Tesco=TESCO
+ec741c fff8ed 514948 sans bold face board -:Sainsbury's Local|Sainsbury's
+103674 f7f9fc 172d5a script regular face oval -:Boots|Boots Opticians
+bf1522 fff9f1 292624 sans bold box oval -:Post Office=POST OFFICE
+292728 ee5591 2b2729 sans bold halo disc -:itsu
+163965 f8c447 183659 script bold box board -:William Hill
+075f3b ffc632 183627 sans black face board -:Subway=SUBWAY
+f1eee6 c72631 91241d serif bold face board c3252e:GAIL's Bakery=GAIL'S
+eab3c3 1d1b1c 19191b sans bold halo disc -:Joe & The Juice=JOE & THE JUICE
+12487d f7f6f2 18497d sans black face board -:Greggs=GREGGS
+151925 f2eee5 1e2330 serif regular halo disc 181d26:PizzaExpress=PIZZAEXPRESS
+27211f f3ebdb 20201c hand bold halo disc -:Nando's
+202022 f4f4f1 25272a sans regular halo board -:Marks & Spencer=M&S|M&S Simply Food=M&S SIMPLY FOOD
+362357 f7f4fa 362357 sans bold box disc -:Premier Inn=premier inn
+1b362d ffc32c 212624 sans black face board -:McDonald's
+c52427 f7f5ef 8e242a sans bold face board -:Ryman
+d6222b f7f6f0 b42328 sans black box board -:Ladbrokes
+16191b f1f1ea 181819 condensed black face disc 1e1c1a:Black Sheep Coffee=BLACK SHEEP COFFEE
+455245 f6f5ea 343d36 condensed light face board -:Wasabi=wasabi
+1a4435 e9ede2 1e4037 sans bold halo board -:Holland & Barrett=HOLLAND & BARRETT
+f5f1e9 d11d2e 22232a sans bold face board -:Mail Boxes Etc.=MAIL BOXES ETC.
+1a1c1c f4e6c5 151b1c serif bold spot oval 171c1d:Paul=PAUL
+163463 f6f7f9 163463 sans bold face board -:WHSmith
+a5bfab 273f36 8da897 sans bold halo disc -:Blank Street Coffee=BLANK STREET
+16418f f5f7fa 173f89 sans black box board -:Coral=CORAL
+128fc0 f8f9f5 293139 sans black face board -:Co-op Food=co-op
+d82123 fdf5ec c9151a sans bold face disc -:Vodafone=vodafone
+e5e9ec 068fc5 333b42 serif bold face board -:Barclays=BARCLAYS
+e5dc1f 1d5128 1f5d32 sans black box board -:Snappy Snaps=SNAPPY SNAPS
+ba3922 f5df9e 25372d slab black face disc c8382e:LEON
+f4eee1 303235 1b292a sans bold spot board f2eadd:Franco Manca=FRANCO MANCA
+eeeae3 27272b 33353c sans bold face board -:HSBC UK=HSBC UK
+b51b29 f7f3ed 222222 slab black face board -:KFC
+412560 f6f3f7 38214e sans bold face board -:NatWest
+2d302e ede6d8 282a28 serif regular halo disc -:WatchHouse
+232521 f3eee0 232521 condensed bold spot disc 222622:Honest Burgers=HONEST BURGERS
+f7f3ec d2252d b51b22 wide black face board -:Five Guys=FIVE GUYS
+153f7a f0f3f6 203659 sans bold box board -:Travelodge
+231e23 ff7799 262127 script bold neon disc -:Simmons Bars=Simmons
+1e2c33 30c3c6 2e373b sans bold face disc -:PureGym
+242021 e5d3a5 242021 sans regular halo board 222122:All Bar One=ALL BAR ONE
+212122 f1f0eb 252424 sans bold face board -:Toni & Guy=TONI&GUY
+06633f f6f5ef 1d5a3f sans bold face board -:Lloyds Bank=Lloyds
+edeae6 171718 302f2d serif regular halo - -:Zara=ZARA
+212322 f2e6cb 202421 condensed black spot board -:Flat Iron=FLAT IRON
+243842 e7e1d4 243842 serif regular face board -:Hamptons International=HAMPTONS
+302723 f6f2e6 302823 serif regular halo board -:Hotel Chocolat=HOTEL Chocolat
+e7e6d9 36662a 415e3d sans regular face board -:Waitrose=Waitrose & Partners|Little Waitrose=little Waitrose
+e44429 f9f3e7 292726 sans bold face disc -:Coco di Mama=COCO DI MAMA
+1e1e1c f1f1ea 292927 sans bold face board -:Wagamama=wagamama
+a5363b f7ead8 8d292a script bold face board c3454c:Rosa's Thai Cafe=Rosa’s Thai
+233d62 f3f1ea 263e64 serif regular face board -:Dexters=DEXTERS
+1c7839 f7f3ec 276031 sans black box board -:Londis
+212022 ede8df 222121 wide regular halo - -:Reiss=REISS
+262a28 e3d7b6 1f2525 sans regular halo board 222323:Ole & Steen=OLE & STEEN
+272b2c efe3c7 222527 serif regular spot board e9e1d0:Côte Brasserie=CÔTE
+066b54 f9e14d 184c3f sans bold face board -:Foxtons
+362622 f58123 332421 sans black face disc -:Burger King=BURGER KING
+598732 f4f3e9 547e30 sans bold box board -:Oxfam=OXFAM
+d02227 f8f6ed c21f28 serif bold face board -:Knight Frank
+2c6749 f9ebcc 235b41 script bold spot board 386b47:Pizza Pilgrims
+e6ded1 302b25 413a30 sans regular none - -:Aesop=Aēsop
+143f7a fff5ed 194887 sans black box board -:Leyland SDM=LEYLAND SDM
+252a36 f2eadd 282933 serif regular halo board -:Hilton|DoubleTree|Hampton
+183e7b f8f4ec 243e6b sans bold box board -:Nisa Local|Nisa
+c2232d f7f6ef 2c2c2c wide bold face board -:Fitness First=FITNESS FIRST
+17603a f5edd0 195733 serif bold face board -:Robert Dyas
+d51e26 f9f5ed b91b21 sans bold face board -:Santander
+171d20 e6d5aa 171c20 serif regular spot board -:Waterstones
+4b3326 e5c793 3b2d25 script regular spot oval 36261f:Amorino
+292725 eec439 252222 slab black face board -:Tortilla=TORTILLA
+171c20 f2e9cb 171b1f sans bold neon disc -:Be At One=BE AT ONE
+e5456e f6f2ec d63562 sans bold face board -:Scribbler=SCRIBBLER
+163566 f6f5ed 193e70 serif bold box board -:Timpson=TIMPSON
+db1d69 fbf4ee b42463 script bold face disc -:Superdrug
+176946 f5f5ed 17543b sans bold face oval -:Specsavers
+18467e f7f4eb 23457b sans black box board -:Betfred=BETFRED
+151819 f3f2ec 181a1b wide regular face board -:Space NK=SPACE NK
+af2820 f1e3b1 2b3e32 script bold spot board b42d2b:Bella Italia
+262421 ece8d9 262522 hand bold halo board 393732:Zizzi
+f1eee8 252529 2d2d31 sans bold halo board -:Three=3
+f2f0e6 b72027 145d49 script bold face board -:Krispy Kreme
+047b86 f9e54d 067681 sans bold face disc -:EE
+272723 f2e8cf 202322 sans black face board -:Farmer J=FARMER J
+17436b f6f2ec 203e64 sans bold box board -:Domino's
+e8e1d9 343130 473d35 script regular halo board -:Accessorize
+352f2b e9e0cd 322e29 serif regular spot board 292423:Prezzo=PREZZO
+302d33 f2eee4 29262d serif regular halo - -:Hobbs=HOBBS
+153b85 f9f8f2 163675 sans bold face board -:Nationwide
+067449 f5f6ec 054d34 sans black box board -:Paddy Power=PADDY POWER
+e7b434 32251b 7b552d sans bold face board -:The Breakfast Club
+223625 edce8e 202d25 serif bold spot board -:Greene King|Young's|Fuller's|Nicholson's|Samuel Smith|Wetherspoon|Shepherd Neame|Hall & Woodhouse|The Ivy Collection
+f1efe8 142460 162a62 sans bold box disc -:Underground=UNDERGROUND
+f8f6f1 c92336 393a36 sans bold box board -:Bus Stop=BUS STOP
+f0ece4 282322 3e3935 script regular halo - -:& Other Stories|Bill's|Paul Smith|Sandro|Christian Louboutin|Vivienne Westwood|Anya Hindmarch|Ted's Grooming Room
+201f20 f5f1e8 262523 wide regular halo - -:A.P.C.|AllSaints=ALLSAINTS|American Vintage=AMERICAN VINTAGE|Bang & Olufsen=BANG & OLUFSEN|Calvin Klein|COS|Calzedonia=CALZEDONIA|Chanel=CHANEL|Coach=COACH|Dolce & Gabbana=DOLCE & GABBANA|Folk|Fred Perry=FRED PERRY|Geox=GEOX|Hugo Boss=BOSS|JD Sports=JD|KIKO Milano=KIKO MILANO|MAC Cosmetics=M·A·C|Mango=MANGO|ME+EM|Moss=MOSS|Moss Bros=MOSS BROS|Next=next|Office=OFFICE|Pinko=PINKO|Psycle=PSYCLE|Rituals=RITUALS|Sunglass Hut=sunglass hut|The Kooples=THE KOOPLES|Third Space=THIRD SPACE|Tumi=TUMI|Weekday=WEEKDAY|Whistles=WHISTLES|Zadig & Voltaire=ZADIG & VOLTAIRE
+eeeae3 292625 423e39 sans regular halo - -:Ace & Tate|Apple Store=Apple|Atis=atis|BMW|Ba&sh=ba&sh|Bimba y Lola=BIMBA Y LOLA|Brandy Melville=BRANDY MELVILLE|Burberry=BURBERRY|David Clulow=DAVID CLULOW|Ecco=ecco|EDWIN|Eres=ERES|Gerard Darel=GERARD DAREL|Glassworks=GLASSWORKS|Heytea=HEYTEA|Hotel Indigo|Jigsaw=JIGSAW|Joseph=JOSEPH|Lululemon=lululemon|Maje=maje|Moncler=MONCLER|Monica Vinader=MONICA VINADER|Oliver Bonas=OLIVER BONAS|Sunspel=SUNSPEL|Sweaty Betty=SWEATY BETTY|Townhouse=TOWNHOUSE|Universal Works|Urban Outfitters=URBAN OUTFITTERS|Vision Express
+2a2926 e6d9b8 252521 serif regular spot board 2d2b28:Aspinal of London=ASPINAL OF LONDON|Balls Brothers=BALLS BROTHERS|Barbour|Bread Ahead=BREAD AHEAD|Buns From Home=buns from home|Cafe Murano|Caffè Concerto=CAFFÈ CONCERTO|Carluccio's|Castle Fine Art=CASTLE FINE ART|Church's|Crockett & Jones=CROCKETT & JONES|Cubitts=CUBITTS|Dishoom=DISHOOM|Fabrique=FABRIQUE|Gaucho=GAUCHO|Hagen=HAGEN|Hawksmoor=HAWKSMOOR|Jeroboams=JEROBOAMS|Jones Bootmaker=JONES|Kiehl's|Loake|Moyses Stevens|Nespresso=NESPRESSO|Notes=NOTES|Oliver Spencer|Pall Mall Barbers=PALL MALL BARBERS|Rosslyn=ROSSLYN|Russell & Bromley=RUSSELL & BROMLEY|Saint Espresso=SAINT ESPRESSO|The Alchemist=THE ALCHEMIST|The Hoxton|Vagabond=VAGABOND|Watches of Switzerland=WATCHES OF SWITZERLAND|Whittard of Chelsea=WHITTARD
+ede8df 302c29 403f3c serif regular halo - -:Abercrombie & Fitch|Anthropologie=ANTHROPOLOGIE|Aubaine=AUBAINE|BOGGI Milano|Chloé|Diptyque'=diptyque|Hermès=HERMÈS|Intimissimi=intimissimi|Jo Malone=JO MALONE LONDON|Kate Spade New York=kate spade NEW YORK|Le Labo=LE LABO|Louis Vuitton=LOUIS VUITTON|Läderach|Massimo Dutti|Molton Brown=MOLTON BROWN|Mulberry|N.Peal|Pandora=PANDORA|Polo Ralph Lauren=POLO RALPH LAUREN|Rigby & Peller|Swarovski=SWAROVSKI|The White Company=THE WHITE COMPANY|Tiffany & Company=TIFFANY & CO.
+152741 ede5cf 142238 serif regular spot board 1a2a42:Benham & Reeves|Charles Tyrwhitt=CHARLES TYRWHITT|Hackett London=HACKETT LONDON|Hawes & Curtis=HAWES & CURTIS|Jeeves|John D Wood & Co|Neal's Yard Remedies=NEAL'S YARD REMEDIES|Petit Bateau=PETIT BATEAU|R.M.Williams|Roderick Charles|Spaghetti House|Strutt & Parker|Winkworth
+2a2723 e9c68a 2c2420 script regular halo oval -:Cartier|Grind|Venchi|L'Eto=L'ETO
+292827 e9e6d9 252322 sans bold spot board 272626:ASK Italian=ASK ITALIAN|Banana Tree|Bar + Block=BAR + BLOCK|Barrafina|Benugo=benugo|Brother Marcus|Busaba=BUSABA|Camino=CAMINO|Caravan=CARAVAN|Crosstown=CROSSTOWN|Everyman Cinemas=EVERYMAN|FCB Coffee=FCB|Frequency Coffee|Harris + Hoole|Hermanos Colombian Coffee Roasters=HERMANOS|Kanada-Ya=KANADA-YA|Lantana|Le Pain Quotidien|Mildreds=mildreds|Natural Kitchen=NATURAL KITCHEN|Nusa Kitchen|Oseyo|Redemption Roasters=REDEMPTION ROASTERS|Roti King=ROTI KING|Rudy's Pizza Napoletana=RUDY'S|Shoryu=SHORYU|Sticks'n'Sushi|Store Street Espresso|Sushi Shop=SUSHI SHOP|The Real Greek=THE REAL GREEK|Tonkotsu=TONKOTSU|Urban Baristas
+161819 f6f3ea 1c1b1a sans black face board -:Balenciaga=BALENCIAGA|Balfe's Bikes=BALFE'S BIKES|Barry's=BARRY'S|Bleecker=BLEECKER|Bone Daddies=BONE DADDIES|BrewDog=BREWDOG|Byron=BYRON|Chicken Shop=CHICKEN SHOP|Creams|Dr. Martens|Eat Tokyo=EAT TOKYO|Headmasters|Game Nation=GAME NATION|Gourmet Burger Kitchen=GBK|Lush=LUSH|Nike=NIKE|Odeon=ODEON|Rush Hair=RUSH|Snow+Rock=SNOW+ROCK|Street Burger=STREET BURGER|Street Pizza=STREET PIZZA|The North Face=THE NORTH FACE|The Sushi Co|Taro=TARO|Wok to Walk=WOK TO WALK
+132e44 f6f3ea 152e47 sans bold face board -:Best Western|Cotswold Outdoor|Evans Cycles|F45 Training|HBL Bank|Majestic=MAJESTIC|Mountain Warehouse=MOUNTAIN WAREHOUSE|Novotel=NOVOTEL|Park Plaza|RBS|Radisson Blu|Runners Need|TAG Heuer|The Pasty Shop|Trailfinders=TRAILFINDERS|Upper Crust=UPPER CRUST
+13578b f7f7ee 22436c sans bold box board -:Aldi=ALDI|American Dry Cleaning Company|Best-one|Carphone Warehouse|Change Group|Comfort Inn|Eurochange=eurochange|Flight Centre|Global Exchange|Halifax=HALIFAX|Holiday Inn Express|JenningsBet|O2|Octavia Foundation|Prontaprint|Royal Trinity Hospice|The Color Company|The Gym=the gym group
+166141 f3f1df 175238 sans bold face board -:Abokado|Amazon Fresh=amazon fresh|Buns From Home=buns from home|Costcutter|Crussh|Holiday Inn|Nuffield Health Fitness & Wellbeing=Nuffield Health|O'Neill's|Papa John's=PAPA JOHNS|Pod=pod|Pure=pure|The Body Shop=THE BODY SHOP|Tossed=tossed|Travis Perkins=TRAVIS PERKINS|Vital Ingredient|Whole Foods Market=WHOLE FOODS MARKET
+f2ede7 cd1f2c 262321 sans black face board -:Argos|Bar Italia=BAR ITALIA|Benihana=BENIHANA|Camper=CAMPER|Chilango|Comptoir Libanais|Fatto a Mano|H&M|Ippudo=IPPUDO|Jollibee|Marriott|Marugame Seimen=MARUGAME UDON|Masala Zone|Metro Bank=METRO BANK|Omega=OMEGA|OYO|Slim Chickens|Sports Direct=SPORTS DIRECT|Swatch=swatch|Virgin Active|Vapiano=VAPIANO|citizenM
+c21d27 fcf4e8 312525 sans bold face board -:Ben's Cookies|Burger & Lobster|Cards Galore|CeX|Chicken Cottage=CHICKEN COTTAGE|Hamleys|Leica|Levi's|Muji=MUJI|Nicolas=NICOLAS|Pizza Hut|Pizza Hut Delivery|Richer Sounds|Screwfix=SCREWFIX|TK Maxx=TK Maxx|Tops Pizza=TOPS PIZZA|Uniqlo=UNIQLO
+f4f3ec 07213f 25231f sans black face board -:Breitling=BREITLING
+e8ad22 25201d 25231f sans black face board -:Eggslut=eggslut|German Doner Kebab=GDK|L'Occitane=L'OCCITANE|MERKUR Slots|Moscot=MOSCOT|Santa Nata|Shell Select=Shell Select|Yolk=YOLK
+191b19 f5c438 222122 condensed bold face board -:Assenheims 56|Bagel Factory=BAGEL FACTORY|Giraffe=giraffe|Ibis Styles|Murger Han|Pizza Union=PIZZA UNION|Tanning Shop=THE TANNING SHOP|The Tanning Shop=THE TANNING SHOP
+572a78 f3edf4 42205b sans bold face disc -:Acai Berry|Anytime Fitness|Chatime|Chestertons|Mercure|Premier|Taco Bell|currys
+f4eee4 212021 2e2d2d sans bold face board -:Flying Tiger Copenhagen|Lacoste=LACOSTE|Mind|Neat|Sonder|Stirling Ackroyd|T4|The Color Company
+e26926 f8f0dc 322925 sans bold face disc -:Chaiiwala|CoCo|Colicci|Honi Poke|SushiDog|easyHotel|iSmash
+2d2020 ea5943 262023 sans bold neon disc -:Bar Italia=BAR ITALIA|Chipotle=CHIPOTLE|El Pastor|Flight Club|Pho|Ping Pong|Thai Square|Wahaca=wahaca
+efbecb 522e3b bb8196 script regular halo disc e2acbd:EL&N|Lola's Cupcakes|Poke House|The Hummingbird Bakery
+b4d8c8 286349 b7d5c6 serif regular spot board b0d6c5:Lina Stores=LINA STORES
+f6eb2b be2521 383231 serif bold face board -:Savills=savills
+f1eee9 20477a 234675 sans bold face board -:Cancer Research UK|Card Factory|H&T Pawnbrokers|Marsh & Parsons|Stirling Ackroyd
+213a2f bfd873 232a26 wide bold face disc -:Shake Shack=SHAKE SHACK|Schuh=schuh
+322d37 e9b6d1 2f2631 serif regular halo disc -:Slug and Lettuce=SLUG & LETTUCE
+1b1e23 f2f2ed 191c21 sans bold face board -:Curzon=CURZON|Skechers=SKECHERS
+5b2839 f6e6d4 552633 serif regular spot board -:Konditor & Cook
+# Repeated trading names on branches without a brand tag.
+f2ede4 2d2827 252421 serif regular halo - -:Valentino=VALENTINO|Bonpoint|Brunello Cucinelli=BRUNELLO CUCINELLI|Gucci=GUCCI|Hästens|Anne Fontaine=ANNE FONTAINE|La Perla=LA PERLA|Reformation|Boodles=BOODLES|Creed=CREED|Brora|Laurence Coste|James Perse=JAMES PERSE|Caramel|Arthur Morrice
+202022 eeece6 232426 wide regular halo - -:Agent Provocateur|Rixo=RIXO|Trilogy|Margaret Howell=MARGARET HOWELL|The Conran Shop=THE CONRAN SHOP|Annoushka|Astrid & Miyu=ASTRID & MIYU|Tom Davies|Frescobol Carioca|Adam Grooming Atelier=ADAM|Bloobloom=bloobloom|Toast=TOAST|Frame=FRAME|Barrecore|Superga=SUPERGA|Oasis=OASIS|Happy Socks|e&e
+292724 f3e0b0 2b2825 serif regular spot board 292724:Leonard Jay|Michael Rose|Laird Hatters|Murdock=MURDOCK|Penhaligon's=PENHALIGON’S|Joseph Cheaney & Sons|Oliver Brown=OLIVER BROWN|The Whisky Exchange=THE WHISKY EXCHANGE|The East India Company|Miller Harris|The Black Penny|Knoops|El Vino|Cahoots|Vinoteca|Chucs|Macellaio|Burger & Beyond|Sartoria|Trotters|Enoteca da Luca|R.W. Wolf|Clarks
+204537 f1e8d7 1d382c serif regular spot board 233e31:Bayley & Sage=BAYLEY & SAGE|Daylesford=DAYLESFORD|Urban Greens=URBAN GREENS|The Salad Project=THE SALAD PROJECT|Planet Organic=PLANET ORGANIC|Farrow & Ball=FARROW & BALL|Pet Pavilion|Fait Maison
+a7c9b7 4d3c2b 99bdad serif regular spot board a7c9b7:Ladurée=LADURÉE|Fortnum & Mason=FORTNUM & MASON
+fcf3e9 262222 292929 serif regular spot board f1e7d9:Orée=ORÉE|Kova Patisserie=KOVA|Aux Merveilleux de Fred|Rococo Chocolates|FWD:Coffee|Nkora|Attendant|Pali Kitchen|Birley|White Mulberries|Old Spike=OLD SPIKE|Lever & Bloom Coffee|Bubala|Bonne Bouche|Kiss the Hippo|Clarendon Fine Art|Euphorium|Hari's Hairdressers|Ransom Art
+252523 f6f0df 282624 sans bold face disc -:London Cocktail Club|VQ|Soho Coffee Co.=SOHO COFFEE CO.|M&S Food=M&S FOOD|Kall Kwik|Sandwich Sandwich|Samsonite|Reserved=RESERVED|Cass Art=CASS ART|Japanese Knife Company|Vintage Threads|Designer Exchange|Central Wash|Regent Dry Cleaners|City Centre Dry Cleaners|Triyoga|One Stop|The Refinery
+282322 f2cc9c 2b2626 slab bold spot board 2b2522:Homeslice|Passyunk Avenue|Hoppers|Emilia's|Fazenda|Maroush|Pilpel|Sagar|Patara|Three Uncles|Tofu Vegan|DanDan|Bento Bab
+f6f4eb ba2029 322a2a sans black face board -:Ottolenghi=OTTOLENGHI|Bunsik=BUNSIK|Seoul Plaza=SEOUL PLAZA|JLL|You Me Sushi|Longboys|Simit Sarayi|Le Creuset=LE CREUSET|Sweet Express
+cb2733 f5f0e5 292426 sans bold box board -:Miniso=MINISO|Cool Britannia|Crest of London|Mr Topper's|tSmart|Retail 24
+1e3759 f9f5e9 1e3455 sans bold face board -:Kinleigh Folkard & Hayward=KFH|Prime London|Hurford Salvi Carr|Cluttons|Douglas & Gordon|Barnard Marcus|Bective Leslie Marsh|Daniel Cobb|Pastor Real Estate|Prince Pharmacy|Wrap It Up|Chop'd
+542547 f7efdf 34222e sans bold face disc -:Bubbleology|Fresh Collection

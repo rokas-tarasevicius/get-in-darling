@@ -1,0 +1,3 @@
+{"v":1,"tile":"-16_-6","cards":[
+{"id":88880054,"of":[88880054],"name":"Bishops Court","axis":-23.7,"parts":[{"piece":88880054,"top":17.2,"floors":5,"first":3.6,"roof":{"kind":"flat","plant":3.0},"look":"main"}],"looks":{"main":{"wall":{"material":"brown-brick","colour":"#7c6750"},"panel":{"material":"portland-stone","colour":"#b7b2a4"},"kind":"windows","bay":3.0,"win":[1.3,1.7,0.9],"panes":[2,2],"frame":"#d6d3ca","glass":"#53636c","ground":{"kind":"same"}}},"seen":"2015-07","sure":0.9,"y":20.93}
+]}

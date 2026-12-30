@@ -1,0 +1,287 @@
+# station: foreshore
+# cast: Joss = joss-tully, Tunde = tunde
+# phone:
+
+// FORESHORE 87.9. Radio for mudlarks, from a folding table under Trig Lane stairs. It turns out to be the best station in London.
+// Joss Tully did thirty-one years at the Lost Property Office in Baker Street. Now she does the river. She still tries to give everything back.
+// Tunde is nineteen, and was sent by the court. The spine is what they find each month, and the one thing Joss threw in herself.
+
+// ---------- who we are ----------
+
+=== ident-steps ===
+# kind: jingle
+Joss: This is Foreshore, eighty-seven point nine. The station for people who look down. Mind the steps, they're green.
+
+=== ident-permit ===
+# kind: jingle
+Joss: You can't just come down here and dig. You need a permit, and there's a waiting list. The river's looked after it for two thousand years. It can hang on till spring.
+
+=== ident-table ===
+# kind: jingle
+Tunde: Live from a table! In some mud! This is Foreshore! #shout
+Joss: We don't need to shout, love. It's only London.
+
+// ---------- the river. The player works out the real tide at London Bridge ----------
+
+=== tide-ebb ===
+# kind: tide
+# tide: ebb
+Joss: The tide's on its way out at London Bridge. So if you've lost something, now's the time to have a look.
+
+=== tide-low ===
+# kind: tide
+# tide: low
+Joss: Low water. That's as far out as she goes. There's about an hour of the fifteenth century showing, at Queenhithe.
+
+=== tide-flood ===
+# kind: tide
+# tide: flood
+Joss: The tide's turned. Up you come, please, everybody. That means you, sir. In the loafers.
+
+=== tide-high ===
+# kind: tide
+# tide: high
+Joss: High water. It's all covered up, so we're sat in the van with a flask. Have some music.
+
+// ---------- the year ----------
+
+=== jan-teeth ===
+# kind: find
+# months: 1
+# once
+Joss: Found this morning, on the Waterloo side. One set of false teeth. Uppers.
+Joss: They're not old. So if you were poorly off the bridge on New Year's Eve, my love, they're here.
+Tunde: I've rinsed them.
+
+=== feb-locks ===
+# kind: find
+# months: 2
+# once
+Joss: People put a padlock on the bridge with both their names on, and they throw the key in the river. Then the council comes and cuts the locks off.
+Joss: And the locks end up down here as well. So I've got a tray of keys, and I've got a tray of locks.
+... 2
+Joss: I've matched two. #happy
+
+=== mar-pins ===
+# kind: find
+# months: 3
+# once
+Tunde: I've found four hundred pins.
+Joss: They're Tudor. They pinned everything on, then. Sleeves, hats. You'd lose one in the street and think nothing of it.
+Tunde: So that's four hundred people, coming undone.
+Joss: Ever so slowly. Yes. #happy
+
+=== apr-bottle ===
+# kind: find
+# months: 4
+# once
+Joss: We had a message in a bottle. It says, "Is anybody there?" And a phone number. So I rang it.
+Joss: He threw it in in nineteen ninety-eight. He was nine. He's a quantity surveyor now, in Kew.
+Joss: I said, what was it you wanted, love? He said, an answer.
+... 2
+Joss: So that's that one sorted. #happy
+
+=== may-hours ===
+# kind: find
+# months: 5
+# once
+Joss: Tunde was sent to us by the court. Eighty hours, for a thing with a moped. He finished today.
+Tunde: That's me done. I'm free. #happy
+Joss: You are, love. Well done.
+... 3
+Tunde: What time's low water tomorrow?
+Joss: Twenty to six.
+Tunde: I'll bring the flask.
+
+=== jun-sequins ===
+# kind: find
+# months: 6
+# once
+Joss: After Pride, it's all sequins down here. Thousands and thousands. Somebody'll be digging them up in five hundred years.
+Tunde: What are they going to think it was?
+Joss: Royalty.
+...
+Joss: And they'll be right. #happy
+
+=== jul-boiler ===
+# kind: find
+# months: 7
+# once
+Joss: The river's ever so low with this heat. There's things showing I've never seen. What's that you're sat on, Tunde?
+Tunde: Some sort of boiler.
+... 3
+Joss: That's not a boiler, love.
+Tunde: What is it?
+Joss: Don't get up. #whisper
+
+=== aug-umbrella ===
+# kind: find
+# months: 8
+# once
+Joss: At Lost Property we had a hundred thousand umbrellas. Nobody ever came for one. Well, yesterday I found one in the mud with a name on the handle. So I rang him.
+Tunde: He's still alive?
+Joss: He's ninety-four. He was ever so pleased. He says he'll come and get it—
+Tunde: Aw.
+Joss: —when it's dry.
+
+=== sep-shoe ===
+# kind: find
+# months: 9
+# once
+Tunde: I found a shoe. Look how pointy it is! #happy
+Joss: Thirteen eighty, that is. They had laws about how pointy. Somebody put that on of an evening and thought, this is the one.
+Joss: A lad from the fashion college came down and drew it. There's eleven girls going down a catwalk in them.
+...
+Joss: Six hundred years. It was only having a sit down.
+
+=== oct-witch ===
+# kind: find
+# months: 10
+# once
+Joss: For Halloween, we've got a witch bottle. You filled it with pins, and you hid it, and then no witch could touch you.
+Tunde: What's the liquid?
+Joss: That's wee. It's sixteen-fifties wee, so we're treating it with respect.
+Tunde: It's on my hand. #sick
+Joss: Then no witch will touch you, love.
+
+=== nov-medal ===
+# kind: find
+# months: 11
+# once
+Joss: I found a medal today, off Blackfriars. First War. You always find them a long way out from the bridge.
+Tunde: Somebody dropped it?
+Joss: No, love. You couldn't drop it that far.
+... 3
+Joss: I do give everything back. You know that. I've put that one back where she threw it. #sad
+
+=== dec-job ===
+# kind: find
+# months: 12
+# once
+Joss: Tunde's got a job. At the museum. Assistant to the finds lady. There's a lanyard. #happy
+Tunde: It's not a big thing.
+Joss: He wore a tie. I've got a photo of it.
+...
+Joss: Saturdays, he's still mine.
+
+=== dec-ring ===
+# kind: find
+# months: 12
+# after: dec-job
+# once
+Tunde: Joss? Is this yours? It's got your name in it.
+... 3
+Joss: Hungerford Bridge. Nineteen eighty-three. I had a good arm on me. #whisper
+Tunde: Shall I put it in the drawer?
+Joss: Yes. Put it with the others.
+... 2
+Joss: No. Give it here. #cry
+
+=== threw ===
+# kind: link
+# months: 2-11
+Tunde: Did you ever throw anything in, Joss?
+Joss: Everybody's thrown something in. That's what it's for.
+Tunde: What was it?
+Joss: Mind that rope.
+
+// ---------- thirty-one years at Lost Property ----------
+
+=== lost-leg ===
+# kind: link
+Joss: People always ask me the strangest thing we had, at Lost Property. It was a leg. He came in for it on the Thursday.
+Tunde: How did he get home without it?
+Joss: He said he'd had a lovely evening.
+
+=== lost-urn ===
+# kind: link
+Joss: We had an urn handed in once, off the Jubilee line. We kept him on the shelf, next to the radio. Seven years.
+Joss: His name was Arthur. A lady came for him in the end. She said, was he any trouble?
+...
+Joss: I said, no, love. He liked the cricket.
+
+=== lost-shoes ===
+# kind: find
+Joss: Found at Vauxhall, one left trainer, size nine. Found at Rotherhithe, one right trainer. Size nine.
+...
+Joss: Gentlemen. I think you should meet.
+
+=== lost-you ===
+# kind: link
+# hours: 18-6
+Joss: You'd be amazed what people leave in a cab. They used to bring it all to us, the drivers. Off the clock. Never asked for a penny.
+Joss: So if you're out there driving, thank you, love. Somebody got their teddy back.
+
+// ---------- letters ----------
+
+=== letter-button ===
+# kind: letter
+Joss: There's a letter from Moira, in Wapping. "Dear Joss, I found a button."
+... 2
+Joss: That's all of it. I've read it four times. It's a lovely letter.
+
+=== letter-nothing ===
+# kind: letter
+Joss: Peter from Deptford says he's come down every single morning for a year, and he's found nothing at all.
+Joss: He says it's been the best year of his life.
+
+// ---------- people who turn up ----------
+
+=== hole-man ===
+# kind: link
+# months: 11-12
+# once
+Joss: A man came up out of a drain at Blackfriars this morning. Hi-vis. Very pale. He asked me what year it was.
+Joss: So I gave him a tea. He said, has anybody been asking about the hole?
+...
+Joss: I said, darling. You have no idea.
+
+=== horse-ferry ===
+# kind: link
+# after: ident-steps
+Joss: A man followed his sat-nav down to the water this morning, at Horseferry Road. Stopped at the edge and waited, ever so patient.
+Tunde: What for?
+Joss: The horse ferry.
+...
+Tunde: When's the next one?
+Joss: Seventeen fifty. I hadn't the heart to tell him.
+
+// ---------- weather, and the dark ----------
+
+=== weather-rain ===
+# kind: weather
+# weather: rain, drizzle, storm
+Joss: It's raining. It doesn't matter. You're already kneeling in a river.
+
+=== weather-fog ===
+# kind: weather
+# weather: fog
+Joss: There's fog on the water. If you can hear me, but you can't see me, stop walking.
+
+=== weather-snow ===
+# kind: weather
+# weather: snow
+Joss: There's snow on the foreshore. It'll be gone with the tide. But just now there's not a footprint on it. You'd think nobody had ever come.
+
+=== weather-heat ===
+# kind: weather
+# weather: heat
+Joss: It's hot, so the river's got a bit of a smell to it. That's not a bad smell. That's just everybody.
+
+=== night-dishes ===
+# kind: link
+# hours: 21-5
+Joss: Turn your engine off a minute, if you're by the river. You hear that? Like somebody washing up?
+~ sound("shingle")
+... 2
+Joss: That's old plates, and pipes, and oyster shells, going over and over. That's London, doing the dishes. #whisper
+
+// ---------- adverts, sort of ----------
+
+=== ad-wellies ===
+# kind: advert
+Joss: Wellington boots, from Barry, at the top of Trig Lane stairs. They're second-hand. Both feet. Mostly.
+
+=== ad-val ===
+# kind: advert
+Joss: Teas are from Val's van. If the hatch is shut, knock. If she doesn't answer, she's asleep, and it's fifty pence in the cup.

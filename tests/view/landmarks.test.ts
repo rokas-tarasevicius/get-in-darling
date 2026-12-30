@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import { Group } from 'three';
+import { expect, test, vi } from 'vitest';
+import { loadTile } from '../../src/map';
+import { fileSource } from '../../src/map/node';
+import { Landmarks, landmarkFiles, sites } from '../../src/view/city/landmarks';
+import { landmarkProps, landmarkTrees, landmarkWalls } from '../../src/view/city/walls/landmark';
+import { findRuns } from '../../src/view/city/walls/runs';
+
+test('each replacement belongs to its tile, and only one site removes it', async () => {
+  const ids = new Set<number>(), files = fileSource();
+  for (const site of sites) {
+    const base = 'public/models/landmarks/' + site.id;
+    expect(JSON.parse(readFileSync(base + '.json', 'utf8')).id).toBe(site.id);
+    expect(readFileSync(base + '.glb', { encoding: 'latin1' }).slice(0, 4)).toBe('glTF');
+    for (const [key, buildings] of Object.entries(site.tiles)) {
+      const [i, j] = key.split('_').map(Number);
+      const tile = await loadTile(files, i, j);
+      for (const id of buildings) {
+        expect(ids.has(id), site.id + ' duplicates ' + id).toBe(false);
+        expect(tile.buildings.some(b => b.id === id), site.id + ' at ' + key + ', ' + id).toBe(true);
+        ids.add(id);
+      }
+    }
+  }
+});
+
+test('Palace Theatre replaces the block only after both files load, changes levels, and unloads', async () => {
+  const parent = new Group(), street = new Landmarks(parent, '');
+  const t = { i: -1, j: -4, state: 'loading', flat: false };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public/' + url)));
+  try {
+    expect(await street.prepare(t)).toContain(149173471);
+    const theatre = parent.getObjectByName('palace-theatre')!;
+    expect(theatre.visible).toBe(false);
+    expect(street.active('palace-theatre')).toBe(false);
+    t.state = 'ready';
+    expect(street.active('palace-theatre')).toBe(true);
+    t.flat = true;
+    expect(street.active('palace-theatre')).toBe(false);
+    t.flat = false;
+    for (const [x, index] of [[-95, 0], [1, 1], [180, 2]]) {
+      street.show('main', x, -1010, 12);
+      expect(theatre.visible).toBe(true);
+      expect(theatre.children.filter(l => l.visible).map(l => l.name)).toEqual(['lod' + index]);
+    }
+    street.drop(t);
+    expect(street.active('palace-theatre')).toBe(false);
+    expect(parent.children).toHaveLength(0);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+    expect(await street.prepare(t)).not.toContain(149173471);
+    expect(street.active('palace-theatre')).toBe(false);
+    expect(warn).toHaveBeenCalled();
+    street.drop(t);
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+test('the Eye turns once per half hour at all levels and stays up across its tile boundary', async () => {
+  const parent = new Group(), street = new Landmarks(parent, '');
+  const north = { i: 2, j: -1, state: 'ready', flat: false }, south = { ...north, j: 0 };
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public/' + url)));
+  try {
+    const [ids] = await Promise.all([street.prepare(north), street.prepare(south)]);
+    const tile = await loadTile(fileSource(), north.i, north.j);
+    const paved: number[] = [];
+    landmarkWalls(findRuns(tile.ground), tile.buildings.filter(b => ids.includes(b.id)), b => paved.push(b.id));
+    expect(paved).toEqual([151793298]);
+    street.drop(south);
+    const eye = parent.getObjectByName('london-eye')!;
+    expect(street.active('london-eye')).toBe(true);
+    for (const [i, d] of [35, 205, 350].entries()) {
+      const wheel = eye.getObjectByName(i ? 'wheel-' + i : 'wheel')!;
+      const rest = wheel.quaternion.clone();
+      street.show('main', eye.position.x + d, eye.position.z, 12.125);
+      expect(eye.getObjectByName('lod' + i)!.visible).toBe(true);
+      expect(rest.angleTo(wheel.quaternion)).toBeCloseTo(Math.PI / 2);
+      street.show('main', eye.position.x + d, eye.position.z, 12.5);
+      expect(rest.angleTo(wheel.quaternion)).toBeCloseTo(0);
+    }
+    street.drop(north);
+    expect(parent.children).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('Admiralty Arch takes over its curved walls and restores paving on the former works site', async () => {
+  const tile = await loadTile(fileSource(), -1, -2);
+  const ids = sites.find(s => s.id === 'admiralty-arch')!.tiles['-1_-2'];
+  const walls = findRuns(tile.ground), all = walls.runs.slice(), paved: number[] = [];
+  const corner = (x: number, z: number) => all.find(r => Math.hypot(r.x[0] - x, r.z[0] - z) < .2)!;
+  const wing = corner(-58.1, -310.8), garden = corner(-59, -342.6);
+  expect(wing).toBeDefined();
+  landmarkWalls(walls, [], b => paved.push(b.id));
+  expect(walls.runs).toHaveLength(all.length);
+  expect(paved).toEqual([]);
+  landmarkWalls(walls, tile.buildings.filter(b => ids.includes(b.id)), b => paved.push(b.id));
+  expect(walls.runs).not.toContain(wing);
+  expect(walls.runs).toContain(garden);
+  expect(paved).toEqual([992157132]);
+});
+
+test('the Coliseum globe turns about its vertical spindle and the measured theatre remains', async () => {
+  const parent = new Group(), street = new Landmarks(parent, '');
+  const t = { i: 0, j: -3, state: 'ready', flat: false };
+  const { U } = await import('../../src/view/core/shared');
+  const time = U.uTime.value;
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public/' + url)));
+  try {
+    const replaced = await street.prepare(t);
+    expect(replaced).toContain(151297139);
+    expect(replaced).not.toContain(375924830);
+    const tower = parent.getObjectByName('london-coliseum')!;
+    for (const [level, x] of [[0, 90], [1, 220], [2, 350]]) {
+      U.uTime.value = 0;
+      street.show('main', x, -650, 12);
+      const tier = tower.getObjectByName('lod' + level)!;
+      expect(tier.visible).toBe(true);
+      const globe = tier.getObjectByName(level === 0 ? 'coliseum' : 'coliseum-' + level)!;
+      const start = globe.matrixWorld.clone();
+      U.uTime.value = 15;
+      street.show('main', x, -650, 12);
+      expect(globe.matrixWorld.elements.slice(12, 15)).toEqual(start.elements.slice(12, 15));
+      expect(globe.matrixWorld.elements[5]).toBeCloseTo(1);
+      expect(globe.matrixWorld.elements[0]).toBeCloseTo(start.elements[8]);
+    }
+  } finally {
+    street.drop(t);
+    U.uTime.value = time;
+    vi.unstubAllGlobals();
+  }
+});
+
+test('no plane trees grow on the steps of the Royal Exchange', async () => {
+  const tile = await loadTile(fileSource(), 10, -5), exchange = sites.find(s => s.id === 'royal-exchange')!;
+  const steps = (t: { x: number; z: number }) => Math.hypot(t.x - 2777, t.z + 1135) < 12;
+  expect(landmarkTrees(tile.trees, exchange.tiles['10_-5']).some(steps)).toBe(false);
+  expect(landmarkTrees(tile.trees, [])).toBe(tile.trees);
+});
+
+test('the Victoria Memorial takes over the four lion groups and both pool walls, leaving the roadside railings', async () => {
+  const palace = sites.find(s => s.id === 'buckingham-palace')!;
+  for (const j of [0, 1]) {
+    const tile = await loadTile(fileSource(), -4, j);
+    const displaced = tile.buildings.filter(b => palace.tiles['-4_' + j].includes(b.id));
+    expect(landmarkProps(tile.props, [])).toBe(tile.props);
+    const props = landmarkProps(tile.props, displaced);
+    const removed = tile.props.filter(p => !props.includes(p));
+    expect(removed.filter(p => p.kind === 'statue')).toHaveLength(2);
+    expect(removed.filter(p => p.kind === 'railing')).toHaveLength(j === 0 ? 3 : 16);
+    expect(removed.every(p => p.kind !== 'railing' || Math.hypot(p.x + 842.9, p.z - 260.8) > 55)).toBe(true);
+    const walls = findRuns(tile.ground), before = walls.runs.slice();
+    landmarkWalls(walls, displaced, () => {});
+    const pools = before.filter(r => !walls.runs.includes(r));
+    expect(pools.length).toBeGreaterThan(10);
+    expect(pools.every(r => r.x.every((x, i) => Math.hypot(x + 842.9, r.z[i] - 260.8) < 27))).toBe(true);
+  }
+});
+
+test('a street names the landmarks it cannot be built without', () => {
+  expect(landmarkFiles(new Set(['7_-5']))).toEqual(expect.arrayContaining(['models/landmarks/st-pauls.json', 'models/landmarks/st-pauls.glb'])); expect(landmarkFiles(new Set(['99_99']))).toEqual([]);
+});

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{name}} · Vehicle workshop</title>
+<style>
+  * { box-sizing:border-box }
+  body { background:#11171b; color:#f4f1e8; margin:0; font:14px system-ui,sans-serif }
+  canvas { display:block }
+  form { position:fixed; left:18px; right:18px; bottom:16px; display:flex; flex-wrap:wrap; align-items:center; gap:14px;
+    background:#131719ed; padding:12px 16px; border:1px solid #fff2; border-radius:9px; width:fit-content; max-width:calc(100% - 36px) }
+  select,button { color:inherit; background:#2d3335; border:1px solid #ffffff29; border-radius:5px; padding:6px 10px; font:inherit }
+  button { color:#141510; background:#ffb548; cursor:pointer }
+  label { display:flex; gap:5px; align-items:center }
+  input { accent-color:#ffb548 }
+  output { position:fixed; top:18px; right:22px; color:white; text-shadow:0 1px 4px #14181a; font-variant-numeric:tabular-nums }
+</style>
+<form>
+  <strong>{{name}}</strong>
+  <select name="vehicle" aria-label="Vehicle"></select>
+  <select name="angle" aria-label="View"><option>front</option><option>rear</option><option>side</option><option>driver</option><option>bench</option></select>
+  <select name="stage" aria-label="Stage"><option>studio</option><option>street</option></select>
+  <label><input type="checkbox" name="night" value="1">Night</label>
+  <label><input type="checkbox" name="rain" value="1">Rain</label>
+  <label><input type="checkbox" name="door" value="1">Door</label>
+  <label><input type="checkbox" name="drive" value="1">Drive</label>
+  <button>Apply</button>
+</form>
+<output>Loading vehicles…</output>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CabView } from '/src/view/cab/index.ts';
+import { TrafficView } from '/src/view/traffic/index.ts';
+import { createSimWorld } from '/src/sim/world.ts';
+import { gridMap } from '/tests/fixtures/gridMap.ts';
+import { NO_INPUT } from '/src/contracts/index.ts';
+import { setStage, SHOTS } from '/dev/stage.js';
+
+const q = new URLSearchParams(location.search || location.hash.split('?')[1]);
+const form=document.querySelector('form'), output=document.querySelector('output');
+const cars=['hatch','saloon','estate','compact'];
+const names=['cab','taxi',...cars,'suv','van','luton','bus','lorry','bin-lorry','police','ambulance','fire','moped','cycle','ebike'];
+for (const n of [...names,'fleet','100']) form.vehicle.add(new Option(n,n));
+// ?shot=front34 sets up one of the standard pictures. Anything else in the address still overrides it.
+const shot=SHOTS[q.get('shot')];
+for (const [k,v] of Object.entries(shot || {})) if (!q.has(k)) q.set(k,String(v));
+if (shot) q.set('stage','street');
+for (const key of ['night','drive','rain','door']) form.elements[key].checked=q.get(key)==='1';
+const vehicle=form.vehicle.value=q.get('vehicle') || 'cab', angle=form.angle.value=q.get('angle') || 'front';
+const night=form.night.checked, wet=form.rain.checked, drive=form.drive.checked;
+const street=(form.stage.value=q.get('stage') || 'studio')==='street';
+const num=(key,d)=>q.has(key)?+q.get(key):d;
+const list=key=>q.get(key)?.split(',').map(Number);
+if(q.get('hud')==='0') { form.remove(); output.remove(); }
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.toneMapping=street ? T.CustomToneMapping : T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=num('ev',street ? 1.6 : night ? 1.08 : .97);
+renderer.setPixelRatio(num('pr',street ? 2 : 1));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;
+document.body.append(renderer.domElement);
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.017,280);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.maxPolarAngle=Math.PI*.515;
+const pmrem=new T.PMREMGenerator(renderer);
+const room=new RoomEnvironment();
+let stage;
+if (!street) {
+const environment=pmrem.fromScene(room,.03);
+scene.environment=environment.texture;
+scene.environmentIntensity=night ? .24 : .84;
+room.dispose(); pmrem.dispose();
+scene.background=new T.Color(night?0x0e1928:0xadb8c2);
+scene.fog=new T.FogExp2(scene.background,night?.021:.011);
+const sun=new T.DirectionalLight(night ? 0xffac59 : 0xffefd8,night ? 2.5 : 3.5);
+sun.position.set(-4,6,-5);
+sun.castShadow=vehicle!=='100';
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:25});
+sun.shadow.normalBias=.012;
+sun.shadow.bias=-.00018;
+scene.add(sun,new T.HemisphereLight(0xb1d5ff,0xb09178,night?.22:1.1));
+const rim=new T.DirectionalLight(night?0x9fc5ff:0xe5f3ff,night?1.9:1.25);
+rim.position.set(3,2,6); scene.add(rim);
+const floor=new T.Mesh(new T.PlaneGeometry(340,340), new T.MeshStandardMaterial({
+  color:night?0x232c32:0x63696d,roughness:wet?.24:.79,metalness:wet?.48:.06,
+}));
+floor.rotation.x=-Math.PI/2; floor.position.y=-.003; floor.receiveShadow=true; scene.add(floor);
+}
+const city={scene,camera,quality:q.get('q')||'high',add:o=>scene.add(o),remove:o=>scene.remove(o),adopt:m=>m,
+  setVehicleLights(lights){city.lights=lights}};
+const sim=createSimWorld({map:gridMap(),cab:{x:0,z:0,heading:0},weather:wet?'rain':'clear',clock:{minutes:night?1390:780}});
+const cab=new CabView(city),traffic=new TrafficView(city);
+const hero=vehicle==='cab', stress=vehicle==='100', fleet=vehicle==='fleet';
+let cabin;
+const focus=sim.cab;
+// The sim parks the cab on the nearest road. The stage is built round the origin.
+const pin=()=>Object.assign(focus,drive ? {y:0} : {x:0,y:0,z:0,heading:0,pitch:0,roll:0});
+pin();
+if (hero) {
+  await cab.load();
+  cab.setFare(1840, ['imogen'], angle==='driver');
+  if(angle==='driver') {
+    const {CabinView}=await import('/src/view/cabin/index.ts');
+    cabin=new CabinView();
+    await cabin.setPassengers(['imogen']);
+    cab.setMirror(cabin.texture);
+  }
+} else {
+  const show = stress ? Array.from({length:100},(_,i)=>names[1+i%18]) : fleet ? names.slice(1) : [vehicle];
+  for(const [i,n] of show.entries()) {
+    const kind = cars.includes(n) ? 'car' : n==='taxi' ? 'cab' : n;
+    const x=stress ? ((i%10)-4.5)*3.6 : fleet ? ((i%6)-2.5)*4.45 : 0;
+    const z=stress ? -Math.floor(i/10)*11.8 : fleet ? -Math.floor(i/6)*11.5 : 0;
+    sim.spawnVehicle({kind,x,z,heading:0});
+    const v=sim.vehicles.at(-1);
+    Object.assign(v,{y:0,variant:Math.max(0,cars.indexOf(n)),label:'24  Pimlico',colour:kind==='van'||kind==='luton'?1:2+i%6,
+      siren:['police','ambulance','fire'].includes(kind),indicator:1,steer:.16});
+  }
+  await traffic.load();
+}
+
+const scale = ['moped','cycle','ebike'].includes(vehicle) ? .46 : hero?1:Math.max(.81,sim.vehicles[0].length/4.86);
+const cameraPositions={front:[-4.86,2.34,-6.27],side:[-7.33,1.73,0],rear:[4.29,2.55,6.48]};
+controls.target.set(0,.944*scale,0);
+camera.position.fromArray(cameraPositions[angle] || cameraPositions.front).multiplyScalar(scale);
+if (hero && ['driver','bench'].includes(angle)) {
+  camera.fov=73;
+  if (angle==='driver') {
+    camera.position.copy(cab.node('DriverEye').position);
+    controls.target.set(.205,1.091,-1.416);
+  } else {
+    camera.position.set(0,1.35,.481); controls.target.set(0,1.08,1.737);
+  }
+} else if (stress || fleet) {
+  camera.position.set(stress?0:-13,stress?8:18,stress?-118:-17);
+  controls.target.set(0,.2,stress?-83:-11);
+  camera.fov=stress?83:65;
+}
+if (q.get('fov')) camera.fov=+q.get('fov');
+if (list('cam')) camera.position.fromArray(list('cam'));
+if (list('at')) controls.target.fromArray(list('at'));
+controls.update();
+if (street) stage=await setStage({renderer,scene,camera,place:q.get('place')||(night?'square':'terrace'),look:num('look',night?.09:.655),ahead:q.has('ahead')?num('ahead'):undefined,
+  from:list('from'),wet:wet?1:0,rain:wet?num('drops',1):0,blur:num('blur',1),focus:q.has('focus')?num('focus'):undefined});
+if (stress || fleet) { controls.maxPolarAngle=Math.PI; camera.lookAt(controls.target); }
+function size(){
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  stage?.resize(innerWidth,innerHeight);
+}
+size(); window.onresize=size;
+let ticks=0, then=performance.now(), remainder=0, lastPos=new T.Vector3().copy(hero?focus:sim.vehicles[0]), frames=0, elapsed=0, fps=0;
+const perf=()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps,
+  instances:scene.children.filter(o=>o.isInstancedMesh&&o.visible&&o.geometry.hasAttribute("axle")).reduce((n,o)=>n+o.count,0),
+  lights:city.lights?.length, speed:focus.speed, tick:sim.tick, z:focus.z,
+  wheel:cab.node('WheelFL')?.rotation.x, wiper:cab.node('WiperL')?.rotation.z, door:cab.node('DoorRL')?.rotation.y});
+function frame(now) {
+  const dt=Math.min(.08,(now-then)/1000); then=now;
+  remainder+=dt; elapsed+=dt; frames++;
+  if(elapsed>1) { fps=Math.round(frames/elapsed); frames=0; elapsed=0; }
+  while(remainder>=1/60) {
+    if (drive) {
+      sim.step({...NO_INPUT,throttle:focus.speed<5?.48:0,steer:Math.sin(ticks*.05)*.37});
+      if (!hero) for (const v of sim.vehicles) { v.z-=.025; v.speed=1.5; }
+    }
+    pin();
+    for (const v of sim.vehicles) v.y=0;
+    ticks++; remainder-=1/60;
+  }
+  const time=+q.get('time') || ticks/60;
+  Object.assign(focus,{headlights:night||wet,indicator:-1,dirt:wet?.46:.08,doorsOpen:+form.door.checked});
+  if (!drive) Object.assign(focus,{steerAngle:num('steer',-.258),brake:num('brake',night?.65:0)});
+  if (drive) {
+    const pos=hero?focus:sim.vehicles[0], delta=new T.Vector3(pos.x,pos.y,pos.z).sub(lastPos);
+    camera.position.add(delta); controls.target.add(delta); lastPos.copy(pos);
+  }
+  const f={dt,time,clock:sim.clock,weather:sim.weather,focus,cab:focus};
+  if(hero) cab.update(sim,remainder*60,f); else traffic.update(sim,remainder*60,f);
+  cabin?.render(renderer,f);
+  if (stage) stage.render(camera); else renderer.render(scene,camera);
+  const p=perf();
+  output.textContent=p.draws+' draws · '+p.triangles.toLocaleString()+' triangles · '+fps+' fps';
+  requestAnimationFrame(frame);
+}
+frame(then);
+const gl=renderer.getContext(), ext=gl.getExtension('WEBGL_debug_renderer_info');
+window.__bl={ready:true,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL',perf,sim,cab,traffic,city,renderer};
+</script>
+</html>

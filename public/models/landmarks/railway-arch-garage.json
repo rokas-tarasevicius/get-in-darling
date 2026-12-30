@@ -1,0 +1,38 @@
+{
+ "id": "railway-arch-garage",
+ "name": "Vincent’s • Druid Street arches",
+ "e": 533581.73,
+ "n": 179683.5,
+ "y": 3.22,
+ "radius": 61.6,
+ "replaces": [
+  [
+   [533598.85, 179640.65],
+   [533640.0, 179664.45],
+   [533637.92, 179666.15],
+   [533551.24, 179736.67],
+   [533523.1, 179702.01]
+  ]
+ ],
+ "lights": [
+  { "x": 15.84, "y": 4.01, "z": -17.06, "dir": [-0.562, -0.454, 0.691], "kelvin": 3060, "power": 43, "colour": "#fed8b8" },
+  { "x": 14.66, "y": 4.01, "z": -18.02, "dir": [-0.562, -0.454, 0.691], "kelvin": 3060, "power": 43, "colour": "#fed8b8" },
+  { "x": 13.48, "y": 4.01, "z": -18.98, "dir": [-0.562, -0.454, 0.691], "kelvin": 3060, "power": 43, "colour": "#fed8b8" },
+  { "x": 8.73, "y": 4.33, "z": -10.04, "dir": [-0.252, -0.741, 0.623], "kelvin": 3990, "power": 836, "colour": "#fee5d1" },
+  { "x": 13.09, "y": 4.44, "z": -14.26, "dir": [-0.648, -0.757, 0.091], "kelvin": 3860, "power": 729, "colour": "#fee4ce" },
+  { "x": 12.1, "y": 4.77, "z": -14.88, "dir": [0.0, -1.0, 0.0], "kelvin": 4300, "power": 852, "colour": "#fee9d8" },
+  { "x": 12.58, "y": 4.74, "z": -14.49, "dir": [0.504, -0.76, 0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 11.63, "y": 4.74, "z": -15.27, "dir": [-0.504, -0.76, -0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 9.69, "y": 4.77, "z": -11.91, "dir": [0.0, -1.0, 0.0], "kelvin": 4300, "power": 852, "colour": "#fee9d8" },
+  { "x": 10.17, "y": 4.74, "z": -11.53, "dir": [0.504, -0.76, 0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 9.22, "y": 4.74, "z": -12.3, "dir": [-0.504, -0.76, -0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 7.24, "y": 4.77, "z": -8.9, "dir": [0.0, -1.0, 0.0], "kelvin": 4300, "power": 852, "colour": "#fee9d8" },
+  { "x": 7.72, "y": 4.74, "z": -8.51, "dir": [0.504, -0.76, 0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 6.76, "y": 4.74, "z": -9.29, "dir": [-0.504, -0.76, -0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 5.47, "y": 4.77, "z": -6.72, "dir": [0.0, -1.0, 0.0], "kelvin": 4300, "power": 852, "colour": "#fee9d8" },
+  { "x": 5.94, "y": 4.74, "z": -6.33, "dir": [0.504, -0.76, 0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" },
+  { "x": 4.99, "y": 4.74, "z": -7.11, "dir": [-0.504, -0.76, -0.41], "kelvin": 4600, "power": 954, "colour": "#feecde" }
+ ],
+ "moving": [],
+ "note": "Druid Street. gltf.scene.userData.anchors holds the cab-on-ramp, mechanic and camera positions and targets. The cab origin is the centre of its tyre contact rectangle."
+}

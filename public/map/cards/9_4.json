@@ -1,0 +1,6 @@
+{"v":1,"tile":"9_4","cards":[
+{"id":80631779,"of":[80631779],"axis":-12.1,"parts":[{"piece":80631779,"top":12.7,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":2.49},
+{"id":110519087,"of":[110519087,110527006,110534925],"name":"City Lights Point","axis":15.3,"parts":[{"ring":[2373.48,1045.95,2363.19,1083.58,2383.6,1089.13,2393.89,1051.5],"top":57.0,"floors":18,"first":5.0,"roof":{"kind":"flat","plant":3.0},"look":"brick"}],"looks":{"brick":{"kind":"windows","wall":{"material":"brown-brick","colour":"#744a3b"},"frame":"#3a3d40","glass":"#5c6e78","bay":3.4,"win":[1.6,2.1,0.4],"panes":[2,1],"balcony":{"kind":"bars","every":2,"at":1,"wide":3.0,"out":1.2,"colour":"#333333"},"ground":{"kind":"glass"}}},"seen":"2022-07","sure":0.7,"y":2.48},
+{"id":494766023,"of":[494766023,494773942,494781861],"axis":-6.1,"parts":[{"piece":494773942,"top":9.4,"floors":3,"roof":{"kind":"flat"}},{"piece":494766023,"top":7.8,"floors":2,"roof":{"kind":"flat"}},{"piece":494781861,"top":3.1,"floors":1,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":2.47},
+{"id":987216281,"of":[987216281,987224200],"axis":16.9,"parts":[{"piece":987216281,"top":28.1,"floors":8,"roof":{"kind":"flat"}},{"piece":987224200,"top":17.1,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":3.02}
+]}

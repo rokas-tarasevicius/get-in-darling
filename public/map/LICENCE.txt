@@ -1,0 +1,9 @@
+The map is a database made from OpenStreetMap, © OpenStreetMap contributors, and is under the same licence, the ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+It also holds information of the Environment Agency and the Greater London Authority under the Open Government Licence v3.0: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+Contains OS data © Crown copyright and database right 2026. Contains Transport for London data.
+
+The measured fronts in fronts/ are under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+fronts/sources.json names the photographers.
+
+The faces of the buildings in cards/ were read from street photographs by contributors to Mapillary and are under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+photographers.json in the folder above names the photographers.

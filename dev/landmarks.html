@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8"><title>{{name}} · Landmarks</title><link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#15181c;color:#e9e4da;font:13px/1.4 system-ui;overflow:hidden}
+  canvas{position:fixed;inset:0;display:block}
+  form{position:fixed;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 24px)}
+  select,button,input{font:inherit;color:inherit;background:#262b31ee;border:1px solid #444b54;border-radius:5px;padding:5px 9px}
+  button[aria-pressed=true]{background:#e0a53a;color:#15181c;border-color:#e0a53a}
+  #facts{position:fixed;left:12px;bottom:10px;white-space:pre;background:#15181cbb;padding:6px 10px;border-radius:5px}
+  .cap{position:fixed;padding:2px 7px;background:#000a;color:#fff;font-size:15px}
+  .sheet form,.sheet #facts{display:none}
+</style>
+<form onsubmit="return false">
+  <select id="id"></select>
+  <button data-lod="0">near</button><button data-lod="1">middle</button><button data-lod="2">far</button><button data-lod="auto">auto</button>
+  <button id="night">night</button><select id="mode"><option>stand-in</option><option>metres</option><option>soot</option><option>clay</option><option>wire</option><option>silhouette</option></select>
+  <input id="time" type="time" value="10:08">
+</form>
+<div id="facts"></div>
+<script type="module" src="./landmarks.js"></script>
+</html>

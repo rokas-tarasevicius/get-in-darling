@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>London street comparisons · {{name}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ed;color:#192d30;font:16px/1.4 system-ui,sans-serif}
+header{background:#132628;color:#f5f3ed}
+.wrap,main{max-width:1440px;margin:auto;padding:24px 4vw}
+.wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,40px);letter-spacing:-1px}
+.kicker,.eyebrow,figcaption,small{font:600 13px/1.45 system-ui,sans-serif;letter-spacing:.05em}
+.kicker,figcaption{text-transform:uppercase}.kicker{color:#ffcc47}
+#headline{font-weight:600;color:#c7dbd8}#headline b{font-size:38px;color:#ffcc47}
+#trend{padding:13px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:7px 22px;color:#476266;font-size:14px}
+#trend b{color:#152e30}
+nav{border-bottom:1px solid #adc1be;background:#f5f3ed;position:sticky;top:0;z-index:2}
+nav .wrap{padding-top:12px;padding-bottom:12px;justify-content:flex-start;gap:8px}
+select,button,input{font:inherit;color:inherit;background:white;padding:8px 12px;border:1px solid #aabbb7;border-radius:5px;max-width:100%}
+button,select{cursor:pointer}button[aria-pressed=true]{color:white;background:#1b4746;border-color:#1b4746}
+button:hover,a:hover{color:#926000}button[aria-pressed=true]:hover{color:#ffcc47}
+input{flex:1;min-width:135px}a{color:#175851}
+#info{font-size:14px;color:#4c6666}#info a{margin-left:12px}
+article{padding:28px 0 26px;border-bottom:2px solid #aabbb7;scroll-margin-top:90px}
+.heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.heading>div:nth-child(2){flex:1;min-width:190px}
+h2{font-size:clamp(19px,2vw,27px);line-height:1.2}
+.eyebrow{color:#546864;margin-top:5px;letter-spacing:0}
+.score{font-size:32px;font-weight:750;line-height:1;color:#172e2e;padding:13px;background:#ffcd54;border-radius:6px}
+.score small{font-size:12px}
+.images{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+figure{margin:0;min-width:0}figcaption{margin:6px 0}
+img{display:block;width:100%;aspect-ratio:16/9;background:#dfded6;object-fit:contain}
+.meta,.ratings{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:#455f60;margin:10px 0}
+.ratings{padding:8px 0;border-block:1px solid #c9d0ca}
+.ratings b{color:#122728}
+ul{margin:12px 0 0;padding:0;list-style:none}
+li{display:grid;grid-template-columns:74px 1fr;gap:10px;margin:6px 0}
+li b{text-transform:capitalize;color:#155957}
+@media(max-width:720px){nav{position:static}.wrap,main{padding:16px}nav .wrap{gap:6px}select,button,input{font-size:14px;padding:9px 8px}.images{grid-template-columns:1fr}.meta,.ratings{font-size:13px}article{scroll-margin-top:8px}.score{font-size:26px}.eyebrow{font-size:12px}}
+</style>
+<header><div class="wrap"><div><div class="kicker">{{name}} &nbsp; / &nbsp; London</div><h1>Street comparisons</h1></div><div id="headline"></div></div></header>
+<nav><div class="wrap">
+<select id="group" aria-label="Area"><option value="all">All London</option><option value="soho">Soho &amp; West End</option><option value="story">Story routes</option><option value="zone">Across Zone 1</option><option value="famous">Landmarks</option></select>
+<select id="crew" aria-label="Crew"><option value="">All crews</option><option>fronts</option><option>signs</option><option>ground</option><option>map</option><option>look</option></select>
+<input id="search" type="search" placeholder="Find a street, place or ID" aria-label="Search places">
+<span id="count" aria-live="polite"></span>
+</div></nav>
+<main>
+<div id="info">Lowest scores first. Each place has three pairs, judged together across nine equally weighted criteria. Camera heights are marked where estimated. <a href="https://creativecommons.org/licenses/by-sa/4.0/">Mapillary crops · CC BY-SA 4.0</a></div>
+<div id="trend"></div>
+<div id="list"></div>
+</main>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+const data=JSON.parse(document.querySelector('#data').textContent);
+const el=id=>document.getElementById(id);
+function add(parent,tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(cls)node.className=cls;
+  parent.append(node);return node;
+}
+function link(parent,text,url){
+  const a=add(parent,'a',text);a.href=url;a.target='_blank';a.rel='noopener';return a;
+}
+const labels={place:'Recognition',buildings:'Buildings',skyline:'Skyline',windows:'Windows',materials:'Materials',signs:'Shops',furniture:'Furniture & trees',road:'Road',light:'Light'};
+function card(p,crew){
+  const article=add(el('list'),'article');article.id=p.key;
+  const header=add(article,'div',undefined,'heading');
+  add(add(header,'div',p.score,'score'),'small',' /100');
+  const name=add(header,'div');
+  add(name,'h2',p.landmark ? p.landmark+' · '+p.street : p.street);
+  const tile=Math.floor(p.x/256)+'_'+Math.floor(p.z/256);
+  add(name,'p',p.key+'   ·   Tile '+tile+'   ·   '+p.date+'   ·   '+p.rev,'eyebrow');
+  const tabs=add(header,'div');tabs.setAttribute('aria-label','Direction');
+  const pair=add(article,'div',undefined,'images');
+  function show(view){
+    for(const b of tabs.children)b.setAttribute('aria-pressed',b.value===view);
+    pair.replaceChildren();
+    for(const side of ['A','B']){
+      const game=side===p.game,fig=add(pair,'figure');
+      const label=side+'  /  '+(game?'Game · cloudy noon':'Photograph · Mapillary');
+      const caption=add(fig,'figcaption',label);
+      if(game&&p.first){
+        caption.append('   ·   ');
+        link(caption,'First run '+p.first.score+'/100','runs/'+p.first.run+'/'+p.key+'/'+view+'.jpg');
+      }
+      const url=(game?'runs/'+p.run+'/'+p.key:'photos/'+p.id)+'/'+view+'.jpg';
+      const img=add(link(fig,'',url),'img');img.loading='lazy';img.alt=p.street+', '+view+', '+label;img.src=url;
+    }
+  }
+  for(const [id,label] of [['left','Left'],['forward','Forward'],['right','Right']]){
+    const b=add(tabs,'button',label);b.value=id;b.onclick=()=>show(id);
+  }
+  show('forward');
+  const meta=add(article,'div',undefined,'meta');
+  link(meta,p.owner+' · '+p.id,'https://www.mapillary.com/app/?pKey='+p.id);
+  add(meta,'span','x '+p.x+' m  ·  z '+p.z+' m  ·  '+p.height+' m '+(p.registration==='estimated'?'estimated':'registered')+'  ·  forward '+p.yaw+'°  ·  75° lens');
+  const ratings=add(article,'div',undefined,'ratings');
+  for(const [k,n] of Object.entries(p.ratings))add(add(ratings,'span',labels[k]+' '),'b',n+'/10');
+  if(p.caution){
+    const caution=add(article,'p');
+    add(caution,'b','Camera check · ');
+    add(caution,'span',p.caution);
+  }
+  const ul=add(article,'ul');
+  for(const [who,issue] of p.issues){
+    if(crew && crew!==who)continue;
+    const li=add(ul,'li');add(li,'b',who);add(li,'span',issue);
+  }
+}
+function draw(){
+  const group=el('group').value,crew=el('crew').value,query=el('search').value.toLowerCase().trim();
+  const area=data.rows.filter(p=>group==='all'||p.group===group);
+  const rows=area.filter(p=>(!crew||p.issues.some(([c])=>c===crew))&&[p.street,p.landmark,p.id,p.key].join(' ').toLowerCase().includes(query));
+  const stats=el('headline');stats.replaceChildren();
+  add(stats,'b',area.length?(area.reduce((s,p)=>s+p.score,0)/area.length).toFixed(1):'—');
+  add(stats,'span',' / 100   ·   '+area.length+' of '+({all:data.total,soho:60,story:60,zone:60,famous:20})[group]+' scored');
+  if(new Set(area.map(p=>p.run)).size>1)add(stats,'p','Latest per place, across multiple runs');
+  const trend=el('trend');trend.replaceChildren();add(trend,'b','Mean by completed run');
+  const history=data.history.filter(d=>d.group===group);
+  for(const r of history)add(trend,'span',r.time.slice(5,16).replace('T',' ')+' UTC  ·  '+r.rev+'  ·  '+r.mean.toFixed(1));
+  if(!history.length)add(trend,'span','Waiting for the first complete set');
+  if(crew)link(trend,'Download '+crew+' list (all areas)',crew+'.tsv');
+  el('count').textContent=rows.length+(rows.length===1?' place':' places');
+  el('list').replaceChildren();
+  for(const p of rows)card(p,crew);
+  if(!rows.length)add(el('list'),'p','No matching places.');
+}
+for(const id of ['group','crew','search'])el(id).addEventListener('input',draw);
+draw();
+if(location.hash)el(location.hash.slice(1))?.scrollIntoView();
+</script>
+</html>

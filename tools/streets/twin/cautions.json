@@ -1,0 +1,18 @@
+{
+  "famous-19": "The hospital fit is uncertain along the wall (0.33 confidence). The gap opposite the hospital also appears at the fitted position. Check the station card against the Shard.",
+  "soho-07": "Check the Berwick Street junction pose before moving the tree. A later wall fit shifts the eye by over three metres.",
+  "soho-24": "The fixed eye misses Meet Fresh by a block. At (−215.2, −920.5) it appears on the right. The BEA arches at 77 Shaftesbury Avenue opposite still show a second Curzon.",
+  "soho-28": "GPS and computed positions differ by 8 m. Check the width against the blank brick wall on the right.",
+  "soho-35": "The fixed camera faces a shop. Looking south from Langham Place at (−1046.6, −1473.4) brings the yellow box at Cavendish Place into view.",
+  "soho-53": "The game faces a hotel doorway while the photograph looks down a side road. GPS and computed positions differ by 10 m.",
+  "soho-54": "The Ole & Steen sign and glass bay on Bedford Avenue support the computed position. GPS puts the camera over 30 m from the bakery.",
+  "story-02": "The fixed camera faces the Lord John Russell. The pale block and garden fence line up near (77.5, −2525.4) on Cartwright Gardens. Check both ends of the long wall.",
+  "story-13": "GPS and computed positions differ by 20 m. Verify the coffee shop corner and side road before editing the junction.",
+  "story-18": "The fixed camera shows the next shop. Smithfield Cafe appears beside 58 Long Lane from (1927.65, −1750.21), 1.86 m high, looking left at 150.48°.",
+  "story-46": "Both Ryman signs and the postbox line up 27 m from the fixed camera. The fitted eye is at (611.63, −2064.91), 1.97 m high, facing 344.5°.",
+  "story-49": "The fixed eye is beyond Cambridge Circus. Near (−76.5, −1032) looking 221°, Wingstop, Slim Chickens and the Palace Theatre frame the junction again.",
+  "story-50": "The two camera estimates put the eye on opposite sides of the market. At (1700.1, −1625.2) facing 223° the fork lines up but the red arched wall still differs.",
+  "zone-15": "The photograph looks along City Road. Moving the eye 15 m from Wharf Road to (2216.8, −2861.5) clears the brick hut and aligns the road.",
+  "zone-24": "The 2023 photo looks into a pedestrian court. GPS faces Pizza Union and the wall fit still faces Alie Street. Check the horse fountain near (4015, −1152.5).",
+  "zone-48": "GPS still faces the hotel. A second gate near (3178, −700) brings the garden fence into view. Check the gate and bollards before moving the office."
+}

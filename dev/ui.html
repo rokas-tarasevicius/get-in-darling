@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>{{name}} · Interface</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; touch-action: none }
+  #city, #ui { position: fixed; inset: 0 }
+  #city { background: center / cover }
+  #back { position: fixed; background: center / cover }
+  #ui { pointer-events: none }
+  /* The workshop's own controls are plain on purpose, so nobody takes them for the game. */
+  #tools { position: fixed; z-index: 9; left: 0; bottom: 0; max-width: 100vw; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: #000c; font: 12px/1.3 ui-monospace, monospace; color: #ddd }
+  #tools select, #tools button { font: inherit; color: inherit; background: #222; border: 1px solid #555; padding: 3px 6px }
+</style>
+<div id="city"></div><div id="back"></div><div id="ui"></div>
+<script type="module" src="./ui/main.ts"></script>
+</html>

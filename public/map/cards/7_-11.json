@@ -1,0 +1,3 @@
+{"v":1,"tile":"7_-11","cards":[
+{"id":151776975,"of":[151776975],"name":"Davina House","axis":-16.8,"parts":[{"piece":151776975,"top":21.0,"floors":6,"first":4.8,"roof":{"kind":"flat"},"look":"main"}],"looks":{"main":{"wall":{"material":"red-brick","colour":"#84503f"},"panel":{"material":"metal","colour":"#454c57"},"frame":"#d5d2ca","bay":3.6,"win":[2.5,2.0,0.8],"panes":[3,2],"ground":{"kind":"glass","wall":{"material":"metal","colour":"#3f454d"}},"kind":"frame","pier":0.9,"slab":0.9,"deep":0.25}},"seen":"2022-07","sure":0.9,"y":21.47}
+]}

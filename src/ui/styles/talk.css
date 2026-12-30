@@ -1,0 +1,43 @@
+/* What they say: under the mirror, first row fixed, two rows at most. */
+.subs { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 11.4rem); display: flex; justify-content: center; --line: 1.78rem; }
+.looking .subs { top: calc(var(--edge-t) + 3.1rem); }
+.sub { max-width: 44rem; padding: 0 var(--gap); text-align: center; text-wrap: balance; font-weight: 600; font-size: var(--line); line-height: 1.36; animation: fade .09s linear;
+  & > span { background: var(--glass); color: color-mix(in oklab, var(--who, #fff) 62%, #fffaf0); padding: .06em .42em .1em; border-radius: .18rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  &.soft { font-style: italic; font-weight: 500; } &.loud { font-weight: 700; } &.caption { font-style: italic; font-weight: 500; } &.phone > span, &.radio > span { font-stretch: 90%; }
+}
+[data-text='s'] .subs { --line: 1.42rem; } [data-text='l'] .subs { --line: 2.25rem; } [data-text='xl'] .subs { --line: 2.85rem; }
+/* Who is talking, the noises, the lessons and the notices grow with the words: without sound they are all there is. */
+.bl { --grow: 1; &[data-text='l'] { --grow: 1.28; } &[data-text='xl'] { --grow: 1.65; } &:is([data-layout='wide'], [data-layout='tall']) { &[data-text='l'] { --grow: 1.12; } &[data-text='xl'] { --grow: 1.25; } } }
+[data-text='l'] .sub { max-width: 52rem; } [data-text='xl'] .sub { max-width: 60rem; }
+
+/* What you can say: bottom middle, fixed left edge, saying nothing always on the last row. */
+.answers { --size: 1.42rem; position: absolute; left: 50%; bottom: var(--edge-b); width: 44rem; margin-left: -22rem; display: flex; flex-direction: column; align-items: flex-start; gap: .32rem; animation: fade .12s linear; }
+[data-text='s'] .answers { --size: 1.22rem; } [data-text='l'] .answers { --size: 1.68rem; width: 51rem; margin-left: -25.5rem; } [data-text='xl'] .answers { --size: 2rem; width: 61rem; margin-left: -30.5rem; }
+.answer { pointer-events: auto; touch-action: none; position: relative; display: flex; align-items: center; gap: .75rem; max-width: 100%; min-height: calc(var(--size) * 1.86); padding: .3rem .95rem .34rem .4rem; background: var(--glass); border-radius: .24rem; font-size: var(--size); font-weight: 600; line-height: 1.16; text-align: left; text-wrap: balance; transition: background .1s, color .1s, opacity .14s;
+  &:hover, &:focus { background: rgb(28 27 26 / .92); } &:focus { box-shadow: inset 0 0 0 .14rem var(--amber); } &:active { background: var(--enamel); color: var(--ink); }
+}
+.answer-key { flex: none; width: 1.75em; display: flex; justify-content: center; font-size: 1em; & .cap { font-size: 1em; height: 1.36em; min-width: 1.36em; } & .icon { width: 1.5em; height: 1.5em; } }
+.answer[data-held] { outline: 3px solid var(--amber); outline-offset: -3px; background: #17140d; }
+.answer.quiet { width: 100%; & .answer-words { flex: none; font-style: italic; font-weight: 500; color: #e6dcc8; } }
+.answered .answer { pointer-events: none; }
+.answered .answer:not(.said) { opacity: 0; }
+.answered .said { background: var(--enamel); color: var(--ink); & .answer-words { color: var(--ink); } }
+/* Big words need the room: the slip steps aside while you choose. */
+:is([data-text='l'], [data-text='xl']) .hud:has(.asking) .goals { opacity: 0; }
+/* Something you do, not something you say. */
+.answer.act { & .answer-hand { width: 1.15em; height: 1.15em; margin-right: -.3em; color: #ffce86; } & .answer-words { color: #ffe3b8; } } .answered .said.act .answer-hand { color: inherit; }
+.sub.cut > span { opacity: .8; } .sub { pointer-events: auto; }
+/* The radio: smaller, and only when nobody in the cab is talking. */
+.sub.on-air { font-size: calc(var(--line) * .78); font-weight: 500; }
+/* Cotton, wound in as the time goes. */
+.thread { position: relative; flex: 1; height: 1rem; margin: 0 .3rem 0 .5rem; & > span { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; transform-origin: 0 50%; will-change: transform; background: repeating-linear-gradient(115deg, #f1dfc0 0 3px, #cdb48b 3px 5px); &.short { background: repeating-linear-gradient(115deg, #ffbe55 0 3px, #dd8a1c 3px 5px); } } }
+
+/* On its side: words stay under the mirror, answers go to the right thumb. */
+[data-layout='wide'] { & .unit { --glass-h: 4.7rem; --meter-w: 6rem; --rim: .32rem; top: calc(var(--safe-t) + .35rem); & .unit-case { border-radius: .95rem .95rem 1.1rem 1.1rem; } & .glass { border-radius: .65rem 0 0 .8rem; } & .meter { border-radius: 0 .65rem .8rem 0; gap: .28rem; padding: 0 .45rem 0 .3rem; } & .meter-fare { font-size: 1.36rem; } & .lamp { font-size: .5rem; & .led { font-size: .66rem; } } & > .tape { font-size: .56rem; left: 1rem; bottom: -.5rem; } }
+  & .top-light { top: calc(var(--safe-t) + .5rem); } & .roof { font-size: 1.2rem; }
+  & .subs { top: calc(var(--safe-t) + 6.35rem); --line: 1.16rem; } & .looking .subs { top: calc(var(--safe-t) + 3rem); } & .sub { max-width: 31rem; }
+}
+/* Big words on a phone reach the slip beside them, and lie on top of it. */ [data-layout='wide'] .subs { z-index: 1; }
+[data-layout='wide'][data-text='s'] .subs { --line: 1.02rem; } [data-layout='wide'][data-text='l'] .subs { --line: 1.4rem; } [data-layout='wide'][data-text='xl'] .subs { --line: 1.7rem; }
+
+.answer-lesson { display: flex; align-items: center; gap: .35rem; font-size: calc(1.1rem * var(--grow)); background: #191814; color: #ffd38a; }

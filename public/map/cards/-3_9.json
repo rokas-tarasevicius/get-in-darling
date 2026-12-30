@@ -1,0 +1,7 @@
+{"v":1,"tile":"-3_9","cards":[
+{"id":88228885,"of":[88228885,88236804,88244723,88252642],"axis":-41.6,"parts":[{"piece":88236804,"top":55.8,"floors":17,"roof":{"kind":"flat"}},{"piece":88228885,"top":5.2,"floors":1,"roof":{"kind":"flat"}},{"ring":[-573.78,2556.9,-572.1,2556.9,-550.1,2534.9,-550.1,2532.01,-546.89,2530.11,-550.9,2527.9,-550.9,2526.49,-577.66,2550.65,-575.96,2554.49],"top":18.2,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":3.63},
+{"id":88234038,"of":[88234038],"name":"Bloomwest","axis":-42.1,"parts":[],"looks":{},"sure":0.4,"y":3.5},
+{"id":293419119,"of":[293419119],"name":"Riverlight Five","axis":-3.4,"parts":[{"piece":293419119,"top":57.4,"floors":18,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":5.05},
+{"id":293419120,"of":[293419120],"name":"Riverlight Six","axis":-3.9,"parts":[{"piece":293419120,"top":38.7,"floors":11,"first":5.0,"roof":{"kind":"flat"},"look":"main"}],"looks":{"main":{"kind":"frame","wall":{"material":"metal","colour":"#a9adb0"},"frame":"#33383c","glass":"#46545c","bay":3.2,"win":[1.7,1.9,0.5],"pier":0.18,"slab":0.45,"deep":0.5,"ground":{"kind":"columns","wall":{"material":"metal","colour":"#55595d"}}}},"sure":0.9,"y":3.78},
+{"id":773586017,"of":[773586017],"name":"Site Office","axis":11.1,"parts":[{"piece":773586017,"top":12.3,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":4.22}
+]}

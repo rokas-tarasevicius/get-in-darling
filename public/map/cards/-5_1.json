@@ -1,0 +1,3 @@
+{"v":1,"tile":"-5_1","cards":[
+{"id":153013074,"of":[153013074,153013072],"name":"Buckingham Palace","axis":-34.9,"parts":[{"piece":153013072,"top":8.6,"floors":2,"roof":{"kind":"gable","rise":1.8},"look":"garden"}],"looks":{"east":{"style":"edwardian-baroque","order":true,"wall":{"material":"portland-stone","colour":"#b6b1a5"},"frame":"#d5d3cc","glass":"#4a5660"},"attic":{"kind":"blank","wall":{"material":"portland-stone","colour":"#b6b1a5"}},"garden":{"style":"georgian-stucco","wall":{"material":"bath-stone","colour":"#aa9b7a"},"frame":"#d5d3cc"}},"seen":"2024-09","sure":0.7,"y":4.34}
+]}

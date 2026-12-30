@@ -1,0 +1,30 @@
+{
+ "id": "savoy",
+ "name": "The Savoy",
+ "e": 530530.0,
+ "n": 180730.0,
+ "y": 12.46,
+ "radius": 42.6,
+ "replaces": [
+  [
+   [530504.5, 180714.5],
+   [530514.6, 180716.4],
+   [530524.4, 180718.4],
+   [530529.4, 180709.0],
+   [530522.0, 180701.6],
+   [530519.0, 180701.6],
+   [530513.7, 180693.8],
+   [530503.9, 180710.7]
+  ]
+ ],
+ "lights": [
+  { "x": -24.25, "y": 6.9, "z": 12.34, "dir": [0.47, 0.568, 0.676], "kelvin": 3000, "power": 3500, "colour": "#fed7b5" },
+  { "x": -16.37, "y": 6.5, "z": 18.43, "dir": [0.312, -0.838, 0.449], "kelvin": 2900, "power": 2500, "colour": "#fed5b2" },
+  { "x": -21.3, "y": 6.5, "z": 21.86, "dir": [0.312, -0.838, 0.449], "kelvin": 2900, "power": 2500, "colour": "#fed5b2" },
+  { "x": -7.52, "y": 8.0, "z": 20.0, "dir": [0.212, 0.952, 0.219], "kelvin": 3000, "power": 6500, "colour": "#fed7b5" },
+  { "x": -12.19, "y": 8.0, "z": 24.52, "dir": [0.212, 0.952, 0.219], "kelvin": 3000, "power": 6500, "colour": "#fed7b5" },
+  { "x": -16.86, "y": 8.0, "z": 29.04, "dir": [0.212, 0.952, 0.219], "kelvin": 3000, "power": 6500, "colour": "#fed7b5" }
+ ],
+ "moving": [],
+ "note": "Sign, porte-cochere, canopies and the hotel front over the court. The Strand fronts are measured ones and stay. 2026. [exempt laser: the court was roofed with scaffolding when the survey flew, and only part of the hotel is drawn here] [exempt normals: seen only from the court] [exempt floating: hung on walls that the street brings]"
+}

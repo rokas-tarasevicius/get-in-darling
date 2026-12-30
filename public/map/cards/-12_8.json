@@ -1,0 +1,5 @@
+{"v":1,"tile":"-12_8","cards":[
+{"id":906215180,"of":[906215180],"axis":-28.8,"parts":[{"piece":906215180,"top":15.7,"floors":5,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":7.91},
+{"id":907196741,"of":[907196741],"axis":-29.8,"parts":[{"piece":907196741,"top":10.6,"floors":3,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":7.51},
+{"id":907196743,"of":[907196743],"name":"Hereford Buildings","axis":-25.1,"parts":[{"piece":907196743,"top":13.7,"floors":4,"roof":{"kind":"flat"}}],"looks":{},"sure":0.4,"y":7.57}
+]}

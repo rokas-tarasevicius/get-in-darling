@@ -1,0 +1,13 @@
+{
+  "checked": "2026-12-24",
+  "theatres": {
+    "149173474": ["Prince Edward Theatre", "Beetlejuice The Musical", "prince-edward-theatre"],
+    "149173471": ["Palace Theatre", "Harry Potter and the Cursed Child", "palace-theatre"],
+    "149173477": ["Sondheim Theatre", "Les Misérables", "sondheim-theatre"],
+    "149173453": ["Apollo Theatre", "Only Human / Potted Panto", "apollo-theatre"],
+    "149173466": ["Gielgud Theatre", "Oliver!", "gielgud-theatre"],
+    "149173469": ["Lyric Theatre", "Hadestown / Room on the Broom", "lyric-theatre"],
+    "149173464": ["Garrick", "One Day – The Musical", "garrick-theatre"],
+    "139940240": ["Wyndham's", "Christmas Carol Goes Wrong", "wyndhams-theatre"]
+  }
+}

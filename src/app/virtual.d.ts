@@ -1,0 +1,1 @@
+declare module 'virtual:file-sizes' { /** Bytes by path, for everything in `public/` that the game loads except map tiles, signs and the photographs of walls and road. Made in vite.config.ts. */ const sizes: Record<string, number>; export default sizes; }

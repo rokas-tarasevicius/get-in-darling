@@ -1,0 +1,93 @@
+.hud { position: absolute; inset: 0; transition: opacity .12s; &.away { opacity: 0; visibility: hidden; transition: none; } }
+
+/* Top: roof light, or mirror and meter. */
+.top { position: absolute; inset: 0; }
+.top-light { position: absolute; top: calc(var(--edge-t) * .72); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: .55rem; transition: transform .5s var(--out), opacity .3s; }
+.top-off { font-size: .92rem; font-weight: 600; }
+.hired .top-light { transform: translateY(-5rem); opacity: 0; }
+.unit { position: absolute; top: calc(var(--safe-t) + 1rem); left: 50%; width: var(--unit-w); margin-left: calc(var(--unit-w) / -2); --glass-h: 8rem; --glass-w: calc(var(--glass-h) * 3.2); --meter-w: 8.6rem; --rim: .5rem; --unit-w: calc(var(--glass-w) + var(--meter-w) + var(--rim) * 2); will-change: transform; }
+.unit-stalk { position: absolute; left: 50%; bottom: 100%; width: 3.4rem; height: 6rem; margin-left: -1.7rem; background: linear-gradient(90deg, #0b0b0c, #2b2b2d 30%, #17171a 60%, #0a0a0b); }
+.unit-case { display: flex; height: calc(var(--glass-h) + var(--rim) * 2); border: var(--rim) solid #141416; border-radius: 1.5rem 1.5rem 1.8rem 1.8rem; position: relative;
+  box-shadow: 0 .55rem 1.5rem rgb(0 0 0 / .4), 0 0 0 1px rgb(255 255 255 / .07);
+  &::after { content: ''; position: absolute; inset: calc(var(--rim) * -1); border-radius: inherit; pointer-events: none; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .2), inset 0 -2px 2px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(0 0 0 / .5); }
+}
+.glass { position: relative; width: var(--glass-w); height: 100%; border-radius: 1rem 0 0 1.3rem; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5), inset 0 .3rem 1rem rgb(0 0 0 / .45); }
+.glass-shine { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent 82%, #0c0a0a 100%), linear-gradient(112deg, rgb(255 255 255 / .1) 0, rgb(255 255 255 / .02) 24%, transparent 25%); }
+.meter { width: var(--meter-w); height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .5rem; padding: 0 .7rem 0 .5rem; background: linear-gradient(90deg, #0c0a0a, #120b0b 30%, #0d0a0a); border-radius: 0 1rem 1.3rem 0; margin-left: -1px; }
+.meter-fare { font-size: 1.95rem; align-self: flex-end; }
+.meter-row { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
+.lamp { font: 600 .6rem/1 'BL Sign', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: rgb(255 240 225 / .42); white-space: nowrap; &.lit { color: #ff5a45; text-shadow: 0 0 .5em rgb(255 50 30 / .8); } & .led { font-size: .82rem; vertical-align: -.1em; margin-left: .15em; } }
+.unit > .tape { position: absolute; left: 1.6rem; bottom: calc(-.62rem * var(--grow)); max-width: 60%; font-size: calc(.68rem * var(--grow)); overflow: hidden; text-overflow: ellipsis; &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .22em; background: var(--who, transparent); } }
+.no-glass .unit { width: calc(var(--meter-w) + var(--rim) * 2); margin-left: calc(var(--meter-w) / -2 - var(--rim)); & .glass { width: 0; overflow: hidden; } & .meter { border-radius: 1rem; } & > .tape { left: .9rem; max-width: none; } }
+
+/* Top left: the plate on the corner. */
+.street { position: absolute; top: var(--edge-t); left: var(--edge-l); opacity: 0; transform: translateX(-1.2rem); transition: opacity .35s, transform .35s ease-in; & .plate { --size: 1.8rem; transform-origin: 0 0; } &.here { opacity: 1; transform: none; transition: opacity .16s, transform .32s var(--out); } }
+
+/* Top right: the clock on the dash. */
+.clock { position: absolute; top: var(--edge-t); right: var(--edge-r); display: flex; align-items: center; gap: .75rem; font-size: .98rem; font-weight: 600; padding: .4rem .7rem; /* Red digits need something dark behind them, whatever the sky is doing. */ background: rgb(14 11 11 / max(.84, var(--backing))); & .led { font-size: 1.22rem; vertical-align: -.12em; } }
+.clock-rate { font-weight: 500; opacity: .85; & b { font-weight: 700; font-feature-settings: 'tnum'; } } .clock-sky { display: flex; align-items: center; gap: .4rem; } .clock-date { opacity: .78; }
+.pause-button { pointer-events: auto; display: none; }
+[data-device='touch'] .pause-button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -.8rem -.9rem -.8rem -.3rem; font-size: 1.15rem; }
+
+/* Bottom right: speed, and the limit when you are over it. */
+.speed { contain: layout style; position: absolute; right: var(--edge-r); bottom: var(--edge-b); display: flex; align-items: center; gap: .6rem; & b { font: 700 1.9rem/1 'BL Sign', sans-serif; font-stretch: 88%; font-feature-settings: 'tnum'; min-width: 2.3ch; display: inline-block; text-align: right; } & small { font-size: .85rem; margin-left: .3rem; opacity: .8; } }
+.limit { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; background: #fdfdfb; border: .36rem solid #d1202b; color: #131313; font: 800 1.25rem/1 'BL Sign', sans-serif; font-stretch: 85%; opacity: 0; transform: scale(.8); transition: opacity .15s, transform .2s var(--out); box-shadow: 0 .15rem .5rem rgb(0 0 0 / .4); }
+.speed.over { & .limit { opacity: 1; transform: none; } & b { color: #ffd2a0; } }
+
+/* Goals: a page off the receipt pad, in biro. */
+.goals { position: absolute; left: var(--edge-l); bottom: calc(var(--edge-b) + 11.4rem); width: 18rem; color: var(--biro); padding: .6rem .85rem .65rem .8rem;
+  background: var(--tex-paper, none), var(--slip); background-blend-mode: multiply; box-shadow: 0 .2rem .8rem rgb(0 0 0 / .4); transition: opacity .2s;
+  &::before { content: ''; position: absolute; left: 0; right: 0; top: -.3rem; height: .32rem; background: radial-gradient(circle at .22rem 0, transparent .17rem, var(--slip) .18rem) 0 0 / .44rem .32rem; }
+}
+.goals-to { display: flex; gap: .5rem; align-items: baseline; font: 700 1.08rem/1.18 'BL Cab', sans-serif; color: var(--slip-ink); & small { font: 600 .66rem/1 'BL Sign', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--slip-dim); flex: none; } & em { margin-left: auto; padding-left: .4rem; flex: none; font: 600 .92rem/1 'BL Cab', sans-serif; font-style: normal; color: var(--slip-dim); white-space: nowrap; } }
+.goals-to.said { flex-wrap: wrap; gap: .25rem .5rem; & small { width: 100%; } } .goal { display: flex; align-items: flex-start; gap: .5rem; margin-top: .5rem; }
+.goal-mark { position: relative; flex: none; width: 1.7rem; height: 1.7rem; margin-top: -.05rem; & svg { width: 100%; height: 100%; display: block; overflow: visible; } }
+.goal-words { flex: 1; min-width: 0; } .goal-text { display: block; font: 400 1.55rem/.92 'BL Biro', cursive; } .goal-note { display: block; font: 600 .92rem/1.2 'BL Cab', sans-serif; color: var(--slip-ink); margin-top: .18rem; }
+.goal-risk .goal-note { color: #a81c10; } .goal-missed .goal-text { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.goals.folded { width: auto; max-width: 18rem; padding: .42rem .75rem .5rem .7rem; & .goal:not(.goal-keep) .goal-text, & .goals-to small { display: none; } & .goal-keep .goal-text { font-size: 1.35rem; } & .goal { margin-top: .22rem; align-items: center; } & .goal-note { margin: 0; } & .goal-mark { width: 1.35rem; height: 1.35rem; margin: 0; } & .goal:not(:has(.goal-note), .goal-keep) { display: none; } & .goals-to span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+
+/* Right: things that just happened. */
+.slips { position: absolute; top: calc(var(--edge-t) + 3.4rem); right: var(--edge-r); display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+.slip { zoom: var(--grow); max-width: 19rem; padding: .5rem .8rem; background: var(--glass); border-radius: .2rem; font-size: 1.05rem; line-height: 1.22; animation: slip-in .32s var(--out); & b { display: block; font-weight: 700; } &.leaving { opacity: 0; transform: translateX(1rem); transition: opacity .22s, transform .24s ease-in; } }
+@keyframes slip-in { from { opacity: 0; transform: translateX(2rem); } }
+.slip-tip, .slip-fare, .slip-cost { font: 400 1.35rem/1 'BL Till', monospace; color: #29262b; background: color-mix(in srgb, var(--slip) 55%, #f8f6f0); border-radius: 0; box-shadow: 0 .15rem .6rem rgb(0 0 0 / .4); padding: .55rem .9rem .6rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - .25rem), 96% 100%, 92% calc(100% - .25rem), 88% 100%, 84% calc(100% - .25rem), 80% 100%, 76% calc(100% - .25rem), 72% 100%, 68% calc(100% - .25rem), 64% 100%, 60% calc(100% - .25rem), 56% 100%, 52% calc(100% - .25rem), 48% 100%, 44% calc(100% - .25rem), 40% 100%, 36% calc(100% - .25rem), 32% 100%, 28% calc(100% - .25rem), 24% 100%, 20% calc(100% - .25rem), 16% 100%, 12% calc(100% - .25rem), 8% 100%, 4% calc(100% - .25rem), 0 100%); & b { font-weight: 400; font-size: 1.9rem; line-height: .95; } }
+.slip-fine { position: relative; width: 16rem; color: #16130a; background: var(--pcn); border-radius: .15rem; padding: 1rem .9rem .7rem; box-shadow: 0 .2rem .8rem rgb(0 0 0 / .4); font-weight: 600; &::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: .5rem; background: repeating-linear-gradient(-45deg, #17140c 0 .5rem, var(--pcn) .5rem 1rem); } & small { display: block; font: 800 .95rem/1 'BL Sign', sans-serif; font-stretch: 80%; text-transform: uppercase; letter-spacing: .03em; } & b { font: 800 1.9rem/1.1 'BL Sign', sans-serif; font-stretch: 80%; } & em { position: absolute; right: .8rem; top: 1.05rem; font: 700 .82rem/1 'BL Sign', sans-serif; font-style: normal; background: #17140c; color: var(--pcn); padding: .25rem .4rem; border-radius: .1rem; } }
+/* Lost property goes on a luggage label. */
+.slip-left { background: #c99a5b; color: #2b1c0c; padding: .6rem 1rem .6rem 2.4rem; border-radius: .2rem; clip-path: polygon(1.1rem 0, 100% 0, 100% 100%, 1.1rem 100%, 0 70%, 0 30%); font-weight: 600; &::before { content: ''; position: absolute; left: .8rem; top: 50%; width: .8rem; height: .8rem; margin-top: -.4rem; border-radius: 50%; background: #3a2a18; box-shadow: 0 0 0 .22rem #a4442c; } & small { display: block; font: 700 .7rem/1.2 'BL Sign', sans-serif; text-transform: uppercase; letter-spacing: .05em; } & span { font: 400 1.6rem/1 'BL Biro', cursive; } }
+.slip.good { box-shadow: inset .25rem 0 0 var(--amber); } .slip.bad { box-shadow: inset .25rem 0 0 #e2472f; }
+/* The only spotless thing in the whole interface. */
+
+/* What to do now. */
+.prompts { position: absolute; left: 0; right: 0; bottom: calc(var(--edge-b) + .4rem); display: flex; flex-direction: column; align-items: center; gap: .5rem; } .prompt { font-size: calc(1.3rem * var(--grow)); font-weight: 600; padding: .45rem 1rem .5rem; animation: fade .2s; } .out { pointer-events: auto; touch-action: none; position: relative; overflow: hidden; display: flex; align-items: center; gap: .6rem; font-size: 1.15rem; & > :not(.out-fill) { position: relative; } &:hover { background: rgb(28 27 26 / .92); } }
+/* Goes red from the left for as long as it is held. */
+.out.sure { background: rgb(28 27 26 / .92); box-shadow: inset 0 0 0 .12rem #e2472f; } .out-fill { position: absolute; inset: 0; background: #b3261a; transform-origin: 0 50%; transform: scaleX(0); }
+.prompts.over { bottom: calc(var(--edge-b) + 15.5rem); }
+.goals.next { width: auto; min-width: 13rem; text-align: left; } button.goals { pointer-events: auto; } .goals-skip { display: flex; align-items: center; gap: .4rem; margin-top: .4rem; font: 600 max(14px,1rem)/1 'BL Cab', sans-serif; color: var(--slip-ink); & .cap { font-size: .82rem; } }
+.street-new { display: block; width: fit-content; margin: .3rem 0 0 .4rem; font: 400 1.5rem/1 'BL Biro', cursive; padding: .16rem .6rem .1rem; color: #131c52; background: var(--slip); box-shadow: 0 .1rem .4rem rgb(0 0 0 / .4); transform: rotate(-1.2deg); }
+/* First-time prompts. */
+.lesson { position: absolute; left: 50%; bottom: calc(var(--edge-b) + .4rem); transform: translateX(-50%); display: flex; align-items: center; gap: .7rem; font-size: calc(1.3rem * var(--grow)); font-weight: 600; padding: .55rem 1rem .6rem; white-space: nowrap; animation: fade .25s; transition: opacity .25s, transform .3s; &.hidden { opacity: 0; transform: translate(-50%, .6rem); } }
+[data-layout='desk']:is([data-text='l'], [data-text='xl']) .lesson { width: max-content; max-width: min(60rem, 100vw - 38rem); white-space: normal; text-align: center; text-wrap: balance; & .lesson-words { display: block; line-height: 1.45; & > * { margin: 0 .14em; } & > .tight { margin-left: -.08em; } } }
+.lesson-words { display: inline-flex; align-items: center; gap: .1em .3em; flex-wrap: wrap; justify-content: center; & .icon { width: 1.7em; height: 1.7em; } & .tight { margin-left: -.22em; } }
+.lesson-tick { width: 1.4rem; margin-left: -.5rem; color: #8fe08a; & .icon { width: 1.6rem; height: 1.6rem; stroke-width: 3; } &:empty { display: none; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Hands up, and where the ride ends. */
+.marks { position: absolute; inset: 0; overflow: hidden; }
+/* Anything that moves every frame has a layer of its own, so moving it paints nothing. */
+.mark { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.mark-head { position: absolute; left: -1.15rem; top: -2.6rem; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 50%; background: var(--amber); color: #1d1105; box-shadow: 0 .15rem .6rem rgb(0 0 0 / .5), inset 0 0 0 .12rem rgb(255 255 255 / .35); & .icon { width: 1.6rem; height: 1.6rem; } &::after { content: ''; position: absolute; left: 50%; top: calc(100% - .2rem); margin-left: -.3rem; border: .3rem solid transparent; border-top: .45rem solid var(--amber); border-bottom: 0; } }
+.mark-story .mark-head { background: var(--enamel); &::after { border-top-color: var(--enamel); } }
+.mark-far { position: absolute; left: 0; top: .15rem; transform: translateX(-50%); font: 700 .82rem/1 'BL Cab', sans-serif; white-space: nowrap; padding: .16rem .36rem .2rem; background: var(--glass); border-radius: .2rem; &:empty { display: none; } }
+:is(.mark-drop, .mark-home, .mark-place, .mark-rank) .mark-head { left: -.6rem; top: -2.5rem; width: 1.2rem; height: 1.2rem; background: radial-gradient(circle at 34% 30%, #ff9a8c, #d3202a 42%, #7d0d14); box-shadow: 0 .1rem .3rem rgb(0 0 0 / .5); &::after { border: 0; left: 50%; top: 96%; width: 2px; height: 1.35rem; margin-left: -1px; background: linear-gradient(90deg, #f3f3f3, #8d8d8d); } }
+:is(.mark-home, .mark-rank) .mark-head { background: radial-gradient(circle at 34% 30%, #bff0d2, #1f7a4c 42%, #0c3a24); }
+.mark.edge .mark-head::after { display: none; } .mark.edge { transition: transform .16s linear; }
+/* Less on the glass: the clock and the speed only when they have something to say. */
+.hud-less { & .clock-sky, & .speed:not(.over) { display: none; } & .goals:not(.next) .goals-to small { display: none; } }
+
+/* From the driver's seat the lower left is the meter on the dashboard and the upper left the mirror with the passenger in it.
+   The map and the slip hang on the right, over the side window, and what just happened stands beside them. */
+[data-layout='desk']:not([data-device='touch']) .hud.from-seat {
+  & .corner > :is(.mini, .goals) { left: auto; right: var(--edge-r); bottom: auto; }
+  & .corner > .mini { top: calc(var(--edge-t) + 3.4rem); } & .corner > .goals { top: calc(var(--edge-t) + 14.7rem); }
+  & .slips { right: calc(var(--edge-r) + 19rem); }
+}
