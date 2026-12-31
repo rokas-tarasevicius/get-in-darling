@@ -1,10 +1,11 @@
 import {
   BufferAttribute, BufferGeometry, Color, CustomBlending, type Material, OneFactor, OneMinusSrcAlphaFactor, DynamicDrawUsage, Group, InstancedBufferAttribute,
-  InstancedMesh, Matrix4, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3,
+  InstancedMesh, Matrix4, type Mesh, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3,
 } from 'three';
 import type { Vehicle } from '../../contracts';
 import type { CityView } from '../contracts';
 import { blink, disposeModel, meshes } from '../cab/vehicles';
+import { scrap } from '../core/forge';
 
 /** Glass keeps its full reflection however clear it is: only what lies behind is dimmed by the tint. */
 export function seeThrough(m: Material) {
@@ -21,6 +22,31 @@ export const hollows = (open: string) => `{
   #endif
   reflectedLight.indirectSpecular *= hollow * hollow;
 }`;
+
+/**
+ * Ribs pressed into a roof are a centimetre wide. From some metres away they are narrower than a drawn pixel, and what is left of their dark sides
+ * is rows of specks. Marks every point of such relief: `axle.w` between 0 and .5, with how open to the sky the roof is, and the way the roof as a whole faces in
+ * the place of the pivot, which nothing that stands still needs. The shader goes over to that as the pixels grow.
+ */
+function pressings(position: Float32Array, normal: Float32Array, shade: Float32Array, axle: Float32Array, finish: Float32Array, index: ArrayLike<number>, end: number) {
+  const cell = .16, seen = new Map<number, number[]>(), at = (x: number, z: number) => Math.round(x/cell)*4096 + Math.round(z/cell);
+  const paint = (v: number) => axle[4*v+3] === 0 && (finish[4*v+2] === 1 || finish[4*v+2] === 13 || finish[4*v+2] === 19), a = new Vector3(), b = new Vector3(), c = new Vector3();
+  for (let i=0; i<end; i+=3) {
+    const p = index[i], q = index[i+1], r = index[i+2]; if (!paint(p) || position[3*p+1] < 1.3) continue;
+    a.fromArray(position,3*p); b.fromArray(position,3*q).sub(a); c.fromArray(position,3*r).sub(a); b.cross(c); const area = b.length(); if (b.y < .3*area) continue;
+    // Shared out over the squares it covers, roughly: long thin strips have their corners far apart.
+    const u = c.length()/cell, n = Math.min(24,Math.ceil(Math.max(u,Math.hypot(position[3*q]-a.x,position[3*q+2]-a.z)/cell))+1);
+    for (let j=0; j<n; j++) for (let k=0; k<n-j; k++) {
+      const s = (j+1/3)/n, t = (k+1/3)/n, w = 1-s-t, x = w*position[3*p]+s*position[3*q]+t*position[3*r], y = w*position[3*p+1]+s*position[3*q+1]+t*position[3*r+1], z = w*position[3*p+2]+s*position[3*q+2]+t*position[3*r+2];
+      const g = area/(n*n), key = at(x,z), o = seen.get(key) ?? [0,0,0,0,0,0]; o[0] += b.x/area*g; o[1] += b.y/area*g; o[2] += b.z/area*g; o[3] += y*g; o[4] += (w*shade[4*p+3]+s*shade[4*q+3]+t*shade[4*r+3])*g; o[5] += g; seen.set(key,o);
+    }
+  }
+  for (let v=0; v<axle.length/4; v++) {
+    if (!paint(v) || normal[3*v+1] < -.2) continue; const o = seen.get(at(position[3*v],position[3*v+2])); if (!o) continue;
+    const l = Math.hypot(o[0],o[1],o[2]); if (o[1] < .78*o[5] || o[1] < .975*l || Math.abs(position[3*v+1]-o[3]/o[5]) > .05) continue; // only where the roof as a whole is nearly level and this lies in it
+    for (let k=0; k<3; k++) axle[4*v+k] = o[k]/l; axle[4*v+3] = .05+.4*o[4]/o[5];
+  }
+}
 
 // Shared VBO per shape/LOD. Pivots and finish codes come from the exported nodes.
 // The only per-instance uploads are the pose, tint, axle motion and lamp switches.
@@ -70,9 +96,12 @@ export function bake(model: Group) {
       colour.toArray(colours,4*v);
       colours[4*v+3] = open ? open.getX(j) : 1; // openness to the sky, for the hollows
       finishes.set(finish,4*v);
-      pivot.toArray(pivots,4*v); pivots[4*v+3] = wheel;
+      // Three models have their steering wheel in with the front wheel, and it went round and round it like a black rag.
+      const loose = (wheel === 1 || wheel === 2) && Math.hypot(positions[3*v+1]-pivot.y,positions[3*v+2]-pivot.z) > 1.5*pivot.y;
+      pivot.toArray(pivots,4*v); pivots[4*v+3] = loose ? 0 : wheel;
     }
   }
+  pressings(positions,normals,colours,pivots,finishes,index,solid);
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.setAttribute('position', new BufferAttribute(positions,3));
   geometry.setAttribute('normal', new BufferAttribute(normals,3));
@@ -133,15 +162,17 @@ const articulation = `
   }
 `;
 
-function articulate(vertex: string) {
+/** `level`: thin relief on roofs lies flat once a drawn pixel is wider than it (`pressings`). */
+function articulate(vertex: string, level = false) {
   return articulation + vertex.replace('#include <begin_vertex>', `
     #include <begin_vertex>
-    transformed = turnWheel(transformed - axle.xyz,true) + axle.xyz;
+    if (axle.w > .5 || axle.w < 0.) transformed = turnWheel(transformed - axle.xyz,true) + axle.xyz;
     if (axle.w == -1. && motion.w < 0.) transformed = axle.xyz;
     if (axle.w > .5 && axle.w < 2.5) transformed.y += motion.z;
   `).replace('#include <beginnormal_vertex>', `
     #include <beginnormal_vertex>
     objectNormal = turnWheel(objectNormal,false);
+    ${level ? 'if (pressed > 0.) objectNormal = normalize(mix(objectNormal,axle.xyz,pressed));' : ''}
   `);
 }
 
@@ -157,12 +188,14 @@ export function trafficMaterials(city: CityView) {
     city.adopt(material, 'vehicle');
     const patch = material.onBeforeCompile;
     const key = material.customProgramCacheKey();
-    material.customProgramCacheKey = () => key + (clear ? '/traffic-glass-v2' : '/traffic-v2');
+    material.customProgramCacheKey = () => key + (clear ? '/traffic-glass-v3' : '/traffic-v3');
     material.onBeforeCompile = (shader,renderer) => {
       patch.call(material,shader,renderer);
       shader.uniforms.darkness = darkness;
       shader.vertexShader = `
         uniform float darkness;
+        uniform vec2 uRes;
+        float pressed;
         attribute vec4 finishData;
         attribute vec4 shade;
         attribute vec3 paint;
@@ -170,9 +203,15 @@ export function trafficMaterials(city: CityView) {
         varying vec3 vTread;
         varying vec4 vFinish;
         varying vec4 vShade;
-      ` + articulate(shader.vertexShader).replace('#include <color_vertex>', `
+      ` + articulate(shader.vertexShader,true).replace('#include <color_vertex>', `
         #include <color_vertex>
         vShade = shade;
+        pressed = 0.;
+        if (axle.w > 0. && axle.w < .5) {
+          vec4 at = projectionMatrix * (modelViewMatrix * (instanceMatrix * vec4(position,1.)));
+          pressed = smoothstep(.003,.009,2.*at.w/(projectionMatrix[1][1]*uRes.y));
+          vShade.a = mix(vShade.a,(axle.w-.05)/.4,pressed);
+        }
         int code = int(finishData.z);
         if (code == 1) vShade.rgb = paint;
         // A high-albedo panel reflects the street lamps. Restrict its diffuse
@@ -234,6 +273,12 @@ export function trafficMaterials(city: CityView) {
     return material;
   };
   return { darkness, body:make(false), glass:make(true), depth };
+}
+
+/** A corner of a car and of its window, before the first car is here: see `scrap`. */
+export function standIns(city: CityView): Mesh[] {
+  const { body, glass } = trafficMaterials(city), g = scrap({ position:3, normal:3, finishData:4, shade:4, axle:4 }, { motion:4, switches:4, paint:3 });
+  return [body, glass].map(m => new InstancedMesh(g, m, 1));
 }
 
 const colour = new Color();

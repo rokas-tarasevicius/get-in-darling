@@ -47,7 +47,7 @@ export async function run(canvas: HTMLCanvasElement, q: URLSearchParams): Promis
   const put = (s: number, f: number): [number, number] => [Math.cos(A) * s + Math.sin(A) * f, Math.sin(A) * s - Math.cos(A) * f];
   const lamps = ([[-5.2, 11], [5.6, 24], [-5.2, 38], [5.6, 54], [-5.2, 72], [5.6, 92]] as const).map(([s, f]) => { const [x, z] = put(s, f); return new Vector3(x, 7, z); });
   const lampCol = new Color(1.12, .97, .72), light: Record<string, { value: unknown }> = { uLamp: { value: lamps }, uLampCol: { value: new Color() } };
-  const scene = new Scene(), dome = new SkyDome(num('steps', 9)); scene.add(dome.mesh);
+  const scene = new Scene(), dome = new SkyDome(num('steps', 28)); scene.add(dome.mesh);
   if (q.get('approx') === '1') { const m = dome.mesh.material; m.fragmentShader = m.fragmentShader.replace('max(skyFull(normalize(vD)),0.)', 'skyApprox(normalize(vD))'); m.needsUpdate = true; }
   const boxes: { c: Vector3; h: Vector3 }[] = [], shade = { value: [] as Vector3[] }, half = { value: [] as Vector3[] };
   const surf = (albedo: [number, number, number], ground: boolean, glow = 0): ShaderMaterial => new ShaderMaterial({

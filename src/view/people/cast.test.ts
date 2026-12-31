@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { bodies, cast, familyCast, lookFor, walkingChild, streetBodies } from './cast';
 import { shapes } from './acting';
+import { AS_IS, wardrobes, type Season } from './wardrobe';
 import { parseHeader, PLAIN_SPEAKERS } from '../../story/format';
 import { scan } from '../../../tools/story/scan';
 
@@ -99,7 +100,22 @@ test('accompanied street children keep a clothed crowd model and child scale', (
     expect(l.age).toBeLessThan(10);
     expect(l.height).toBeGreaterThanOrEqual(1.05);
     expect(l.height).toBeLessThanOrEqual(1.35);
-    expect(streetBodies).toContain(l.body);
-    expect(l.outfit).toBe('gilet');
+    expect(wardrobes.cold).toContain(l.body);
+    expect(l.wear).toBeTruthy();
+  }
+});
+
+test('nobody shivers in January or sweats in June, and not everybody wears black', () => {
+  const month: Record<Season, number> = { cold: 1, mild: 5, warm: 6 };
+  for (const season of ['cold', 'mild', 'warm'] as const) {
+    const looks = Array.from({ length: 1200 }, (_, i) => lookFor('', Math.imul(i, 0x9e3779b1) >>> 1, { month: month[season], minutes: 720, weekday: 3 }));
+    expect(new Set(looks.map((l) => l.body))).toEqual(new Set(wardrobes[season]));
+    const light = (c: number) => Math.max(c >> 16, (c >> 8) & 255, c & 255), dark = looks.filter((l) => l.wear!.top !== AS_IS && light(l.wear!.top) < 0x4a).length / looks.length;
+    expect(dark, season).toBeLessThan(season === 'cold' ? 0.4 : 0.3);
+    expect(dark, season).toBeGreaterThan(0.02);
+    const have = (kind: string) => looks.filter((l) => l.gear!.some((g) => g.kind === kind)).length;
+    expect(have('scarf') > 0, season).toBe(season !== 'warm');
+    expect(have('beanie') + have('bobble') > 0, season).toBe(season === 'cold');
+    expect(have('sunhat') + have('cap') > 0, season).toBe(season === 'warm');
   }
 });

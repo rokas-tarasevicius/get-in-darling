@@ -73,8 +73,9 @@ export interface Vehicle extends P3 { id: number; kind: VehicleKind; heading: He
 export interface Vehicle { /** Leaning over, radians, the same way round as `CabState.roll`: rocking after a knock, or a rider hopping aside. */ roll?: number }
 
 export type PedAnim = 'idle' | 'walk' | 'run' | 'hail' | 'phone' | 'talk' | 'drunk' | 'sit' | 'smoke' | 'dance' | 'wait' | 'enter' | 'exit' | 'fall' | 'umbrella'
-  /** Jumping clear of a vehicle, then telling the driver about it. */ | 'dive' | 'fist';
-export interface Ped extends P3 { underTen?: boolean; id: number; heading: Heading; speed: number; anim: PedAnim; /** Seed for a random look, or a character id. */ look: number; character: string; phase: number; hailing: boolean; }
+  /** Jumping clear of a vehicle, then telling the driver about it. */ | 'dive' | 'fist'
+  /** Holding up a telephone in both hands to take a picture of something. */ | 'photo';
+export interface Ped extends P3 { underTen?: boolean; /** A child on a school trip: in the same bright vest as all the others. */ school?: boolean; id: number; heading: Heading; speed: number; anim: PedAnim; /** Seed for a random look, or a character id. */ look: number; character: string; phase: number; hailing: boolean; }
 
 export type SignalColour = 'red' | 'red-amber' | 'green' | 'amber';
 export type WeatherPreset = 'clear' | 'cloudy' | 'drizzle' | 'rain' | 'storm' | 'fog' | 'snow' | 'heat' | 'windy';

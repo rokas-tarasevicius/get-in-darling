@@ -1,4 +1,4 @@
-import { DepthTexture, DoubleSide, LessEqualCompare, LinearFilter, Matrix4, type Mesh, MeshBasicMaterial, OrthographicCamera, RedFormat, UnsignedIntType, Vector3, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
+import { Color, DepthTexture, DoubleSide, InstancedMesh, LessEqualCompare, LinearFilter, Matrix4, type Mesh, MeshBasicMaterial, OrthographicCamera, RedFormat, UnsignedIntType, Vector3, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
 import type { View } from '../city/tiles';
 import type { Forge } from './forge';
 import { U } from './shared';
@@ -21,7 +21,7 @@ export class SunShadows {
     this.rt = map(size * 3, size); this.blank = map(1, 1); U.tShadow.value = this.rt.depthTexture; this.cams.forEach((c, k) => c.layers.set([SUN0, SUN1, SUN2][k]));
   }
   /** The ways casters are drawn, for making their shaders ahead of time. */
-  samples(all: readonly Mesh[], f: Forge): void { for (const m of all) if (!(Array.isArray(m.material) ? m.material[0] : m.material).name.startsWith('city-tree')) { m.material = this.mat; f.look(m, this.blank); } }
+  samples(all: readonly Mesh[], f: Forge): void { for (const m of all) if (!(Array.isArray(m.material) ? m.material[0] : m.material).name.startsWith('city-tree')) m.material = this.mat; /* leaves bring their own, even into this map */ for (const m of all) f.look(m, this.blank); const dyed = new InstancedMesh(all[0]!.geometry, this.mat, 1); dyed.setColorAt(0, new Color(1, 1, 1)); f.look(dyed, this.blank); /* the crowd */ }
   private calm(still: boolean): void { this.still = still; this.reach[2] = still ? 190 : 340; if (still) for (const k of [0, 1]) U.uShMat.value[k].set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); /* no point lies in these, so everybody looks at the third */ }
   resize(size: number, still = false): void { if (still !== this.still) { this.calm(still); this.invalidate(); } if (size === this.size) return; this.size = size; this.rt.setSize(size * 3, size); this.invalidate(); }
   /** The map must exist even at night: a shadow sampler without one stops every draw. */ init(r: WebGLRenderer): void { for (const t of [this.rt, this.blank]) { r.initRenderTarget(t); r.setRenderTarget(t); r.clear(true, true, false); } r.setRenderTarget(null); }

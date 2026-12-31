@@ -19,7 +19,7 @@ import type { CityView, FrameInput } from '../contracts';
 import { meltStage } from '../cabin/luggage';
 import { boarding } from '../people/boarding';
 import { doorway } from '../people/door';
-import { type Look } from '../people/cast';
+import { sitter, type Look } from '../people/cast';
 import { seatedLook } from '../people/seated-look';
 import { seatOrder, sit } from '../people/seats';
 import { roofLoad } from './roof';
@@ -151,7 +151,7 @@ export class SeatAtlas {
         else {
           const size = look.height / 1.72;
           at.scale.set(size * (look.build ?? 1), size, size);
-          add('extra-' + look.body, look);
+          add('extra-' + sitter(look.body), look);
           at.scale.setScalar(1);
         }
       });

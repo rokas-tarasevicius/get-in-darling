@@ -62,6 +62,8 @@ From the repository root, run `npx vitest run tests/map tests/sim/streets.test.t
 
 Run `node tools/run.mjs tools/map/audit.ts` for the full geometry check. It samples the middle of each substantial road and paving triangle, checking deck surfaces separately from the streets underneath, compares building fronts with the pavement and reports any approaches and crossings missing a nearby signal head on the right phase. Use `VERBOSE=1` for the coordinates of street mismatches. Both commands accept `BL_MAP` for a separate output directory.
 
+`node tools/run.mjs tools/map/lids.ts write`, after every bake: where a deck meets the street the bake draws the pavement of the one over the road of the other, and this takes it off the tiles. Without `write` it only lists them.
+
 `node tools/run.mjs tools/map/sweep.ts` walks along every lane and every turn a cab may take, twice a metre, and lists what spoils a drive, the worst first: steps, wheels on a pavement, holes in what is drawn, water or a bank lying over the road, posts, walls and houses in the way, streets one cannot get into or out of. `node tools/run.mjs tools/map/drive.ts soho 12` then drives round a district for twelve minutes with traffic and people about (`AT=1290` for half past nine in the evening) and writes down every knock, jolt and standstill; the districts are at the top of the file. What one of them finds and no bake can know goes into `src/map/clear.ts`, which is laid over each tile as it is unpacked.
 
 ## Street corrections

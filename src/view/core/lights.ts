@@ -9,7 +9,7 @@ export interface VehicleLight { x: number; y: number; z: number; heading: number
 
 const N = GRID.cells, K = GRID.perCell;
 /** Half the distance between a vehicle's lamps, 0 for a single one in the middle. */
-const lampsApart = (v: VehicleLight): number => ((v.width ?? 1.8) < 1 ? 0 : (v.width ?? 1.8) / 2 - .23);
+export const lampsApart = (v: VehicleLight): number => ((v.width ?? 1.8) < 1 ? 0 : (v.width ?? 1.8) / 2 - .23);
 
 /** Every fixed light in the loaded city. Tiles write into wrapped maps; the shaders pay the same whatever the number of lamps. */
 export class LightWorld {

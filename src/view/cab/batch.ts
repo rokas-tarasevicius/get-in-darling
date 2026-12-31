@@ -1,7 +1,9 @@
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Texture } from 'three';
+import { scrap } from '../core/forge';
+import { copier, unseen } from './street';
 import type { CityView } from '../contracts';
 import { disposeModel, meshes } from './vehicles';
-import { refine, type Surface } from './finish';
+import { refine, Surface } from './finish';
 
 // Each rigid part has a single joint. Slot zero is the fixed coachwork. Keep
 // the exact sockets for the mirror, meter, passengers and camera on the CPU.
@@ -53,6 +55,20 @@ function join(name: string, pieces: Piece[]) {
   return g;
 }
 
+/** A corner of everything the cab is made of, long before the cab is here: the city makes its shaders while nothing else is ready to be done. */
+export function standIns(city: CityView): Mesh[] {
+  const blank = new Texture(), g = scrap({ position:3, normal:3, uv:2, color:4, color_1:4, cabJoint:1 });
+  const surface = new Surface(blank, blank, { uniforms: unseen() });
+  const own = ['Paint','Parts','Glass','Gap'].map(name => {
+    const m = refine(new MeshStandardMaterial(), name);
+    if (m.transparent) m.forceSinglePass = true;
+    city.adopt(m, 'vehicle'); surface.apply(m, [new Matrix4()]);
+    return new Mesh(g, m);
+  });
+  // A number plate, the face of the meter, and what puts the street on the lacquer.
+  return [...own, ...[city.adopt(new MeshStandardMaterial({ map: blank, emissiveMap: blank }), 'vehicle'), new MeshBasicMaterial({ map: blank })].map(m => new Mesh(g, m)), new Mesh(scrap({ position:3, uv:2 }), copier())];
+}
+
 export class Batches {
   readonly nodes = new Map<string, Object3D>();
   readonly joints = [new Matrix4()];
@@ -91,7 +107,7 @@ export class Batches {
       const m = refine(pieces[0].m, name);
       if (m.transparent) { m.depthWrite = false; m.forceSinglePass = true; }
       if (name === 'Screen') {
-        this.display = m; m.emissiveMap = screens; m.emissive.setHex(0xffffff); m.color.setHex(0);
+        this.display = m; surface.screens.value = screens; m.emissiveMap = null; m.emissive.setHex(0xffffff); m.color.setHex(0);
       }
       if (name === 'Hire') this.sign = m;
       city.adopt(m, 'vehicle');

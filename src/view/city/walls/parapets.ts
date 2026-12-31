@@ -9,7 +9,8 @@ export interface Parapet { /** Metres of one bay. */ bay: number; /** Height abo
 const T = .3;
 
 /** Westminster: House of Commons green, gone sage in the sun. */
-export const GREEN = paint(0x566957, .42, .75), GREEN2 = paint(0x72866f, .4, .75), GILT: Skin = { layer: 'plain', tint: [.62, .42, .12], rough: .45, metal: .6, dirt: .3 };
+/** Smooth and kept up. The photograph behind `paint` peels, and from the pavement beside it that is a soldier's jacket. */ const even = (hex: number, dirt: number, rough: number): Skin => { const p = paint(hex, dirt, rough), [r, g, b] = p.tint!; return { ...p, layer: 'plain', tint: [r * .771, g * .759, b * .728] }; };
+export const GREEN = even(0x566957, .42, .82), GREEN2 = even(0x72866f, .4, .75), GILT: Skin = { layer: 'plain', tint: [.62, .42, .12], rough: .45, metal: .6, dirt: .3 };
 const NAVY = paint(0x1c1d2a, .4, .7), ROSE = paint(0xb4595a, .4, .8), RED = paint(0xa62f2a, .4, .75), BLUE = paint(0x2c4a72, .5, .8), YELLOW = paint(0xd8a648, .4, .8), OXBLOOD = paint(0x5c1620, .35, .6), SCARLET = paint(0x84202b, .4, .65), CREAM = paint(0xe9e2d2, .45, .75), WHITE = paint(0xe4e2da, .5, .8), TEAL = paint(0x579083, .45, .8), GOLD = paint(0xd2a13c, .45, .8), BRONZE = paint(0x4d4a40, .5, .8), IRON = m('metal-paint', .034, .035, .038, .4, .8), PINK = paint(0xe0b0a0, .4, .85), VIOLET = paint(0x2b2b4c, .4, .7), GREY = paint(0x8b9093, .5, .8);
 export const PORTLAND = m('stone-smooth', 1.05, 1.05, 1.06, .5), GRANITE = m('granite', 1.1, 1.03, .92, .35, 1.3), GRANITE2 = m('granite', .86, .8, .72, .4, 1.3), CONC = m('concrete', 1.0, 1.0, 1.0, .42), STEEL: Skin = { layer: 'plain', tint: [.5, .51, .52], rough: .38, metal: 1, dirt: .2 }, STOCK = m('brick-stock', .86, .8, .74, .6), COPING = m('stone-smooth', .8, .79, .76, .7);
 export const PAINTS = { NAVY, ROSE, RED, BLUE, YELLOW, OXBLOOD, SCARLET, CREAM, WHITE, TEAL, GOLD, BRONZE, PINK, VIOLET, GREY };

@@ -75,5 +75,5 @@ export function weather({ missing, dead, slow } = {}) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const o = {}; process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) o[a.slice(2)] = all[i + 1]; });
-  const s = await published({ port: Number(o.port ?? 4180), ...(o.release ? { sites: sitesOf(o.release) } : {}), trip: weather(o), mbit: Number(o.mbit ?? 0), ...(o.trip ? { late: Number(o.trip) } : {}) }); console.log(`The published game: ${s.url}`); if (o.front) console.log(`The page as Vercel serves it: ${(await fronted({ release: o.release, behind: s.url, port: Number(o.port ?? 4180) + 1, line: s.line, trip: weather(o) })).url}`);
+  /* Not waited for at the top: front.mjs takes `doors` from this file, and would wait for it to be read to the end. */ void (async () => { const s = await published({ port: Number(o.port ?? 4180), ...(o.release ? { sites: sitesOf(o.release) } : {}), trip: weather(o), mbit: Number(o.mbit ?? 0), ...(o.trip ? { late: Number(o.trip) } : {}) }); console.log(`The published game: ${s.url}`); if (o.front) console.log(`The page as Vercel serves it: ${(await fronted({ release: o.release, behind: s.url, port: Number(o.port ?? 4180) + 1, line: s.line, trip: weather(o) })).url}`); })();
 }

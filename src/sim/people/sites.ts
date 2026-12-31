@@ -158,7 +158,7 @@ export class Sites {
   private moveUp(s: Site, gap: number): void { for (let i = gap; i + 1 < s.who.length; i++) { const q = s.who[i + 1]; s.who[i] = q; s.who[i + 1] = null; if (q) { q.seat = i; q.tx = s.seats[i * 3]; q.tz = s.seats[i * 3 + 1]; q.th = s.seats[i * 3 + 2]; } } }
 
   /** Picks something for someone to be doing where they stand. */
-  private busy(p: Person, s: Site, first: boolean): void {
+  private busy(p: Person, s: Site, first: boolean): number | null {
     const r = this.c.rng(), late = this.c.host.clock.minutes < 300 || this.c.host.clock.minutes > 1320; p.left = 4 + 11 * this.c.rng() * (first ? this.c.rng() : 1);
     if (s.role[p.seat] === 2) { p.act = r < 0.8 ? 'idle' : 'wait'; p.drunk = false; } else if (s.role[p.seat] === 1) p.act = r < 0.35 ? 'phone' : r < 0.6 ? 'talk' : r < 0.85 ? 'wait' : 'idle';
     else if (s.role[p.seat] === 3) p.act = r < 0.4 ? 'phone' : r < 0.7 ? 'wait' : r < 0.85 ? 'smoke' : 'idle';
@@ -167,12 +167,14 @@ export class Sites {
     else if (s.kind === 'club') p.act = p.drunk && r < 0.4 ? 'drunk' : r < 0.22 ? 'dance' : r < 0.55 ? 'talk' : r < 0.75 ? 'smoke' : r < 0.85 ? 'phone' : 'idle';
     else if (s.kind === 'pub' && r < 0.5 * cheering(this.c.host.clock)) p.act = 'dance';
     else p.act = p.drunk && r < 0.35 ? 'drunk' : r < 0.45 ? 'talk' : r < 0.6 && (late || s.kind === 'pub') ? 'smoke' : r < 0.7 ? 'phone' : 'idle';
+    // Near something that everybody has come to see, some of those standing about take its picture.
+    if (p.underTen || p.drunk || (s.role[p.seat] && s.role[p.seat] !== 3) || s.kind === 'stop' || s.kind === 'rank') return null; const look = this.c.view(p.tx, p.tz, s.y); if (look === null || this.c.rng() > 0.22) return null; p.act = 'photo'; p.th = p.face = look; return look;
   }
 
   /** One turn to think for someone standing with others. */
   loiter(p: Person): void {
     const s = this.all[p.site]; p.wx = p.wz = 0; if (!s) { p.job = Job.Pass; p.begin(Do.Walk); p.way = null; return; }
     if (Math.hypot(p.x - p.tx, p.z - p.tz) > 0.6 && !this.c.dodge.covered(p.tx, p.tz)) { p.begin(Do.Go); p.then = Do.Stand; return; }
-    if ((p.left -= 7 / 60) <= 0) { this.busy(p, s, false); p.face = s.seats[p.seat * 3 + 2] + 0.7 * (this.c.rng() - 0.5); if (s.kind !== 'stop' && !s.role[p.seat]) { const mates: Person[] = []; s.who.forEach((q, i) => { if (q && q !== p && s.group[i] === s.group[p.seat]) mates.push(q); }); if (mates.length) { const q = mates[(this.c.rng() * mates.length) | 0]; p.face = Math.atan2(q.x - p.x, p.z - q.z); } } p.th = p.face; }
+    if ((p.left -= 7 / 60) <= 0 && this.busy(p, s, false) === null) { p.face = s.seats[p.seat * 3 + 2] + 0.7 * (this.c.rng() - 0.5); if (s.kind !== 'stop' && !s.role[p.seat]) { const mates: Person[] = []; s.who.forEach((q, i) => { if (q && q !== p && s.group[i] === s.group[p.seat]) mates.push(q); }); if (mates.length) { const q = mates[(this.c.rng() * mates.length) | 0]; p.face = Math.atan2(q.x - p.x, p.z - q.z); } } p.th = p.face; }
   }
 }

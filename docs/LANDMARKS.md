@@ -24,5 +24,7 @@ Use only these names. The renderer supplies the texture, dirt, wetness, snow and
 
 Vertex colour: RGB tint for the painted materials, a stain (`k.stain`, multiplied: oxblood out of white glazed tile, grey out of yellow brick) or white elsewhere; alpha is soot and shade in recesses, 1 clean to 0 black. A tinted `screen` shines in that colour, a white one stays dark. For `glass-window` put a random value per window in red, so each can be lit or dark on its own.
 
+Two things are drawn by the game over a plain colour, found by that colour: the water of the basins in Trafalgar Square and round the Victoria Memorial, and the red forecourt of the palace (`FLAT` in `src/view/city/landmarks.ts`). Tower Bridge has a renderer of its own, because it opens; its granite blocks are in `setpieces/bridge.ts`.
+
 ## Good enough
 Shown grey, in silhouette, at 200 m, a Londoner names it at once. From the road at 15 m, nothing is flat, floating, stretched or guessed.

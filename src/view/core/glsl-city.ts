@@ -40,7 +40,7 @@ vec3 across(vec3 P, vec3 R, vec3 G, vec4 vis){
 
 /** Everything that stands up: walls, windows with rooms, shops, signs, prints, lights, screens. Trees have their own: `glsl-tree.ts`. */
 export const FRAG_CITY = /* glsl */ `
-uniform sampler2DArray tRooms, tText; uniform sampler2D tPrint, tScreen; uniform float uEcho, uRoomLeast[${ROOMS}];
+uniform sampler2DArray tRooms, tText; uniform sampler2D tPrint, tScreen; uniform float uEcho, uRoomLeast[${ROOMS}]; uniform vec4 uBrass;
 ${G_ROOM}${G_ACROSS}/** Light from a row of swan-neck lamps on the board below them. u: along the board in lamp spacings, t: 0 at the foot of the board, 1 at the top. */
 float swan(float u, float t){ float s=0.; for(int i=-1;i<=1;i++){ vec3 l=vec3((fract(u)-.5-float(i))*1.3,-.30-(1.-t)*.46,-.40); float d2=dot(l,l), d=sqrt(d2); s+=smoothstep(.72,.95,dot(l/d,vec3(0.,-.81,-.586)))*.40/(d2*d); } return s*.62; }
 #ifndef LEAF
@@ -118,6 +118,8 @@ void main(){
   else if(L==${K.ROOM}||L==${K.SHOP}){
     /* glass with a room behind it */
     vec3 T=normalize(vec3(Ng.z,0.,-Ng.x)); vec3 d=vec3(-dot(V,T),-V.y,dot(V,Ng)); vec2 p=vUv; float seed=vMat.z/255.;
+    /* the brass horn makes the panes ring (setpieces/brass.ts). In every wall's text, whether it can happen to it or not: two texts would be two shaders to make */
+    if(uBrass.w>=0.){ float r=distance(vW,uBrass.xyz), t=uBrass.w-r/78.; if(t>0.&&t<.86){ float hit=sin(71.*t)*exp(-5.*t)*(1.-smoothstep(9.,32.,r)); p+=vec2(.041,.022)*hit; d.xy+=vec2(.081,-.055)*hit; N=normalize(N+T*hit*.3); } }
     vec3 inside=vec3(0.); float K=0., lid=0.; vec3 lidC=vec3(0.);
     vec2 pane=vec2(0.);
     if(L==${K.ROOM}){

@@ -45,6 +45,8 @@ export class Joints {
       }
     }
   }
+  /** Where a bone is after `write`, with its turn and size. */
+  frame(bone: Object3D, to: Matrix4): Matrix4 { const n = this.order.find((o) => o.bone === bone)!.at * 12, w = this.world; return to.set(w[n], w[n + 3], w[n + 6], w[n + 9], w[n + 1], w[n + 4], w[n + 7], w[n + 10], w[n + 2], w[n + 5], w[n + 8], w[n + 11], 0, 0, 0, 1); }
   /** Where a bone is after `write`, without its turn. */
   place(bone: Object3D, to: Matrix4): Matrix4 { const n = this.order.find((o) => o.bone === bone)!.at * 12, w = this.world; return to.makeTranslation(w[n + 9], w[n + 10], w[n + 11]); }
 }

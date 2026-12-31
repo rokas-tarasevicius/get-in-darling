@@ -90,9 +90,11 @@ export class CityTiles {
   }
   /** One little mesh for every way our materials are used, for making the shaders ahead of time. */
   samples(): Mesh[] {
-    const o = new Geo(8); o.mat('granite').rect(0, 0, .01, .01); const g = toGeometry({ ...o.out(), ball: [0, 0, 0, 1], box: [0, 0, 0, 1, 1, 0] }), many = (m: ShaderMaterial): InstancedMesh => { const i = new InstancedMesh(g.clone(), m, 1); this.grow(i, 1); return i; };
+    const o = new Geo(8); o.mat('granite').rect(0, 0, .01, .01); const g = toGeometry({ ...o.out(), ball: [0, 0, 0, 1], box: [0, 0, 0, 1, 1, 0] }), many = (m: ShaderMaterial): InstancedMesh => { const i = new InstancedMesh(g.clone(), m, 2); this.grow(i, 2); return i; };
     return [...(['near', 'ground', 'decal'] as const).map((k) => new Mesh(g, this.mats[k])), many(this.mats.prop), many(this.mats.tree)];
   }
+  /** The same for how they are brought to the chip (`upload`), into a picture of its own kind. */
+  crane(): { ways: Mesh[]; to: WebGLRenderTarget } { const [one, , , many] = this.samples(); for (const m of [one!, many!]) m.material = this.nothing; return { ways: [one!, many!], to: this.dot }; }
   /** Has furniture built that stands in every street, before anybody knows which street it will be. */
   stock(): void { for (const [name, d] of Object.entries(PROPS)) if (/^(lamp|signal|signal-ped|sign-post|bollard|bin|tree-(plane|generic|lime)|parked-(car|van)|cycle-rack|railing)$/.test(name)) for (let v = 0; v < Math.min(d.variants, 6); v++) this.kind(name, v); }
   private key(i: number, j: number): string { return `${i}_${j}`; }
@@ -196,7 +198,7 @@ export class CityTiles {
     rec.stuff = o.stuff; this.letter(t, o.signs, true); this.bring(o.mesh, this.mats.near, t, this.nears, live, (m) => { if (m) m.visible = false; rec.mesh = m; rec.done = true; });
   }
 
-  private door: Arrival[] = []; private bay = new Scene(); private dot = new WebGLRenderTarget(1, 1); private lens0 = new OrthographicCamera();
+  private door: Arrival[] = []; private bay = new Scene(); private readonly nothing = new MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }); private dot = new WebGLRenderTarget(1, 1); private lens0 = new OrthographicCamera();
   /** Queue a mesh for the GPU. `then` runs when it is there, or at once if the mesh is empty. */
   private bring(o: Sent, mat: ShaderMaterial, t: { i: number; j: number }, to: Group, live: () => boolean, then: (m: Mesh | null) => void, order = 0): void {
     if (!o.index.length) { then(null); return; } const g = toGeometry(o); lighten(g); const m = new Mesh(g, mat); m.position.set(t.i * 256, 0, t.j * 256); m.updateMatrixWorld(); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.layers.enableAll(); m.renderOrder = order - 4; /* houses, ground, paint on the ground, then the question what they hide (`Veil`), then everything that moves */ m.userData = { size: weigh(o), mat, block: null } satisfies Coat; this.door.push({ m, to, size: weigh(o), live, then, box: o.box, x: t.i * 256, z: t.j * 256, near: this.dist(t, this.want.x, this.want.z) < 40 });
@@ -208,7 +210,7 @@ export class CityTiles {
   }
   /** Copy meshes to the GPU now, by drawing nothing of them off screen. Left alone, three.js does it when a mesh first comes into view, often many at once in the middle of a turn. */
   private upload(m: Mesh[]): void {
-    const was = m.map((x) => [x.visible, x.frustumCulled] as const), to = this.r.getRenderTarget(); this.bay.overrideMaterial ??= new MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false });
+    const was = m.map((x) => [x.visible, x.frustumCulled] as const), to = this.r.getRenderTarget(); this.bay.overrideMaterial = this.nothing;
     for (const x of m) { x.visible = true; x.frustumCulled = false; x.geometry.setDrawRange(0, 0); this.bay.add(x); } this.r.setRenderTarget(this.dot); this.r.render(this.bay, this.lens0); this.r.setRenderTarget(to); m.forEach((x, i) => { [x.visible, x.frustumCulled] = was[i]; x.geometry.setDrawRange(0, Infinity); x.removeFromParent(); });
   }
   private discard(m: Mesh | null): void { if (!m) return; const c = coat(m); this.bytes -= c.size; if (c.block) this.veil.drop(c.block); m.removeFromParent(); m.geometry.dispose(); }

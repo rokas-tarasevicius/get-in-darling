@@ -49,8 +49,8 @@ export class Stage {
   expect(at: P2 | null): void { this.city.expect?.(at && { x: at.x, z: at.z, radius: READY[this.quality].houses }); }
   /** Resolves when the streets around a point are built. */
   arrive(at: P2): Promise<void> { return this.city.preload(at.x, at.z, READY[this.quality].houses); }
-  /** Has every shader made ready, a few at a time, so that the first corner is not a stutter. */
-  async warmUp(): Promise<void> { const { renderer: r, scene, camera } = this.city; try { await r.compileAsync(scene, camera); } catch { /* Then they are made as they are needed. */ } }
+  /** Resolves when the first picture can be drawn: its shaders are there. Those it does not show are made behind the front page. */
+  async warmUp(weather: SimWorld['weather']): Promise<void> { try { await this.city.open?.(weather); } catch { /* Then they are made as they are needed. */ } }
 
   /** What will be needed when the first fare gets in. Nobody has to wait for it. */
   async ahead(): Promise<void> { void this.people.rest(); void this.furniture.warm(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }

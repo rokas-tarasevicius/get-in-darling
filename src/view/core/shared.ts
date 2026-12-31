@@ -17,6 +17,8 @@ export const DYN_MAP = { cell: 4, cells: 64 } as const;
 export const LAMP_SPAN = 48, LAMP_TALL = 128;
 /** The picture of which ground lies in the sun: metres it covers before it repeats, and texels across. */
 export const SUNNY = { span: 256, size: 128 } as const;
+/** Metres of snow round the cab that keep the prints of wheels. */
+export const SNOWY = 96;
 
 const u = <T>(value: T): { value: T } => ({ value });
 /** One object, shared by reference by every material in the city. Change a value once and everything follows. */

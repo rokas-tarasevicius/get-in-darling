@@ -2,7 +2,7 @@ import { AddEquation, BufferAttribute, CustomBlending, DepthTexture, HalfFloatTy
 import type { CabState } from '../../contracts';
 import type { LightEnv } from '../sky/env';
 import { Pass } from './gpu';
-import type { LampRec, VehicleLight } from './lights';
+import { lampsApart, type LampRec, type VehicleLight } from './lights';
 import { Movers, MOVERS } from './movers';
 import { U } from './shared';
 
@@ -138,7 +138,7 @@ export class Post {
   }
   resize(W: number, H: number): void {
     if (W !== this.W || H !== this.H) this.reset = true; /* the picture so far has the size of the output, so it outlives a change of `scale` */ this.W = W; this.H = H; const w = (this.w = Math.max(16, Math.round(W * this.set.scale))), h = (this.h = Math.max(16, Math.round(H * this.set.scale)));
-    this.hdr.setSize(w, h); this.air.setSize(w, h); this.ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); for (const t of this.hist) t.setSize(W, H); const k = Math.min(1, Math.sqrt(1.6e6 / (W * H))); this.rain.setSize(Math.round(W * k), Math.round(H * k));
+    this.hdr.setSize(w, h); { const d = this.hdr.depthTexture!.image as { width: number; height: number }; d.width = w; d.height = h; } /* three.js only tells it at the next picture. Rain whose shader is made before that reads it, and it would be laid out in the old size for good: a black picture ever after */ this.air.setSize(w, h); this.ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); for (const t of this.hist) t.setSize(W, H); const k = Math.min(1, Math.sqrt(1.6e6 / (W * H))); this.rain.setSize(Math.round(W * k), Math.round(H * k));
     for (const t of [this.quarter, this.bloom]) t.setSize(Math.max(32, Math.ceil(W / 4)), Math.max(32, Math.ceil(H / 4))); (this.pAO.u.uRes.value as Vector2).set(w, h);
   }
   get size(): { w: number; h: number } { return { w: this.w, h: this.h }; }
@@ -193,7 +193,7 @@ export class Halos {
     if (U.uFog.value < 2e-4) return; const c = U.uCam.value, k = U.uLampK.value; const near = k > 1e-5 ? this.lamps.filter((l) => (l.x - c.x) ** 2 + (l.z - c.z) ** 2 < 240 * 240).sort((p, q) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 - (q.x - c.x) ** 2 - (q.z - c.z) ** 2).slice(0, 256) : []; this.n = 0;
     const put = (x: number, y: number, z: number, R: number, a: number, b: number, d: number): void => { if (this.n < 320) { this.a.setXYZW(this.n, x, y, z, R); this.c.setXYZW(this.n, a, b, d, 0); this.n++; } };
     for (const l of near) { const t = Math.min(1, Math.max(0, (Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z) - 2) / 10)), b = k * .72 * (.10 + .90 * t * t * (3 - 2 * t)); put(l.x, l.y - .15, l.z, 13, l.r * b, l.g * b, l.b * b); } // the chase camera flies as high as the lamps: from inside a glow everything would be brown
-    for (const v of vehicles) if (v.head && (own || !v.main) && Math.hypot(v.x - c.x, v.z - c.z) < 120) { const s = Math.sin(v.heading), q = -Math.cos(v.heading), x = v.x + s * 2.6, z = v.z + q * 2.6, t = ((c.x - x) * s + (c.z - z) * q) / Math.max(.5, Math.hypot(c.x - x, c.z - z)), b = k * (.3 + .7 * Math.min(1, Math.max(0, t * .8 + .5))); put(x, v.y + .75, z, 7, 25 * b, 19.5 * b, 14.5 * b); /* drops throw a beam on, and little of it back to the driver */ }
+    for (const v of vehicles) if (v.head && (own || !v.main) && Math.hypot(v.x - c.x, v.z - c.z) < 120) { const s = Math.sin(v.heading), q = -Math.cos(v.heading), x = v.x + s * 2.6, z = v.z + q * 2.6, t = ((c.x - x) * s + (c.z - z) * q) / Math.max(.5, Math.hypot(c.x - x, c.z - z)), b = k * (.3 + .7 * Math.min(1, Math.max(0, t * .8 + .5))); const w = Math.hypot(v.x - c.x, v.z - c.z) < 40 ? lampsApart(v) : 0, on = w ? (v.length ?? 4.4) / 2 + .1 : 2.6, e = w ? b * .5 : b; for (const o of w ? [-w, w] : [0]) put(v.x + s * on - q * o, v.y + .75, v.z + q * on + s * o, 7, 25 * e, 19.5 * e, 14.5 * e); /* drops throw a beam on, and little of it back to the driver. Close by each lamp has a glow of its own: one in the middle hangs in front of the grille */ }
     if (!this.n) return; this.g.instanceCount = this.n; this.a.needsUpdate = this.c.needsUpdate = true; (this.mat.uniforms.uNF.value as Vector2).set(cam.near, cam.far); const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(to); r.render(this.scene, cam); r.autoClear = ac;
   }
   dispose(): void { this.g.dispose(); this.mat.dispose(); }

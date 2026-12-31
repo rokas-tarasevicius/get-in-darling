@@ -25,6 +25,7 @@ export interface CityView {
   update(f: FrameInput): void; render(): void; resize(width: number, height: number, pixelRatio: number): void;
   add(o: Object3D): void; remove(o: Object3D): void;
   /** Makes the shaders of something that is not to be seen yet, off our thread. Resolves when it can be shown without holding a picture up. It may be in the scene already, invisible. */ prepare?(o: Object3D): Promise<void>;
+  /** Resolves when the first picture can be drawn from where the camera stands, with every shader it needs in this weather. The others follow by themselves, and what lacks its own stays unseen until then. */ open?(weather: WeatherState): Promise<void>;
   /** Give a material the city's light: street-lamp glow, wetness, snow, fog. Call once per material. */
   adopt<M extends Material>(m: M, kind: 'vehicle' | 'person' | 'prop'): M;
   /** Light arriving at a point, 0 to 1ish per channel, plus the sun's share. Used by the mirror cabin and the dashboard. */

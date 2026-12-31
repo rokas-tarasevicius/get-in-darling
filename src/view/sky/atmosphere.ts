@@ -77,11 +77,11 @@ const KEYS: readonly (readonly number[])[] = [
   [-6, .17, .15, .09, .19, .50, .16, .25, .49, 1.7, .84, .42, .58, .93, 1.80],
   [-4, 1.4, .17, .095, .195, .48, .20, .27, .48, 2.0, .97, .39, .66, .95, 1.60],
   [-2, 9, .20, .10, .20, .46, .28, .30, .47, 2.1, 1.0, .37, .78, .97, 1.38],
-  [0, 35, .24, .11, .205, .44, .38, .345, .46, 2.0, 1.0, .38, .90, .985, 1.18],
-  [3, 100, .24, .115, .215, .46, .42, .44, .56, 1.55, 1.04, .58, .99, .995, 1.04],
-  [8, 230, .23, .115, .225, .50, .42, .52, .70, 1.05, .98, .80, 1.03, .997, .95],
-  [20, 430, .25, .115, .24, .58, .44, .60, .84, .80, .87, .92, 1.035, 1.0, .94],
-  [40, 640, .26, .115, .255, .63, .46, .64, .93, .62, .78, .98, 1.03, 1.0, .945],
+  [0, 35, .21, .10, .205, .45, .38, .36, .47, 2.0, .96, .28, .90, .985, 1.18],
+  [3, 100, .17, .095, .225, .48, .40, .46, .58, 1.86, 1.06, .28, .99, .995, 1.04],
+  [8, 230, .13, .09, .23, .53, .41, .535, .72, 1.55, 1.06, .38, 1.03, .997, .95],
+  [20, 430, .17, .10, .24, .60, .43, .605, .85, .93, .92, .74, 1.035, 1.0, .94],
+  [40, 640, .23, .115, .255, .63, .46, .64, .93, .62, .78, .98, 1.03, 1.0, .945],
   [65, 790, .26, .12, .265, .66, .48, .67, .96, .56, .74, .98, 1.02, 1.0, .955],
 ];
 /** A bright sky is held back a little, as any phone camera does, so that its cloud still shows above a street that is exposed right. `SOFT` is also in `dome.ts`. */
@@ -98,7 +98,7 @@ function key(h: number): void {
 function direct(h: number, haze: number, out: Color): Color {
   if (h < -.9) return out.setRGB(0, 0, 0);
   const a = Math.max(h, -.4), m = 1 / (Math.sin(a * RAD) + .50572 * (a + 6.07995) ** -1.6364), k = 6400 * step(-.9, .5, h);
-  return out.setRGB(k * Math.exp(-m * (.205 + .1 * haze)), k * Math.exp(-m * (.268 + .115 * haze)), k * Math.exp(-m * (.405 + .14 * haze)));
+  return out.setRGB(k * Math.exp(-m * (.205 + .1 * haze)), k * Math.exp(-m * (.255 + .115 * haze)), k * Math.exp(-m * (.365 + .14 * haze)));
 }
 
 /** Directions for adding up the dome, in a frame where the sun stands over +x: spread by the cosine to the normal, so the plain mean is irradiance / pi. */
@@ -108,13 +108,14 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 8; j++) {
   UP.push([u, c, v]); WALL.push([c, u, v]);
 }
 let R = 0, G = 0, B = 0;
-const blend = (zen: number, anti: number, side: number, glow: number, hi: number, lo: number, q: number, t: number, y: number, k: number): number => mix(mix(zen, mix(anti, side, q), t) + glow, mix(lo, hi, y), k);
+/** `slow`: red reaches less far up from the horizon than green and blue, so that gold goes over into blue by way of a pale yellow and not of lilac. */
+const blend = (slow: number, zen: number, anti: number, side: number, glow: number, hi: number, lo: number, q: number, t: number, y: number, k: number): number => mix(mix(zen, mix(anti, side, q), t * (1 - slow * (1 - t))) + glow, mix(lo, hi, y), k);
 /** Mean radiance of the sky towards a direction, in the sun's frame. The same sum as `skyApprox` in `dome.ts`: change both or neither. */
 function radiance(s: SkyState, x: number, y: number, z: number, haze: Color | null): void {
   const hl = Math.max(1e-4, Math.hypot(x, z)), c = x * Math.cos(s.sunAlt * RAD) + y * Math.sin(s.sunAlt * RAD), g1 = 1 - Math.exp(-s.band / 1.012), t = clamp01((1 - Math.exp(-s.band / (y + .012)) - g1) / (1 - g1));
   let q = .5 + .5 * x / hl; q *= q; const m = 1 / (1 + 45 * (1 - c)), gl = m * Math.sqrt(m), k = 1 - (1 - s.cover * (.72 + .28 * s.solid)) ** (1 + .3 / (y + .2));
   const v = Math.exp(-s.tau / (y + .004)), hz = haze ?? s.zen, u = haze ? v : 1, n = 1 + .25 * m;
-  R = mix(hz.r, blend(s.zen.r, s.anti.r, s.side.r, s.glow.r * gl, s.cloudHi.r * n, s.cloudLo.r * n, q, t, y, k), u); G = mix(hz.g, blend(s.zen.g, s.anti.g, s.side.g, s.glow.g * gl, s.cloudHi.g * n, s.cloudLo.g * n, q, t, y, k), u); B = mix(hz.b, blend(s.zen.b, s.anti.b, s.side.b, s.glow.b * gl, s.cloudHi.b * n, s.cloudLo.b * n, q, t, y, k), u);
+  R = mix(hz.r, blend(.30, s.zen.r, s.anti.r, s.side.r, s.glow.r * gl, s.cloudHi.r * n, s.cloudLo.r * n, q, t, y, k), u); G = mix(hz.g, blend(.08, s.zen.g, s.anti.g, s.side.g, s.glow.g * gl, s.cloudHi.g * n, s.cloudLo.g * n, q, t, y, k), u); B = mix(hz.b, blend(.10, s.zen.b, s.anti.b, s.side.b, s.glow.b * gl, s.cloudHi.b * n, s.cloudLo.b * n, q, t, y, k), u);
 }
 /** Irradiance / pi from the whole dome. `turn` faces a wall to the sun (1) or away from it (-1); 0 is open ground. */
 function gather(s: SkyState, turn: number, haze: Color | null, ground: Color, out: Color): void {
@@ -156,7 +157,7 @@ export function computeEnv(clock: Clock, w: WeatherState, out: LightEnv, passing
   s.glow.copy(D).multiplyScalar((.07 + .22 * w.haze) * (1 - grey));
   // Cloud: `over` spread like a real grey sky, brightest overhead. Under a storm the light comes in low, below the edge of the cloud.
   const hi = over * mix(1.18, .85, s.heavy), lo = over * mix(.66, 1.12, s.heavy);
-  s.shade.setRGB(row[12], row[13], row[14]).multiplyScalar(over * mix(.44, .82, s.solid));
+  s.shade.setRGB(row[12], row[13], row[14]).multiplyScalar(over * mix(.30, .82, s.solid)).add(T1.copy(s.zen).multiplyScalar(.34 * (1 - s.solid) * (1 - grey))); // the base of a heap sees the street and the blue between the others
   s.lit.copy(direct(h + 1.1, w.haze * .7, T1)).multiplyScalar(.46).add(s.shade); s.high.copy(direct(h + 2.2, w.haze * .5, T1)).multiplyScalar(.3).add(T1.copy(s.zen).multiplyScalar(.8));
   const open = (1 - s.solid) * .4 * (1 - grey);
   s.cloudHi.setRGB(row[12], row[13], row[14]).multiplyScalar(hi).lerp(s.lit, open); s.cloudLo.setRGB(row[12], row[13], row[14]).multiplyScalar(lo).lerp(s.lit, open);

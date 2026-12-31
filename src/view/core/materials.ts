@@ -1,4 +1,4 @@
-import { DoubleSide, FrontSide, ShaderMaterial, type IUniform } from 'three';
+import { DoubleSide, FrontSide, ShaderMaterial, Vector2, Vector4, type IUniform } from 'three';
 import { K, LAYER, LAYERS } from '../city/kit/mats';
 import { SKY_FN, SKY_UNIFORMS, skyUniforms } from '../sky/dome';
 import { G_LIGHT, G_SUNNY, G_UTIL, HELD } from './glsl';
@@ -99,7 +99,7 @@ export function cityMaterial(v: Variant, tSlots: IUniform): ShaderMaterial {
   const g = v === 'ground' || v === 'decal';
   const m = new ShaderMaterial({
     name: `city-${v}`, vertexShader: VERT, fragmentShader: FRAG_HEAD + (g ? FRAG_GROUND : v === 'tree' ? FRAG_TREE : FRAG_CITY), side: v === 'tree' ? DoubleSide : FrontSide,
-    uniforms: { ...U, ...skyUniforms, tSlots, uLodKind: { value: v === 'near' ? 0 : v === 'mid' ? 1 : v === 'far' ? 2 : v === 'plain' ? 8 : 9 } } as unknown as Record<string, IUniform>,
+    uniforms: { ...U, ...skyUniforms, tSlots, /* nothing has been cut out, no wheel has been here and no horn has sounded: `RoadCut` says otherwise */ uCut: { value: new Vector4() }, uCutFrame: { value: new Vector4() }, uTracks: { value: null }, uOrigin: { value: new Vector2(1e6, 1e6) }, uBrass: { value: new Vector4(0, 0, 0, -1) }, uLodKind: { value: v === 'near' ? 0 : v === 'mid' ? 1 : v === 'far' ? 2 : v === 'plain' ? 8 : 9 } } as unknown as Record<string, IUniform>,
     defines: v === 'tree' ? { LEAF: 1 } : g ? { GROUND: 1 } : {},
   });
   m.toneMapped = false; Object.assign(m.defaultAttributeValues, { aSkin: [0, 0] }); if (v === 'tree') m.allowOverride = false; // leaves cut their own shape in the shadow map

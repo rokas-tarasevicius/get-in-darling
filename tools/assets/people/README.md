@@ -25,6 +25,12 @@ To see fare changes in the same mirror, use the rehearsal script. Each argument 
 node tools/assets/people/mirrors.mjs /tmp/cast 1:dougie,eileen:lamp,mattress 5:clifford:covered-flower 5:clifford:corpse-flower 12:prewitt,laurie::rainbow 12:dougie,julian
 ```
 
+## Who is in the street
+
+Passers-by have no names, so `lookFor` makes them up: `wardrobes` in [wardrobe.ts](../../../src/view/people/wardrobe.ts) says which twelve bodies are about in the cold, the mild and the warm months, `wearFor` what they have on (coats, scarves and woolly hats in January; T-shirts, summer dresses, shorts, sunglasses and sun hats in June; more suits and sober coats on the way to work), and [gear.ts](../../../src/view/people/gear.ts) hangs rucksacks, hats, bags and telephones on them, one draw a kind. [dye.ts](../../../src/view/people/dye.ts) dyes coat, shirt, trousers and hair each for itself. For that every body of the street carries two small pictures that `python3 tools/assets/people/zones.py` puts into its file; run it after `build.py`.
+
+On a dry day some of those on Westminster Bridge stop and photograph Big Ben (`photo`, `SIGHTS` in `src/sim/people/crowd.ts`), and on a school day a class in yellow vests may come by.
+
 ## In the mirror
 
 Each close actor gets a private face mesh. Age changes the cheeks, nose, lids, chin and jaw, with creases, spots and thinning hair painted on the matching atlas. The eye line sets the framing. Listeners turn towards the speaker, the eyes lead the turn, and the free hand can brace while the cab brakes. The game supplies the rear camera on medium quality and above. The gallery uses the fallback night street.

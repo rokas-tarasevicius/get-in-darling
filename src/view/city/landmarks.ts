@@ -5,6 +5,7 @@ import { PICCADILLY_SCREEN } from './piccadilly-screen';
 import { slim } from '../core/slim';
 import { U } from '../core/shared';
 import { adoptMaterial } from '../core/adopt';
+import { scrap } from '../core/forge';
 import { HELD } from '../core/glsl';
 import { G_ACROSS, G_ROOM } from '../core/glsl-city';
 import { ROOM, ROOMS, sighted, unseen } from './build/stuff';
@@ -39,6 +40,10 @@ interface Model {
 }
 interface Entry { users: Set<TileRef>; ready: Promise<Model | null>; model?: Model; /** It did not come: asked for again after this time. */ again?: number }
 
+const vec = (c: readonly number[]): string => `vec3(${c.map((v) => v.toFixed(3)).join(',')})`;
+type V3 = [number, number, number];
+/** Planes that a model could only paint in one colour, found again by that colour (linear): the water of its basins, and the forecourt of the palace. `of`: their material. One shader for all of them, and nobody makes it who is not near. */
+const FLAT: Record<string, { of: string; water: V3; court?: V3 } | undefined> = { 'trafalgar-square': { of: 'iron-painted', water: [.266, .423, .376] }, 'buckingham-palace': { of: 'paint', water: [.184, .342, .332], court: [.429, .220, .171] } };
 /** What is behind the glass of a landmark by day, by its material: pictures of `rooms.json`. Windows: a solicitor's, a meeting room. Shopfronts: a bank's hall, a hotel's. */
 const BEHIND: Record<string, [number, number]> = { 'glass-window': [13, 12], 'glass-shop': [30, 31] };
 
@@ -55,6 +60,7 @@ function surface(info: Details, dials: { value: number }) {
     beams[i].set(dir[0], dir[1], dir[2], 0);
     colours[i].set(colour);
   });
+  const flat = FLAT[info.id];
   return (m: MeshStandardMaterial) => {
     const [rgb, layer, rough = .78, metal = 0] = palette[m.name] ?? [0xffffff];
     const l = layer ? LAYER[layer] : -1, mean = layer ? MEAN[layer] : [1, 1, 1];
@@ -62,10 +68,10 @@ function surface(info: Details, dials: { value: number }) {
     m.roughness = rough; m.metalness = metal;
     m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; // where its own paving lies exactly on the ground of the map, the paving shows, although it is drawn first
     const glow = ['glass-window', 'glass-shop', 'clock-face', 'screen', 'glass-curtain'].indexOf(m.name) + 1;
-    const screen = m.name === 'screen' && info.id === 'piccadilly-circus';
+    const screen = m.name === 'screen' && info.id === 'piccadilly-circus', plane = flat && m.name === flat.of ? flat : undefined;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, {
-        lmLayer: { value: l }, lmGlow: { value: glow }, lmRooms: { value: BEHIND[m.name] ?? [0, 0] }, lmCount: { value: lights.length }, lmDials: dials,
+        lmLayer: { value: l }, lmGlow: { value: glow }, lmTide: { value: m.name === 'stone-granite' }, lmRooms: { value: BEHIND[m.name] ?? [0, 0] }, lmCount: { value: lights.length }, lmDials: dials, ...(plane ? { lmWater: { value: plane.water }, lmCourt: { value: plane.court ?? [9, 9, 9] } } : {}),
         lmLamps: { value: lamps }, lmBeams: { value: beams }, lmColours: { value: colours },
       });
       const vary = 'varying vec2 lmUV; varying vec3 lmLight;';
@@ -87,8 +93,8 @@ function surface(info: Details, dials: { value: number }) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         ${vary}
         uniform highp sampler2DArray tAlb, tNrh;
-        uniform float uKeen, lmDials;
-        uniform int lmLayer, lmGlow;
+        uniform float uKeen, lmDials;${plane ? ' uniform vec3 lmWater, lmCourt;' : ''}
+        uniform int lmLayer, lmGlow; uniform bool lmTide;
         uniform vec4 uLayer[${Object.keys(LAYER).length}];
         uniform float uLampsOn, uEmitK, uRoomK, uRoomLeast[${ROOMS}], lmRooms[2];
         uniform sampler2DArray tRooms;
@@ -102,11 +108,19 @@ function surface(info: Details, dials: { value: number }) {
           if(lmLayer>=${LAYER['brick-stock']} && lmLayer<=${LAYER['brick-modern']}) lmAt=courses(lmAt,.37);
           diffuseColor.rgb*=textureGrad(tAlb,vec3(lmAt,float(lmLayer)),lmGX,lmGY).rgb;
         }
-        ${m.name === 'stone-granite' ? `{ // granite that stands in the Thames: soot down to the top of the tide, weed below it
+        if(lmTide) { // granite that stands in the Thames: soot down to the top of the tide, weed below it. For all of them to ask, or it would be a shader of its own
           float tide=vCityW.y+1.1*(textureLod(tAlb,vec3(lmUV*.043,float(lmLayer)),3.).g-.3)+.35*sin(lmUV.x*.9)*sin(lmUV.x*.37+1.);
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.55,.47),smoothstep(4.95,4.3,vCityW.y)); diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.56,.36),smoothstep(3.7,2.9,tide)); }` : ''}
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.55,.47),smoothstep(4.95,4.3,vCityW.y)); diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.56,.36),smoothstep(3.7,2.9,tide)); }
         if(lmGlow!=1) diffuseColor.rgb*=vColor.rgb;
         diffuseColor.rgb*=.09+.91*vColor.a;
+        ${plane ? `float lmPool=step(distance(vColor.rgb,lmWater),.02); vec2 lmDrift=vCityW.xz*2.1;
+        if(lmPool>.5) { // clear water over a painted floor, with the net of light the ripples throw on it
+          vec2 a=lmDrift+vec2(sin(lmDrift.y*1.3+uTime*.7),cos(lmDrift.x*1.1-uTime*.6))*.6, b=lmDrift*1.7+vec2(cos(lmDrift.y*.9-uTime*.5),sin(lmDrift.x*1.4+uTime*.8))*.5;
+          float net=pow(1.-abs(sin(a.x)*sin(a.y)),5.)*.6+pow(1.-abs(sin(b.x)*sin(b.y)),6.)*.4; diffuseColor.rgb=vec3(.05,.185,.21)*(.78+.55*net*smoothstep(60.,8.,length(vViewPosition)));
+        }
+        else if(distance(vColor.rgb,lmCourt)<.02) { // the red tarmac of The Mall goes on behind the gates
+          vec3 t=textureGrad(tAlb,vec3(vCityW.xz*uLayer[${LAYER.asphalt}].x,${LAYER.asphalt}.),dFdx(vCityW.xz)*uLayer[${LAYER.asphalt}].x,dFdy(vCityW.xz)*uLayer[${LAYER.asphalt}].x).rgb;
+          diffuseColor.rgb=vec3(.21,.098,.078)*t/${vec(MEAN.asphalt)}*(.9+.2*textureLod(tAlb,vec3(vCityW.xz*.021,${LAYER.asphalt}.),3.).g/${MEAN.asphalt[1].toFixed(3)}); }` : ''}
         vec3 warm=vec3(1.,.59,.254);
         vec3 light=lmGlow==2 ? warm*.115 : lmGlow==3 ? vec3(1.,.63,.33)*2.3*lmDials : vec3(0.); // opal glass with white lamps behind it: the film makes a warm white of this
         if(lmGlow==3) diffuseColor.rgb*=.12+.88*max(lmDials,1.-uLampsOn);
@@ -159,11 +173,20 @@ function surface(info: Details, dials: { value: number }) {
           vec2 j=h22(floor(lmUV/vec2(1.5,2.2)))-.5; vec3 G=normalize(N+vec3(j.x,j.y,-j.x)*.012), R=reflect(-V,G); float F=lmGlow==2?.18:.23; F+=(1.-F)*pow(1.-max(dot(G,V),0.),4.6);
           outgoingLight+=(inside*(1.-F)+across(vCityW,R,N,vis)*F)*(1.-uLampsOn);
         }
+        ${plane ? `if(lmPool>.5 && uPass==0) {
+          vec3 V=normalize(uCam-vCityW), up=vec3(0.,1.,0.), G=normalize(vec3(.035*sin(lmDrift.x*2.3+lmDrift.y+uTime*1.7)+.02*sin(lmDrift.y*5.1-uTime*2.3),1.,.035*cos(lmDrift.y*2.1-lmDrift.x*.8+uTime*1.4)+.02*cos(lmDrift.x*4.7+uTime*2.1)));
+          float F=.03+.97*pow(1.-max(dot(G,V),0.),5.); vec3 R=reflect(-V,G); R.y=abs(R.y); outgoingLight=mix(outgoingLight,across(vCityW,R,up,skyVis(vCityW,up*.3)),F*(1.-uLampsOn));
+        }` : ''}
         #include <opaque_fragment>`);
     };
     adoptMaterial(m, 'prop');
-    m.customProgramCacheKey = () => screen ? 'landmark-piccadilly' : m.name === 'stone-granite' ? 'landmark-granite' : 'landmark-street';
+    m.customProgramCacheKey = () => screen ? 'landmark-piccadilly' : plane ? 'landmark-flat' : 'landmark-street';
   };
+}
+
+/** A stone of any of them, before the first is here: see `scrap`. */
+export function standIns(): Mesh[] {
+  const m = new MeshStandardMaterial({ vertexColors: true }); surface({ id: '', e: 0, n: 0, y: 0, radius: 0, lights: [], moving: [] }, { value: 1 })(m); return [new Mesh(scrap({ position: 3, normal: 3, uv: 2, color: 4 }), m)];
 }
 
 function release(group: Group) {

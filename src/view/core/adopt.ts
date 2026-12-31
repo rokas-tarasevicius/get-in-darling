@@ -1,4 +1,4 @@
-import type { IUniform, Material } from 'three';
+import { NormalBlending, type IUniform, type Material } from 'three';
 import { G_LIGHT, G_SUNNY, G_UTIL } from './glsl';
 import { SKY_FN, SKY_UNIFORMS, skyUniforms } from '../sky/dome';
 import { U } from './shared';
@@ -26,6 +26,13 @@ float wayFor(vec3 o){
   float v=smoothstep(min(.62*far,4.2),min(.93*far,6.3),length(vec3(d,uCam.y-uCab.y-.8))), a=dot(d,to), side=abs(d.x*to.y-d.y*to.x), r=mix(.7,1.6,clamp(a/max(far-2.4,.5),0.,1.));
   v=min(v,1.-.8*smoothstep(r*1.3,r*.8,side)*smoothstep(far-2.1,far-3.1,a)*smoothstep(9.,6.,a)); return mix(1.,v,smoothstep(2.6,3.6,far));
 }`;
+/**
+ * three.js writes a shader of its own for every mixture of colours in the corners, two sides, holes and glass. On a computer that has never seen them each costs a tenth of a second
+ * before the front page opens, one after the other. With all of it switched on they are one text, whose machine code is made once: a side that is never drawn has no second face, a
+ * colour that is not there is white, and nothing is thinner than a threshold of nought. For people and what they carry, who had nine; the shader of a thing without holes must not learn to throw pixels away.
+ */
+const ONE_TEXT = '#ifndef DOUBLE_SIDED\n#define DOUBLE_SIDED\n#endif\n#ifndef USE_ALPHATEST\n#define USE_ALPHATEST\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_COLOR_ALPHA)\n#define USE_COLOR\n#endif\n#undef OPAQUE\nuniform bool uSolid;\n';
+const WHITE = { pars: '#include <color_pars_vertex>\n#if !defined(USE_COLOR)&&!defined(USE_COLOR_ALPHA)&&!defined(USE_INSTANCING_COLOR)&&!defined(USE_BATCHING_COLOR)\n#define PLAIN_WHITE\nvarying vec4 vColor;\n#endif\n', main: '#include <color_vertex>\n#ifdef PLAIN_WHITE\nvColor=vec4(1.);\n#endif\n' };
 /** Give any three.js material the city's light: lamps, shops, headlamps, sun, sky, wetness and snow. */
 export function adoptMaterial<M extends Material>(m: M, kind: 'vehicle' | 'person' | 'prop'): M {
   const u = m.userData as { city?: string; /** People: 1 while they sit in a vehicle, whose coachwork keeps headlamps and brake lights off them. */ cabin?: { value: number } }; if (u.city) return m; u.city = kind; const cabin = kind === 'person' ? (u.cabin = { value: 0 }) : null; const before = m.onBeforeCompile.bind(m), wetness = kind === 'vehicle' ? .25 : .55;
@@ -57,6 +64,10 @@ export function adoptMaterial<M extends Material>(m: M, kind: 'vehicle' | 'perso
         float nv=max(dot(cN,cV),0.); vec3 R=reflect(-cV,cN); vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); vec3 mir=cityMirror(vCityW,R,vis,ro); reflectedLight.indirectSpecular+=mir*F*(1.-.55*ro);
         if(cc>0.){ float Fc=.04+.96*pow(1.-nv,5.); reflectedLight.indirectSpecular+=cityMirror(vCityW,R,vis,.05)*Fc*cc; }
       }`);
+    if (cabin) {
+      s.uniforms.uSolid = { value: !m.transparent && m.blending === NormalBlending && !m.alphaToCoverage }; s.fragmentShader = ONE_TEXT + s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if(uSolid) gl_FragColor.a=2.5;');
+      s.vertexShader = s.vertexShader.replace('#include <color_pars_vertex>', WHITE.pars).replace('#include <color_vertex>', WHITE.main);
+    }
     // a flag for the temporal pass: this moves
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n #ifdef OPAQUE\n gl_FragColor.a=2.5;\n #endif');
     s.fragmentShader = s.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');

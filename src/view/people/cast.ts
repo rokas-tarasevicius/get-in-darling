@@ -1,3 +1,5 @@
+import { childWear, seasonOf, wardrobes, wearFor, type When } from './wardrobe';
+
 /** One downloadable fitted outfit, including its face and hairline. Measurements in metres. */
 export const bodies = [
   'f1',
@@ -173,6 +175,12 @@ export interface Look {
   makeup?: 'half' | 'stage' | 'wine' | 'coral';
   tired?: boolean;
   props?: readonly Prop[];
+  /** Passers-by: the colours of every piece they have on (`wardrobe.ts`), in place of `clothes`, `outfit` and `hair`. */
+  wear?: import('./wardrobe').Wear;
+  /** What passers-by carry and have on their heads. */
+  gear?: readonly import('./wardrobe').Gear[];
+  /** The colour of their umbrella. */
+  brolly?: number;
 }
 
 function person(name: string, body: Body, age: number, height: number, options: Partial<Look> = {}): Look {
@@ -431,15 +439,18 @@ export const cast: Record<string, Look> = {
   gladys: person('Gladys','m1',14,.42,{animal:'raven'}),
 };
 
-/** Two people nobody ever sees. Between them they wear every kind of material that people do, so whoever draws them once has the shaders of all. */
+const WINTER: When = { month: 1, minutes: 720 };
+/** Three people nobody ever sees. Between them they wear every kind of material that people do, so whoever draws them once has the shaders of all. */
 export const mannequins = (body: Body): Look[] => [
   person('Mannequin', body, 30, 1.7, { clothes: 0x808080, props: ['scarf', 'handbag', 'wool'] }),
   person('Mannequin in stripes', body, 30, 1.7, { clothes: 0x808080, outfit: 'stripes', props: ['spectacles', 'envelope'] }),
+  person('Mannequin from the street', body, 30, 1.7, wearFor(1, 3, body, 30, WINTER)),
 ];
 
 /** In plain clothes and with lashes that move: a woman's body has some ways of being drawn that the two above have not. */
-export const plain = (body: Body): Look => person('Mannequin in plain clothes', body, 30, 1.7);
+export const plain = (body: Body): Look[] => [person('Mannequin in plain clothes', body, 30, 1.7), person('Mannequin from the street', body, 30, 1.7, wearFor(1, 3, body, 30, WINTER))];
 
+/** Those who have a seated figure of their own (`seats.glb`). Who is about at what time of year is in `wardrobes`. */
 export const streetBodies: Body[] = ['m7', 'f9', 'm12', 'f14', 'm4', 'bf1', 'm9', 'f3', 'm17', 'f15', 'm3', 'f8'];
 /** The front page waits for these alone, two of each. The others come behind it, and until then one of these stands in. */
 export const firstBodies: Body[] = ['m7', 'f9', 'm12', 'bf1'];
@@ -448,27 +459,32 @@ export function seedFor(id: string) {
   for (let i = 0; i < id.length; i++) n = (Math.imul(n, 31) + id.charCodeAt(i)) >>> 0;
   return n;
 }
-const dyes = [
-  0xf1eee8, 0x96736d, 0x788fad, 0x666469, 0xceaa76, 0x739383, 0x754e74, 0x4a525f, 0x9f4651, 0x667f93, 0xeddfc9, 0x495449,
-];
-export function lookFor(id: string, seed = 0): Look {
+/** Everybody who is about in any part of the year has to have somebody who sits for them behind the glass of the cab, and there are figures for twelve. */
+const SITTERS: Partial<Record<Body, Body>> = { m1: 'm7', m6: 'm7', m8: 'm9', m11: 'm9', bm2: 'm3', f1: 'f8', f5: 'f15', f7: 'f9', f11: 'bf1', f17: 'f8', bf2: 'f14' };
+export const sitter = (body: Body): Body => SITTERS[body] ?? body;
+export function lookFor(id: string, seed = 0, when: When = WINTER): Look {
   if (Object.hasOwn(cast, id)) return cast[id];
   let n = id ? seedFor(id) : seed >>> 0;
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b) >>> 0;
-  const body = streetBodies[n % streetBodies.length];
-  const age = 19 + Math.floor((((n >>> 8) % 1000) / 1000) ** 1.7 * 66);
+  const wardrobe = wardrobes[seasonOf(when.month)], body = wardrobe[n % wardrobe.length];
+  const years = 19 + Math.floor((((n >>> 8) % 1000) / 1000) ** 1.7 * 66);
+  const age = DARK.has(body) ? Math.min(years, 38 + (years % 11)) : body === 'm3' ? Math.max(years, 54) : years;
   const style = (n >>> 20) % 9;
   const silhouette = (n >>> 11) % 13;
   const palette = (n >>> 24) % 8;
-  return person(id || 'Londoner', body, age, 1.52 + ((n >>> 12) % 41) / 100, {
-    build: 0.86 + ((n >>> 16) % 43) / 100,
+  const { wear, gear } = wearFor(n, (n >>> 7) % 12, body, age, when);
+  const tall = ((n >>> 12) % 41) / 40, wide = ((n >>> 16) % 43) / 42;
+  return person(id || 'Londoner', body, age, body.includes('f') ? 1.53 + 0.26 * tall : 1.64 + 0.29 * tall, {
+    build: 0.87 + 0.38 * wide ** 1.5,
     face: (['fine', 'long', 'broad', undefined] as const)[n >>> 30],
-    skin: [0xfff7ec, 0xf4e3d7, 0xd7b9a5, 0xffffff, 0xe6cfc3, 0xffffff, 0xffe8dd, 0xf4dad0][palette],
-    hair: age > 64 ? 'silver' : style === 2 ? 'copper' : style === 3 ? 'espresso' : undefined,
-    style: body.includes('m') && style === 5 ? 'beard' : body.includes('f') && style === 6 ? 'bun' : undefined,
-    clothes: dyes[(n >>> 7) % dyes.length],
-    props: silhouette < 2 ? ['spectacles'] : silhouette === 2 ? ['beanie'] : silhouette === 3 ? ['scarf'] : [],
+    skin: (FAIR.has(body) ? [0xffffff, 0xfff7ec, 0xfff1e8] : [0xfff7ec, 0xf4e3d7, 0xe2c8b6, 0xffffff, 0xe9d5ca, 0xffffff, 0xffe8dd, 0xf4dad0])[FAIR.has(body) ? palette % 3 : palette],
+    style: STUBBLE.has(body) && style === 5 ? 'beard' : undefined,
+    clothes: wear.top < 0 ? 0xffffff : wear.top,
+    wear,
+    gear,
+    brolly: BROLLIES[(n >>> 18) % BROLLIES.length],
+    props: silhouette < 2 && !gear.some((g) => g.kind === 'shades') ? ['spectacles'] : [],
   });
 }
 
@@ -483,15 +499,20 @@ export function familyCast(ids: readonly string[]) {
 
 /** Only for accompanied pavement walkers marked by the simulation. Draw from
  * clothed street bodies so they keep the same coat and proportions at a distance. */
-export function walkingChild(seed: number): Look {
+/** Suits, pencil skirts and grey hair are not for children. */ const GROWN = new Set<Body>(['m3', 'bm2', 'bf1', 'bf2', 'f7', 'f11', 'm17', 'm8', 'm9', 'f3', 'm7']);
+/** Hair that is black or fair to the roots, and so is the person: they do not go grey. */ const DARK = new Set<Body>(['m12', 'bf1', 'm4', 'm17', 'f3', 'f5', 'f17', 'f1', 'f8', 'bf2', 'f11']);
+/** Most umbrellas are black. */ const BROLLIES = [0x1e2024, 0x1e2024, 0x26324e, 0x1e2024, 0x8e2f33, 0x2a3a4d, 0x1e2024, 0x2f5a4a, 0xb58a35, 0x26324e, 0x6f757a, 0x7a3f63];
+/** Fair hair takes on whatever the skin is tinted with. */ const FAIR = new Set<Body>(['f1', 'f17', 'bf2', 'm3']);
+/** Faces that a painted beard sits well on. */ const STUBBLE = new Set<Body>(['m7', 'm8', 'm6', 'm11']);
+export function walkingChild(seed: number, when: When = WINTER, school = false): Look {
   const n = Math.imul(seed ^ 0x713cf, 0x45d9f3b) >>> 0;
   const height = 1.05 + ((n >>> 7) % 31) / 100;
-  const body = (['m12', 'f9', 'f3', 'bf1', 'm4', 'f8'] as const)[n % 6];
+  const all = wardrobes[seasonOf(when.month)].filter((b) => !GROWN.has(b)), body = all[n % all.length], { wear, gear } = childWear(n, when, school);
   return person('Child', body, Math.round((height - 1.05) * 16) + 4, height, {
-    outfit: 'gilet',
     build: 1.07,
     face: 'broad',
-    clothes: [0xe39c29, 0x385273, 0x447b62, 0xb73d41, 0x996fae][(n >>> 13) % 5],
-    props: (n >>> 21) % 2 ? ['bobble'] : ['hood'],
+    clothes: wear.top,
+    wear,
+    gear,
   });
 }

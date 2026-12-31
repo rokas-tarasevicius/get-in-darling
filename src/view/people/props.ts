@@ -63,10 +63,10 @@ function lobster(g: Group) {
     oval(g, shell, s * 0.019, -0.144, 0, 0.024, 0.037, 0.01).rotation.z = s * 0.66;
   }
 }
-export function umbrella(parent: Object3D) {
+export function umbrella(parent: Object3D, colour = 0x2a3a4d) {
   const g = group(parent, 0, 0, 0);
   part(g, new CylinderGeometry(0.007, 0.007, 0.83, 7), 0x49423f, 0, 0.326, 0);
-  const dome = part(g, new SphereGeometry(0.57, 12, 5, 0, Math.PI * 2, 0, 1.41), 0x2a3a4d, 0, 0.525, 0);
+  const dome = part(g, new SphereGeometry(0.57, 12, 5, 0, Math.PI * 2, 0, 1.41), colour, 0, 0.525, 0);
   dome.scale.y = 0.38;
   dome.material.side = 2;
   return g;
@@ -94,12 +94,13 @@ export function dress(rig: Rig, look: Look, street: boolean) {
     const phone = group(grip, 0, 0.078, 0);
     box(phone, 0x17181d, 0, 0, 0, 0.075, 0.148, 0.012);
     box(phone, 0x92b1bf, 0, 0, -0.007, 0.067, 0.132, 0.002).material.emissive.set(0x8095a4);
-    items.set('phone', phone);
+    if (!look.gear) items.set('phone', phone);
+    else phone.removeFromParent();
     const smoke = group(grip, 0, 0.068, 0);
     box(smoke, 0xe4dbcc, 0, 0, 0.023, 0.008, 0.008, 0.084);
     box(smoke, 0xff863c, 0, 0, 0.066, 0.008, 0.008, 0.006).material.emissive.set(0xf24912);
     items.set('smoke', smoke);
-    items.set('umbrella', umbrella(grip));
+    items.set('umbrella', umbrella(grip, look.brolly));
   }
   if (look.style === 'curls') {
     const hair =

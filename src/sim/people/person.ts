@@ -15,7 +15,7 @@ export enum Job { /** On the way somewhere. */ Pass, /** With the crowd at a sit
 
 /** One person: what the rest of the game sees, and what is going on in their head. */
 export class Person implements Ped {
-  x = 0; y = 0; z = 0; heading = 0; speed = 0; anim: PedAnim = 'idle'; character = ''; phase = 0; hailing = false; /** A child, always at somebody's side. */ underTen = false;
+  x = 0; y = 0; z = 0; heading = 0; speed = 0; anim: PedAnim = 'idle'; character = ''; phase = 0; hailing = false; /** A child, always at somebody's side. */ underTen = false; /** On a school trip. */ school = false;
 
   /** Where they were a tick ago. */ ox = 0; oz = 0; /** Velocity, and the velocity they are working towards. */ vx = 0; vz = 0; wx = 0; wz = 0; /** Share of the difference made up each tick. */ quick = 0.09;
   /** Height of the ground here, and the way they want to face. */ ground = 0; face = 0; level: Level = 0; /** Seconds since `anim` changed. */ shown = 9;

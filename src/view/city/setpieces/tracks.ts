@@ -1,8 +1,8 @@
-import { LAYER } from '../kit/mats';
 import { DataTexture, LinearFilter, RedFormat, Vector2, type ShaderMaterial } from 'three';
 import type { SimWorld } from '../../../contracts';
+import { SNOWY } from '../../core/shared';
 
-const N=768, scale=8;
+const N=768, scale=N/SNOWY;
 type Axle={x:number;z:number;heading:number};
 
 /** One snow print per 12.5 cm, centred on the cab. Scroll in whole metres. */
@@ -15,19 +15,6 @@ export class Tracks {
   install(m: ShaderMaterial) {
     this.tex.magFilter=this.tex.minFilter=LinearFilter; this.tex.needsUpdate=true;
     m.uniforms.uTracks={value:this.tex}; m.uniforms.uOrigin={value:this.origin};
-    m.fragmentShader=m.fragmentShader.replace('void main(){',`
-      uniform sampler2D uTracks;
-      uniform vec2 uOrigin;
-      void main(){`).replace('alb=mix(alb,vec3(.78,.81,.86)',`
-      // The Thames is the plain layer on the ground mesh. Falling snow dissolves in moving water.
-      if (L==${LAYER.plain}) s=0.;
-      vec2 tyres=(P-uOrigin)*${scale/N};
-      if (all(greaterThan(tyres,vec2(0.))) && all(lessThan(tyres,vec2(1.)))) {
-        float worn=texture2D(uTracks,tyres).r;
-        s*=1.-.94*worn;
-        film=max(film,worn*.55);
-      }
-      alb=mix(alb,vec3(.78,.81,.86)`);
   }
   private centre(x:number,z:number) {
     const h=N/scale/2, dx=x-this.origin.x-h, dz=z-this.origin.y-h;

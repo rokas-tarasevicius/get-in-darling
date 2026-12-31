@@ -3,6 +3,7 @@ import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry
 import { readCabKit, type CabState, type SimWorld } from '../../contracts';
 import { addressOf } from '../../contracts/sites';
 import type { CityView, FrameInput, SimView } from '../contracts';
+import { later } from '../core/forge';
 import { Batches } from './batch';
 import { Surface } from './finish';
 import { equipment, fit, type Wear } from './equipment';
@@ -56,6 +57,8 @@ class Rig extends Batches {
     this.sync(s.forHire, s.headlights);
   }
 }
+
+export { standIns } from './batch';
 
 export class CabView implements SimView {
   readonly root = new Group();
@@ -170,7 +173,7 @@ export class CabView implements SimView {
       if (this.disposed) return atlas.dispose();
       const { root } = this.passengers = new Passengers(this.city, atlas, name => this.node(name)!);
       // Not to be seen until their shaders are there: they come just when somebody presses the button, and drawn at once they held the picture up for a third of a second.
-      root.visible = false; this.root.add(root); await new Promise(go => setTimeout(go, 50)); await this.city.prepare?.(root); root.visible = true; return;
+      root.visible = false; this.root.add(later(root)); await new Promise(go => setTimeout(go, 50)); await this.city.prepare?.(root); root.visible = true; return;
     }
   }
   update(sim: SimWorld, alpha: number, f: FrameInput) {

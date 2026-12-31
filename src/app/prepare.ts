@@ -4,9 +4,13 @@ import { FRONT } from '../game';
 import { loadLibrary } from '../story';
 import type { Settings, Ui } from '../ui';
 import type { Quality } from '../view/contracts';
-import { landmarkFiles } from '../view/city/landmarks';
+import { landmarkFiles, standIns as landmark } from '../view/city/landmarks';
 import { fineCanvas, shortSighted, wakeCity } from '../view/core';
+import { standIns as cab } from '../view/cab';
+import { standIns as people } from '../view/people';
 import { firstBodies } from '../view/people/cast';
+import { standIns as river } from '../view/river';
+import { standIns as traffic } from '../view/traffic';
 import type { Downloads, Wanted } from './downloads';
 import { fillHooks } from './hooks';
 import type { Hooks } from './hooks-open';
@@ -31,8 +35,8 @@ const BRIDGE = { x: FRONT.x, z: FRONT.z, /** The lens faces the cab, and pressin
 export async function prepare(o: PrepareOptions): Promise<Session> {
   if (o.wishes.reach) shortSighted(o.wishes.reach);
   const { downloads, wishes, ui, say } = o, radius = READY[o.quality].streets, list = loadManifest(o.files), reading = readMap(o.files('sim.blt')), /* Shaders, textures and workers get going while the map is still on its way, and so do the houses where the cab was left: of the map the city needs the list of tiles and nothing else. */ guess = wishes.straight ? null : lastSeen(o.storage); if (o.suits === 'sharp') fineCanvas(); // before the canvas gets its size
-  wakeCity(o.canvas, o.quality, list.then((m) => streetFiles(m, o.files, new Unpacker())), guess && { ...guess, radius: READY[o.quality].houses });
-  const people = firstBodies.flatMap((b) => o.pick(new RegExp(`^models/people/${b}\\.glb$`))), vehicles = o.pick(/^models\/vehicles\/(?!cab-).*-[12]\.glb$/), donePeople = downloads.expect('Waking people up', people), doneTraffic = downloads.expect('Putting everybody else in the way', vehicles); void downloads.warm([...people, ...vehicles].map((f) => f.path));
+  wakeCity(o.canvas, o.quality, list.then((m) => streetFiles(m, o.files, new Unpacker())), guess && { ...guess, radius: READY[o.quality].houses }, /* Their files are still on the way, and what they are drawn with takes longer than the files. */ (city) => [...landmark(), ...cab(city), ...people(city), ...traffic(city), ...(guess ? river(guess) : [])]);
+  const bodies = firstBodies.flatMap((b) => o.pick(new RegExp(`^models/people/${b}\\.glb$`))), vehicles = o.pick(/^models\/vehicles\/(?!cab-).*-[12]\.glb$/), donePeople = downloads.expect('Waking people up', bodies), doneTraffic = downloads.expect('Putting everybody else in the way', vehicles); void downloads.warm([...bodies, ...vehicles].map((f) => f.path));
   // The sound joins in behind the front page: nobody can hear anything before the first click.
   const sound = new Sound({ storage: o.storage }), library = loadLibrary(); void sound.fetch(); reading.catch(() => undefined); const manifest = await list;
   // The streets where the cab was left are fetched before the map that says so has even arrived.
@@ -49,7 +53,7 @@ export async function prepare(o: PrepareOptions): Promise<Session> {
   // Houses go up as their streets arrive. Nobody else needs to be told, but the meter does.
   const around = first.filter((t) => t.near).length || 1, builders = setInterval(() => say({ words: 'Putting the houses up', houses: Math.min(0.97, session.stage.city.stats().tiles / around) }), 120);
   try { await Promise.all([parts.cab, parts.people, parts.streets]); doneTraffic(); downloads.enough(); await downloads.arrived(); await session.stage.arrive(at); } finally { clearInterval(builders); }
-  mark('streets'); say({ words: 'Warming her up', houses: 1 }); session.stage.cut(at); await session.stage.warmUp(); mark('shaders'); say({ paint: 1 }); return session;
+  mark('streets'); say({ words: 'Warming her up', houses: 1 }); session.rehearse(); /* everybody is where the first picture will find them */ session.stage.cut(at); await session.stage.warmUp(session.world.weather); mark('shaders'); say({ paint: 1 }); return session;
 }
 /** Where the cab stood when the page was last open. */
 function lastSeen(storage: Keeper): { x: number; z: number; look?: number } { try { const [x, z] = JSON.parse(storage.get(WHERE) ?? '[]') as number[]; return Number.isFinite(x) && Number.isFinite(z) ? { x, z } : BRIDGE; } catch { return BRIDGE; } }

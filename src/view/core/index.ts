@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import type { TileSource } from '../city/source';
 import type { CityView, Quality } from '../contracts';
 import { City } from './city-view';
@@ -11,8 +12,8 @@ let waiting: { canvas: HTMLCanvasElement; quality: Quality; city: City; give(s: 
  * canvas; `createCityView` with the same canvas and level then takes over what has been made meanwhile. Nothing else needs it.
  * With `streets`, and `first` for where the first picture will most likely be taken, houses go up at once as well. Should the cab stand somewhere else in the end, `preload` there takes over.
  */
-export function wakeCity(canvas: HTMLCanvasElement, quality: Quality, streets?: Promise<TileSource>, first?: { x: number; z: number; radius: number; /** The one way every picture looks until somebody has driven a while, when that is known. */ look?: number } | null): void {
-  if (waiting) return; let give!: (s: TileSource) => void; const source = new Promise<TileSource>((got) => { give = got; }), city = new City(canvas, source, quality, false); waiting = { canvas, quality, city, give }; if (!streets) return;
+export function wakeCity(canvas: HTMLCanvasElement, quality: Quality, streets?: Promise<TileSource>, first?: { x: number; z: number; radius: number; /** The one way every picture looks until somebody has driven a while, when that is known. */ look?: number } | null, /** A little of everything that will be in the first picture, to have its shaders made before any of it is here. */ cast?: (city: CityView) => Object3D[]): void {
+  if (waiting) return; let give!: (s: TileSource) => void; const source = new Promise<TileSource>((got) => { give = got; }), city = new City(canvas, source, quality, false); waiting = { canvas, quality, city, give }; if (cast) city.expects(cast(city)); if (!streets) return;
   void streets.then(give, () => undefined); if (first) { if (first.look !== undefined) city.tiles.landmarks.first = { x: first.x, z: first.z, look: first.look }; city.resize(Math.max(1, innerWidth), Math.max(1, innerHeight), Math.min(devicePixelRatio || 1, LOOKS[quality].maxRatio)); void city.preload(first.x, first.z, first.radius).catch(() => undefined); }
 }
 /**

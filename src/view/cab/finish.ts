@@ -1,6 +1,6 @@
 import {
   CustomBlending, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor,
-  RepeatWrapping, Texture, Vector3, type Matrix4, ZeroFactor, type MeshPhysicalMaterialParameters,
+  Matrix4, RepeatWrapping, Texture, Vector3, ZeroFactor, type MeshPhysicalMaterialParameters,
 } from 'three';
 import { mirrorShader, type Street } from './street';
 
@@ -40,6 +40,14 @@ const kinds: Record<string, Kind> = {
   Paint: 'paint', Glass: 'window', Lens: 'lens', Parts: 'parts', Rubber: 'tyre', Hire: 'sign',
   Lamps: 'lamps',
 };
+/**
+ * Three shaders for the whole cab: lacquer, glass, and everything else. Ten took a computer that had never seen them more than a second to make, one after the other, before
+ * the front page could open. Which finish it is, is a number that goes with the material.
+ */
+const code: Record<Kind, number> = { plain: 0, parts: 1, tyre: 2, lamps: 3, sign: 4, window: 5, lens: 6, paint: 7 };
+const SCREEN = 8, PARTITION = 9;
+/** Room for the joints of the most detailed cab. The two simpler ones have fewer, and would be other shaders for that alone. */
+const JOINTS = 24;
 
 const relief = `
   // Bump from a height in metres, sampled along the screen axes.
@@ -145,7 +153,7 @@ const surfaces: Record<Kind, string> = {
   paint: '', window: '', lens: '',
 };
 
-const weather = (kind: Kind) => `
+const weather = (kind: 'paint' | 'glass') => `
     vec3 mask = texture2D( cabMask, facet * 1.18 ).rgb;
     float dust = texture2D( cabMask, facet * 5.3 ).r;
     float low = 1. - smoothstep( .14, 1.15, pCab.y );
@@ -159,7 +167,8 @@ const weather = (kind: Kind) => `
       vec3 streak = cabHeight(cabMask, run, vec3(0.,1.,0.));
       bead += smoothstep(vec3(.30),vec3(.86),streak) * .64 * cabRain;
     }
-    ${kind === 'window' ? `
+    ${kind === 'glass' ? `
+    if ( cabKind == ${code.window} ) {
     // From inside, the panes mirror the dark cabin and not the street.
     if ( ! gl_FrontFacing ) { cabOpen = .06; diffuseColor.a *= .5; }
     // Privacy glass behind the driver.
@@ -220,6 +229,7 @@ const weather = (kind: Kind) => `
       float glint = max(0., bead.z-bead.x) + .19*bead.x*bead.x;
       totalEmissiveRadiance += vec3(.55,.69,.83) * glint;
       diffuseColor.a += .23 * bead.x;
+    }
     }` : ''}
     float snow = cabSurface.z * smoothstep( .55, .94, vCabNormal.y );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .082, .068, .052 ), grime );
@@ -283,7 +293,12 @@ const cityEdits: [from: string | RegExp, to: string][] = [
         #endif`],
 ];
 
+const solid = ['parts', 'tyre', 'lamps', 'sign'] as const;
+const still = new Matrix4();
+
 export class Surface {
+  /** What the driver's displays show. */
+  readonly screens = { value: null as Texture | null };
   readonly brake = new Vector3();
   readonly wear = new Vector3(); // nearside dent, roof scuffs, rear window decals
   readonly swipe = { value: 0 };
@@ -291,7 +306,7 @@ export class Surface {
   readonly rain = { value: 0 };
   readonly lights = { value: 0 };
   readonly state = new Vector3(); // wetness, road dirt, snow cover
-  constructor(private map: Texture, private tyre: Texture, private street?: Street) {
+  constructor(private map: Texture, private tyre: Texture, private street?: Pick<Street,'uniforms'>) {
     for (const t of [map, tyre]) {
       t.wrapS = t.wrapT = RepeatWrapping;
       t.anisotropy = 8;
@@ -310,15 +325,18 @@ export class Surface {
 
   apply(material: MeshStandardMaterial, joints: Matrix4[]) {
     const kind = kinds[material.name] ?? 'plain';
-    const outside = kind === 'paint' || kind === 'window' || kind === 'lens', eye = outside || kind === 'parts';
+    const text = kind === 'paint' ? 'paint' : material.blending === CustomBlending ? 'glass' : 'solid';
+    const finish = material.name === 'Screen' ? SCREEN : material.name === 'Partition' ? PARTITION : code[kind];
     const patch = material.onBeforeCompile;
     const key = material.customProgramCacheKey();
-    material.customProgramCacheKey = () => key + '/cab/' + kind + joints.length;
+    material.customProgramCacheKey = () => key + '/cab/' + text;
+    if (joints.length > JOINTS) throw new Error(`The cab has ${joints.length} joints and room for ${JOINTS}`);
+    const moving = [...joints]; while (moving.length < JOINTS) moving.push(still);
     material.onBeforeCompile = (shader, renderer) => {
       patch.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
         cabMask: { value: this.map }, cabTyre: { value: this.tyre }, cabSurface: { value: this.state }, cabBrake: { value: this.brake },
-        cabWear: { value: this.wear }, cabTime: this.time, cabRain: this.rain, cabLights: this.lights, cabSwipe: this.swipe, cabJoints: { value: joints }, cabIntensity: { value: this.intensities },
+        cabWear: { value: this.wear }, cabTime: this.time, cabRain: this.rain, cabLights: this.lights, cabSwipe: this.swipe, cabJoints: { value: moving }, cabIntensity: { value: this.intensities }, cabKind: { value: finish }, cabScreens: this.screens,
       }, this.street?.uniforms);
       const inCity = !!this.street && shader.fragmentShader.includes('vec3 cityMirror(');
       let v = shader.vertexShader.replace('#include <beginnormal_vertex>', `
@@ -331,30 +349,31 @@ export class Surface {
           vCabPosition = position;
           vCabNormal = normal;
           vCabUv = uv;
-          ${kind === 'parts' ? 'vCabInfo = color_1; vCabTint = vec4( color.rgb / max(.001,color_1.r), color.a );'
-            : kind === 'lamps' ? 'vCabInfo = vec4(color.rgb, cabIntensity[int(color_1.a)]); vCabTint = color_1;'
-            : 'vCabInfo = color; vCabTint = vec4( 1. );'}
-          ${eye ? 'vCabEye = ( inverse( modelMatrix ) * vec4( cameraPosition, 1. ) ).xyz;' : 'vCabEye = vec3( 0. );'}`);
-      if (kind === 'tyre') {
+          vCabInfo = color; vCabTint = vec4( 1. );
+          ${text === 'solid' ? `if ( cabKind == ${code.parts} ) { vCabInfo = color_1; vCabTint = vec4( color.rgb / max(.001,color_1.r), color.a ); }
+          else if ( cabKind == ${code.lamps} ) { vCabInfo = vec4(color.rgb, cabIntensity[int(color_1.a)]); vCabTint = color_1; }` : ''}
+          vCabEye = ( inverse( modelMatrix ) * vec4( cameraPosition, 1. ) ).xyz;`);
+      if (text === 'solid') {
         // The tyre is a little larger than the axle is high. Where it meets the road it flattens and the wall bulges.
         v = v.replace('#include <project_vertex>', `
           #include <project_vertex>
+          if ( cabKind == ${code.tyre} ) {
           vec3 axle = vec3(sign(position.x)*.803, .351, position.z < 0. ? -1.49 : 1.5);
           vec3 fromHub = position - axle;
           float cabRoad = (mat3(modelMatrix * joint) * fromHub).y + .351;
           vec3 cabPush = vec3( 0., max( 0., - cabRoad ), 0. );
           cabPush += normalize( mat3(modelMatrix) * joint[0].xyz ) * sign( fromHub.x ) * .0085 * smoothstep( .10, 0., cabRoad ) * smoothstep( .06, .10, abs( fromHub.x ) );
           mvPosition.xyz += mat3( viewMatrix ) * cabPush;
-          gl_Position = projectionMatrix * mvPosition;`);
+          gl_Position = projectionMatrix * mvPosition; }`);
       }
       shader.vertexShader = `
-        attribute vec4 color; ${kind === 'parts' || kind === 'lamps' ? 'attribute vec4 color_1;' : ''}
-        attribute float cabJoint; uniform mat4 cabJoints[${joints.length}]; uniform float cabIntensity[9];
+        attribute vec4 color; ${text === 'solid' ? 'attribute vec4 color_1;' : ''} uniform int cabKind;
+        attribute float cabJoint; uniform mat4 cabJoints[${JOINTS}]; uniform float cabIntensity[9];
         varying vec3 vCabPosition, vCabNormal, vCabEye; varying vec2 vCabUv; varying vec4 vCabInfo, vCabTint;
         ${v}`;
       let f = shader.fragmentShader.replace('void main() {', `
         varying vec3 vCabPosition, vCabNormal, vCabEye; varying vec2 vCabUv; varying vec4 vCabInfo, vCabTint;
-        uniform sampler2D cabMask, cabTyre; uniform vec3 cabSurface, cabWear; uniform float cabSwipe, cabRain, cabTime, cabLights;
+        uniform sampler2D cabMask, cabTyre; uniform vec3 cabSurface, cabWear; uniform float cabSwipe, cabRain, cabTime, cabLights; uniform int cabKind;
         ${relief} ${inCity ? mirrorShader : ''}
         void main() {
           vec3 cabNormal = vec3( 0. );
@@ -364,8 +383,12 @@ export class Surface {
         vec3 pCab = vCabPosition, turned = abs( vCabNormal );
         vec2 facet = turned.x > max( turned.y, turned.z ) ? pCab.zy : turned.y > turned.z ? pCab.xz : pCab.xy;
         cabNormal = normal;
-        ${outside ? weather(kind) : material.name === 'Partition' ? 'cabShade = .08;' : surfaces[kind]}
+        ${text === 'paint' ? weather('paint') : text === 'glass' ? `if ( cabKind == ${PARTITION} ) cabShade = .08; else { ${weather('glass')} }`
+          : solid.map((k) => `if ( cabKind == ${code[k]} ) { ${surfaces[k]} }`).join(' else ')}
         normal = cabNormal;`);
+      // The dark shell is seen from both sides, and nothing else of all this has a second one.
+      if (text === 'solid') f = `#ifndef DOUBLE_SIDED\n#define DOUBLE_SIDED\n#endif\nuniform sampler2D cabScreens;\n${f.replace('#include <emissivemap_fragment>', `
+        if ( cabKind == ${SCREEN} ) totalEmissiveRadiance *= texture2D( cabScreens, vCabUv ).rgb;`)}`;
       f = f.replace('#include <clearcoat_normal_fragment_maps>', `
         #include <clearcoat_normal_fragment_maps>
         #ifdef USE_CLEARCOAT
@@ -379,12 +402,14 @@ export class Surface {
         #endif`);
       // Baked light sits in the vertex colour. Reflections need it as much as diffuse light does.
       // Lamps use that channel for how brightly each point of the lens shines.
-      const lamp = kind === 'lamps' || kind === 'sign';
       f = f.replace('#include <aomap_fragment>', `
         #include <aomap_fragment>
-        ${lamp ? 'totalEmissiveRadiance *= cabGlow * vCabInfo.r;' : `cabOpen *= vCabInfo.r;
-        reflectedLight.indirectDiffuse *= vCabInfo.r;
-        reflectedLight.directDiffuse *= .25 + .75 * vCabInfo.r;`}
+        if ( cabKind == ${code.lamps} || cabKind == ${code.sign} ) totalEmissiveRadiance *= cabGlow * vCabInfo.r;
+        else {
+          cabOpen *= vCabInfo.r;
+          reflectedLight.indirectDiffuse *= vCabInfo.r;
+          reflectedLight.directDiffuse *= .25 + .75 * vCabInfo.r;
+        }
         float cabFacing = saturate( dot( geometryNormal, geometryViewDir ) );
         reflectedLight.indirectSpecular *= cabShade * computeSpecularOcclusion( cabFacing, cabOpen, material.roughness );
         #ifdef USE_CLEARCOAT

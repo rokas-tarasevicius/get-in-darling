@@ -92,7 +92,7 @@ export class Session {
   async restage(quality = this.stage.quality, renew = false): Promise<void> {
     const old = this.stage, black = this.black(); this.arriving++; this.curtain(); this.renewing = renew; try { old.dispose(); } catch (e) { console.warn('Something of the old picture stays', e); }
     if (renew) try { await this.renew(); } catch (e) { console.warn('The picture will not change without the page', e); this.o.reload(); return; } finally { this.renewing = false; }
-    this.built = quality; this.stage = this.build(quality); this.stage.fit(this.governor.now.scale); this.stage.setMode(this.view); this.apply(this.o.ui.state.settings.peek()); const l = this.stage.load(); try { await Promise.all([l.cab, l.people, this.stage.arrive(this.world.cab)]); this.stage.cut(this.world.cab); await this.stage.warmUp(); } finally { black(); this.arriving--; if (!this.arriving) this.o.ui.state.timeCard.value = null; this.curtain(); this.clock.reset(); this.governor.pardon(); } void this.stage.ahead();
+    this.built = quality; this.stage = this.build(quality); this.stage.fit(this.governor.now.scale); this.stage.setMode(this.view); this.apply(this.o.ui.state.settings.peek()); const l = this.stage.load(); try { await Promise.all([l.cab, l.people, this.stage.arrive(this.world.cab)]); this.rehearse(); this.stage.cut(this.world.cab); await this.stage.warmUp(this.world.weather); } finally { black(); this.arriving--; if (!this.arriving) this.o.ui.state.timeCard.value = null; this.curtain(); this.clock.reset(); this.governor.pardon(); } void this.stage.ahead();
   }
 
   /** Gives everything back that is on the graphics chip and starts it afresh, so that nothing of the old picture is left lying there. */

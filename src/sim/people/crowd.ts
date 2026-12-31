@@ -1,6 +1,6 @@
 import { forwardX, forwardZ, streetLook, wrapAngle, type GroundHit, type Ped, type PedAnim, type PeopleSystem, type SystemHost, type TrafficSystem } from '../../contracts';
 import { createRng, type Rng } from '../rng';
-import { footDemand, type Area, type FootDemand } from '../traffic/demand';
+import { footDemand, schoolTrips, type Area, type FootDemand } from '../traffic/demand';
 import { clamp } from '../traffic/geom';
 import { Grid } from '../traffic/grid';
 import { around } from '../traffic/rng';
@@ -19,6 +19,8 @@ import { spot, type Way } from './way';
 /** Length of the pieces that pavements are counted in, metres. */ const PLOT = 25;
 /** People on a pavement in view, against what the demand says for an ordinary one: a street seen from a cab looks emptier than it is. */ const THICK = 1.7;
 /** What an umbrella replaces when someone is standing still. */ const UNDER = new Set<PedAnim>(['idle', 'talk', 'wait', 'smoke', 'phone']);
+/** What people take pictures of: where it is, how high, and from how far. */ const SIGHTS = [{ x: 268, z: 356, up: 60, from: 430 }, { x: 2054, z: -1149, up: 80, from: 260 }];
+/** Where schools take their classes. */ const TRIPS = new Set<Area>(['westminster', 'south-bank', 'bloomsbury', 'city']);
 const BUSY: Record<string, number> = { motorway: 0, trunk: 1, primary: 1.25, secondary: 1.15, tertiary: 1, unclassified: 0.75, residential: 0.55, living_street: 0.35, service: 0.12, pedestrian: 1.6 };
 
 /** A piece of pavement and how many people belong on it. */
@@ -31,7 +33,7 @@ export class Crowd implements PeopleSystem, Scene {
   road!: Road; pave!: Pave; readonly walk: Walk; readonly dodge: Dodge; readonly sites: Sites; readonly kerbside: Kerbside;
   demand: FootDemand; /** What sort of street the cab is in. */ area: Area = 'west-end'; indoors = 0.06; readonly strays: Stray[] = [];
   private readonly byId = new Map<number, Person>(); private next = 1; private tick = 0; private fresh = true; private minutes = -1; private gone = 0;
-  private plots: Plot[] = []; private readonly live: Way[] = []; private readonly areas = new Map<Area, FootDemand>(); private total = 0; private passing = 0; /** How many people short the pavements are, not counting those that have too many. */ private gaps = 0; private standing = 0; /** People the game looks after. */ private held = 0; private sweep = 0; private lastDoor = 0;
+  private plots: Plot[] = []; private readonly live: Way[] = []; private readonly areas = new Map<Area, FootDemand>(); private total = 0; private passing = 0; /** How many people short the pavements are, not counting those that have too many. */ private gaps = 0; private standing = 0; /** People the game looks after. */ private held = 0; private sweep = 0; private lastDoor = 0; /** There is something worth a picture near by, it is light and it is dry. */ private photogenic = false;
   /** Where the player is looking from and which way they are going. */ private lx = 0; private lz = 0; private fx = 0; private fz = -1;
   private readonly hit: GroundHit = { y: 0, nx: 0, ny: 1, nz: 0, surface: 0, edge: -1 };
 
@@ -73,13 +75,18 @@ export class Crowd implements PeopleSystem, Scene {
     for (let i = 0; i < n; i++) { const p = this.people[this.buf[i]]; if (!p.live || p.scared || Math.abs(p.y - cab.y) > 2.5) continue; if (p.doing === Do.Cross) p.hustle = 2; else if (p.doing === Do.Stand && p.job !== Job.Game && p.act !== 'sit' && p.temper > 0.35) p.face = Math.atan2(cab.x - p.x, p.z - cab.z); }
   }
 
+  /** The way to look at what everybody comes to see, or null if it cannot be seen from here. */
+  view(x: number, z: number, y: number): number | null {
+    if (!this.photogenic) return null; for (const s of SIGHTS) { const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz); if (d < 45 || d > s.from || this.road.sight.blocked(x, z, s.x - (dx / d) * 28, s.z - (dz / d) * 28, y + 1.6, y + s.up)) continue; return Math.atan2(dx, -dz); } return null;
+  }
+
   private think(p: Person): void {
     if (p.doing === Do.Door) { if (p.t > p.left) { if (p.anim === 'enter') { this.kerbside.boarded(p); this.drop(p); return; } p.begin(p.bound ? Do.Go : Do.Walk); p.bound = p.planned = false; } return; }
     if (p.job === Job.Game) { if (p.doing === Do.Stand && Math.hypot(p.x - p.tx, p.z - p.tz) > 0.3 && !this.dodge.covered(p.tx, p.tz)) { p.begin(Do.Go); p.then = Do.Stand; } if (p.doing === Do.Go) this.walk.think(p); else p.wx = p.wz = 0; this.dress(p); return; }
     if (p.ride) { if (this.kerbside.board(p)) this.walk.think(p); } else {
       this.walk.think(p);
       if (p.doing === Do.Stand) { if (p.job === Job.Site || p.job === Job.Bus) this.sites.loiter(p); else if (p.job === Job.Hail) this.kerbside.wait(p); else if ((p.left -= THINK / 60) <= 0) { p.begin(Do.Walk); p.planned = false; } }
-      else if (p.doing === Do.Walk && !p.lead && !p.led && !p.late && this.rng() < (p.drunk ? 0.004 : 0.0011)) this.pause(p);
+      else if (p.doing === Do.Walk && !p.lead && !p.led && !p.late && this.rng() < (p.drunk ? 0.004 : this.photogenic ? 0.0024 : 0.0011)) this.pause(p);
     }
     this.dress(p);
   }
@@ -89,6 +96,7 @@ export class Crowd implements PeopleSystem, Scene {
     const w = p.way; if (!w || w.kind !== 'side' || w.typ < 1.2 || p.exit || p.door >= 0) return; const s = p.s + p.dir * 1.3; if (s < w.s0 + 2 || s > w.s1 - 2) return;
     const r = this.rng(), wall = p.drunk || r < 0.75, a = w.at(s, 0, sp), v = wall ? Math.max(0, a.w - 0.05) : 0.05, x = a.x + a.ux * v, z = a.z + a.uz * v; if (this.feet.at(x, z, w.level) || this.occupied(x, z, 0.5)) return;
     const out = Math.atan2(-a.ux, a.uz); p.tx = x; p.tz = z; p.begin(Do.Go); p.then = Do.Stand;
+    const look = p.drunk || p.underTen ? null : this.view(x, z, p.y); if (look !== null && this.rng() < 0.62) { p.act = this.rng() < 0.75 ? 'photo' : 'idle'; p.th = look; p.left = 4 + 9 * this.rng(); return; }
     if (p.drunk) { p.act = r < 0.5 ? 'idle' : 'drunk'; p.th = out; p.left = 12 + 40 * this.rng(); } else if (r < 0.55 || !wall) { p.act = 'phone'; p.th = out + 1.2 * (this.rng() - 0.5); p.left = 4 + 12 * this.rng(); } else { p.act = 'idle'; p.th = wrapAngle(out + Math.PI + 0.5 * (this.rng() - 0.5)); p.left = 3 + 6 * this.rng(); }
   }
 
@@ -122,6 +130,7 @@ export class Crowd implements PeopleSystem, Scene {
 
   /** What a part of town is like now. Looked up once per survey. */
   demandAt(a: Area): FootDemand { let d = this.areas.get(a); if (!d) this.areas.set(a, (d = footDemand(this.host.clock, this.host.weather, a))); return d; }
+  private get trips(): boolean { return this.host.weather.rain < 0.1 && schoolTrips(this.host.clock); }
   /** How many more there is room for. */ private get room(): number { return Math.min(1000, MOST * this.host.density.people) + this.held - this.people.length + this.gone; }
   /** No room for more people standing about. */ get full(): boolean { return this.room < 1 || this.standing >= MOST * AT_SITES * this.host.density.people; }
   /** Could someone appear or vanish here without the player noticing? */
@@ -144,7 +153,7 @@ export class Crowd implements PeopleSystem, Scene {
       for (let s = w.s0; s < w.s1; s += PLOT) { const e = Math.min(w.s1, s + PLOT), m = w.at((s + e) / 2, 1, sp), k = this.keen(m.x, m.z) * (w.edge.id < this.host.map.graph.edges.length || this.worth(m.x, m.z) > 1 ? 1 : 0.12) /* hardly anybody is spared for a square that cannot be seen from here */, want = ((e - s) / 100) * THICK * walkers * w.busy * k; plots.push({ way: w, s0: s, s1: e, x: m.x, z: m.z, want, have: 0 }); sum += want; const d = Math.hypot(m.x - cab.x, m.z - cab.z); if (d < near) { near = d; here = w; } }
     }
     if (here) this.area = this.road.net.areaOf(here.edge); this.demand = this.demandAt(this.area); this.count();
-    const most = MOST * this.host.density.people - this.standing, scale = Math.min(this.host.density.people, sum > 0 ? most / sum : 0); for (const p of plots) p.want *= Math.max(0, scale); this.total = sum * Math.max(0, scale);
+    const most = MOST * this.host.density.people - this.standing, scale = Math.min(this.host.density.people, sum > 0 ? most / sum : 0); for (const p of plots) p.want *= Math.max(0, scale); this.total = sum * Math.max(0, scale); const { minutes, month } = this.host.clock, short = 2.4 * Math.cos(((month - 0.5) * Math.PI) / 6), { weather: sky } = this.host; this.photogenic = minutes > 420 + 45 * short && minutes < 1170 - 75 * short && sky.rain < 0.06 && sky.fog < 0.4 && SIGHTS.some((s) => Math.hypot(s.x - cab.x, s.z - cab.z) < s.from + 170);
     this.sites.survey(cab.x + this.fx * 20, cab.z + this.fz * 20, 165, live); this.indoors = clamp(0.06 + (this.passing - this.total) / Math.max(40, this.total), 0.03, 0.45);
   }
   private count(): void {
@@ -180,7 +189,7 @@ export class Crowd implements PeopleSystem, Scene {
     }
     if (this.feet.at(x, z, w.level) || this.occupied(x, z, 0.7) || this.dodge.inPath(x, z)) return;
     if (!anywhere && rng() < 0.7) dir = (this.host.cab.x - x) * a.fx + (this.host.cab.z - z) * a.fz > 0 ? 1 : -1; // most of them walk into view, not out of it
-    const p = this.stroll(w, s, v, dir, x, z); if (!p) return; q.have += 1 + p.led; this.passing += 1 + p.led;
+    const p = this.stroll(w, s, v, dir, x, z); if (!p) return; if (anywhere && this.photogenic && !p.led && rng() < 0.1) this.pause(p); q.have += 1 + p.led; this.passing += 1 + p.led;
   }
 
   /** Out of a wide door into the street, alone or with somebody. False when there is no room on the step. */
@@ -198,7 +207,10 @@ export class Crowd implements PeopleSystem, Scene {
   private stroll(w: Way, s: number, v: number, dir: 1 | -1, x: number, z: number): Person | null {
     const { rng } = this, area = this.road.net.areaOf(w.edge), a = w.at(s, v, sp), h = Math.atan2(a.fx * dir, -a.fz * dir), ux = a.ux, uz = a.uz, fx = a.fx * dir, fz = a.fz * dir, room = a.w, p = this.born(x, z, h, w.level, area); if (!p) return null;
     const set = (q: Person, sv: number): void => { q.way = w; q.s = s; q.v = sv; q.dir = dir; q.vx = q.wx = fx * q.pace; q.vz = q.wz = fz * q.pace; q.speed = q.pace; q.begin(Do.Walk); this.dress(q); q.shown = 9; this.dress(q); }; this.walk.aim(p, w, dir);
-    if (rng() < this.demandAt(area).pairs * 0.55) {
+    if (TRIPS.has(area) && this.trips && rng() < 0.012 && this.room > 12 && w.typ > 1.6 && !this.people.some((q) => q.live && q.school)) {
+      // Two by two behind the teacher, and another grown-up at the end.
+      p.pace = 1.02; p.late = p.drunk = false; p.school = true; for (let k = 1, n = 5 + 2 * Math.floor(2 * rng()); k <= n; k++) { const last = k === n, row = (k + 1) >> 1, beside = last ? 0 : k & 1 ? 0.34 : -0.34, sv = clamp(v + beside, 0, room), X = x + ux * (sv - v) - fx * 0.8 * row, Z = z + uz * (sv - v) - fz * 0.8 * row; if (this.feet.at(X, Z, w.level) || !this.feet.clear(x, z, X, Z, w.level)) continue; const q = this.born(X, Z, h, w.level, area); if (!q) break; q.lead = p; q.beside = beside; q.rank = row; q.school = true; q.underTen = !last; q.drunk = q.late = false; q.pace = p.pace; p.led++; set(q, sv); }
+    } else if (rng() < this.demandAt(area).pairs * 0.55) {
       p.pace = Math.min(p.pace, 1.08 + 0.16 * rng()); p.late = false; const small = !p.drunk && rng() < this.demandAt(area).families, n = Math.min(this.room, rng() < 0.74 ? 1 : rng() < 0.75 ? 2 : 3), first = v + 0.62 <= room ? 1 : -1;
       for (let k = 1; k <= n; k++) { const beside = k === 3 ? 0 : (k === 1 ? first : -first) * 0.62, sv = clamp(v + beside, 0, room), side = Math.abs(sv - v) > 0.42, X = x + ux * (side ? sv - v : 0) - fx * (side ? 0 : 0.8 * k), Z = z + uz * (side ? sv - v : 0) - fz * (side ? 0 : 0.8 * k); if (this.feet.at(X, Z, w.level) || !this.feet.clear(x, z, X, Z, w.level)) continue; const q = this.born(X, Z, h, w.level, area); if (!q) break; q.lead = p; q.beside = beside; q.rank = k; q.drunk = p.drunk; if (k === 1 && small) { q.underTen = true; p.pace = Math.min(p.pace, 1.02); } q.pace = p.pace; q.late = false; p.led++; set(q, side ? sv : v); }
     }

@@ -14,7 +14,7 @@ import { specFor, type Spec } from './style';
  * Places everyone knows, by map id. `adapt` mends the record and picks the look; `decorate` adds what no generator would: the screens at
  * Piccadilly Circus, columns, domes and statues, street stalls, and floodlight that comes up from the ledges.
  */
-const SCREENS = 153661809, PAVILION = 369245408, PORTICO = 381538676, CRITERION = 149173459, LILLYWHITES = 153661783, COVENTRY = 153661791, SWAN = 183994034, SWAN_TWICE = 289660524, ROYAL = 290406000, FOUNTAIN = 583928480, TICKETS = 123346909, SOUVENIRS = 123346913, TURRETS = [381538692, 381538693];
+const SCREENS = 153661809, PAVILION = 369245408, PORTICO = 381538676, CRITERION = 149173459, LILLYWHITES = 153661783, COVENTRY = 153661791, /** Swan & Edgar's, 1 Piccadilly Circus. */ SWAN = 289660524, ROYAL = 290406000, FOUNTAIN = 583928480, TICKETS = 123346909, SOUVENIRS = 123346913, TURRETS = [381538692, 381538693];
 
 const PORTLAND: RGB = [1.2, 1.08, .91], CREAM: RGB = [1.3, 1.18, 1], WHITE: RGB = [.78, .77, .72];
 const ashlar = (tint: RGB): Skin => ({ layer: 'stone-ashlar', tint, dirt: .14 }), smooth = (tint: RGB): Skin => ({ layer: 'stone-smooth', tint, dirt: .16 });
@@ -73,15 +73,14 @@ const first = (g: Geo, slot: number): [vertex: number, index: number] => { let i
 export const unhung = (x: number, z: number): boolean => hyp(x + 442.3, z + 645.8) < 4.5 || hyp(x + 418.6, z + 670.2) < 4 || hyp(x + 478.9, z + 641.2) < 3;
 /** Extra geometry on particular buildings, after the generated front. The frame is the tile's. */
 export function decorate(g: Geo, lod: Lod, b: Building, c: BuildCtx, lines: readonly number[]): void {
-  const id = b.id; if (id === SWAN_TWICE || id === FOUNTAIN || id === PORTICO || id === TICKETS || id === SOUVENIRS || TURRETS.includes(id)) {
+  const id = b.id; if (id === FOUNTAIN || id === PORTICO || id === TICKETS || id === SOUVENIRS || TURRETS.includes(id)) {
     [g.nv, g.ni] = first(g, c.slot); // built by hand instead, or stands somewhere else already
-    if (id === TICKETS) stall(g, lod, b, c, 20.22, -1.15, 'theatre', 'THEATRE TICKETS', [.012, .03, .11], [1, .84, .3]); else if (id === SOUVENIRS) stall(g, lod, b, c, 20.36, 0, 'supermarket', 'LONDON SOUVENIRS', [.42, .01, .012], [1, .95, .85]); else if (id !== SWAN_TWICE && id !== FOUNTAIN && id !== PORTICO) turret(g, lod, b, c); return;
+    if (id === TICKETS) stall(g, lod, b, c, 20.22, -1.15, 'theatre', 'THEATRE TICKETS', [.012, .03, .11], [1, .84, .3]); else if (id === SOUVENIRS) stall(g, lod, b, c, 20.36, 0, 'supermarket', 'LONDON SOUVENIRS', [.42, .01, .012], [1, .95, .85]); else if (id !== FOUNTAIN && id !== PORTICO) turret(g, lod, b, c); return;
   }
   const light = lightOf(b), house = HOUSES[id], ws = walls(b, c), H = b.eaves - b.base, n = lines.length - 1; if (!light) { if (house) theatre(g, lod, b, c, ws, house); return; }
   if (id === PAVILION) pavilion(g, lod, b, c, ws, lines); if (id === ROYAL && b.edges.length === 17) fireOffice(g, lod, b, c, ws, lines);
   late(g, b, c); lightUp(g, b, c, ws, light, lines[1], lines[id === PAVILION ? 3 : Math.max(1, n - 1)], H);
   if (house) theatre(g, lod, b, c, ws, house); if (id === ROYAL && b.edges.length === 17) { const w = ws[5]; g.push(); g.wall(w.ax, b.eaves - 1, w.az, w.tx, w.tz); g.move(w.L / 2, 0, -5); dome(g, lod, 8.4, 7.4, 6.2, PORTLAND); g.pop(); }
-  if (id === SWAN) { const w = ws[0]; for (const x of [3.9, w.L - 3.9]) { g.push(); g.wall(w.ax, b.eaves - 1, w.az, w.tx, w.tz); g.move(x, 0, -4.1); dome(g, lod, 7, 7, 5.8, PORTLAND); g.pop(); } }
   if (id === SCREENS) screens(g, lod, b, c); if (id === 149173471) for (const [k, x] of [[1, 6], [12, 3.2]]) { const w = ws[k]; g.push(); g.wall(w.ax, b.eaves - .6, w.az, w.tx, w.tz); g.move(x, 0, -2.6); dome(g, lod, 4.6, 4.6, 4.4, PORTLAND); g.pop(); }
 }
 

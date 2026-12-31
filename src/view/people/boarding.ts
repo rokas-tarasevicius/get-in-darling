@@ -1,10 +1,15 @@
 import type { Ped, CabState } from '../../contracts/sim';
 import { cast, lookFor, walkingChild, type Look } from './cast';
+import { HI_VIS, VEST, type When } from './wardrobe';
 
 /** A hail from the crowd is given a script (and therefore a new speaker ID)
  * at the door. Follow that person's full seed across the change of ID. */
 export class Boarding {
-  private incoming?: { seed: number; until: number };
+  /** What time of year it is: people dress for it. */
+  when?: When;
+  /** What everybody in the street was last seen in, so that they get in as they stood there. */
+  private worn = new WeakMap<Ped, { seed: number; look: Look }>();
+  private incoming?: { seed: number; look?: Look; until: number };
   private riding?: { id: string; look: Look };
   private departures = new WeakMap<Ped, { id: number; look: Look }>();
 
@@ -22,7 +27,7 @@ export class Boarding {
         if (d < nearest) {
           nearest = d;
           // About 0.9 s between disappearing from the street and closing the door.
-          this.incoming = p.character ? undefined : { seed: p.look, until: time + 2 };
+          this.incoming = p.character ? undefined : { seed: p.look, look: this.worn.get(p)?.seed === p.look ? this.worn.get(p)!.look : undefined, until: time + 2 };
         }
       }
       if (p.anim === 'exit' && this.riding?.id === p.character) this.departures.set(p, { id: p.id, look: this.riding.look });
@@ -30,21 +35,26 @@ export class Boarding {
   }
 
   street(p: Ped) {
-    if (p.underTen && !p.character) return walkingChild(p.look);
+    if (p.underTen && !p.character) return walkingChild(p.look, this.when, p.school);
     const leaving = this.departures.get(p);
-    return leaving?.id === p.id ? leaving.look : lookFor(p.character, p.look);
+    return leaving?.id === p.id ? leaving.look : inVest(lookFor(p.character, p.look, this.when), p.school);
+  }
+  wears(p: Ped, look: Look) {
+    if (!p.character) this.worn.set(p, { seed: p.look, look });
   }
 
   seat(ids: readonly string[]) {
     if (ids.length && this.incoming) {
-      this.riding = Object.hasOwn(cast, ids[0]) ? undefined : { id: ids[0], look: lookFor('', this.incoming.seed) };
+      this.riding = Object.hasOwn(cast, ids[0]) ? undefined : { id: ids[0], look: this.incoming.look ?? lookFor('', this.incoming.seed, this.when) };
       this.incoming = undefined;
     }
     if (this.riding && !ids.includes(this.riding.id)) this.riding = undefined;
-    return ids.map((id) => (this.riding?.id === id ? this.riding.look : lookFor(id)));
+    return ids.map((id) => (this.riding?.id === id ? this.riding.look : lookFor(id, 0, this.when)));
   }
 }
 
+/** Teachers wear the same vest as the class. */
+const inVest = (l: Look, school?: boolean): Look => (school && l.wear ? { ...l, wear: { ...l.wear, top: VEST, accent: 0xe4e6e4, inner: l.wear.top < 0 ? 0x3e4d61 : l.wear.top, pattern: HI_VIS, bulk: 0.008 } } : l);
 const manifests = new WeakMap<object, Boarding>();
 export function boarding(city: object): Boarding {
   let manifest = manifests.get(city);

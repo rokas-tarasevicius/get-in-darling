@@ -63,7 +63,7 @@ export const SKY_CHEAP_FN = /* glsl */`
 float skyM(float c){ float m=1./(1.+45.*(1.-c)); return m*sqrt(m); }
 vec3 skyClear(vec3 d,float y){
   float g1=1.-exp(-uSkyA.x/1.012), t=clamp((1.-exp(-uSkyA.x/(y+.012))-g1)/(1.-g1),0.,1.), q=.5+.5*dot(d.xz,uSkySunXZ)/max(length(d.xz),1e-4);
-  return mix(uSkyZen,mix(uSkyAnti,uSkySide,q*q),t)+uSkyGlow*skyM(dot(d,uSkySun));
+  return mix(uSkyZen,mix(uSkyAnti,uSkySide,q*q),t*(1.-vec3(.30,.08,.10)*(1.-t)))+uSkyGlow*skyM(dot(d,uSkySun));
 }
 /** A bright sky is held back a little, as a phone camera does. */
 vec3 skySoft(vec3 c){ return c/(1.+SOFT_K*dot(c,vec3(.2126,.7152,.0722))); }
@@ -80,7 +80,7 @@ vec3 skyApprox(vec3 d){
 
 export const SKY_FN = `${SKY_CHEAP_FN}${/* glsl */`
 #ifndef SKY_STEPS
-#define SKY_STEPS 9
+#define SKY_STEPS 28
 #endif
 #ifndef SKY_JIT
 #define SKY_JIT 0.
@@ -90,6 +90,8 @@ float skyHash(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33)
 float skyFar(float y,float H){ const float R=3.2e5; return sqrt(R*R*y*y+2.*R*H)-R*y; }
 /** Heaped cloud, 0 to 1, evenly spread: more than 1-cover is cloud. */
 float skyHeap(vec2 p,float lod){ return textureLod(tSkyNoise,p/5400.,lod).r*.7+textureLod(tSkyNoise,p.yx*vec2(1.,-1.)/21000.+.31,lod-2.).a*.3; }
+/** Height of a heap over a point, as a share of the layer: domes with steep sides. Below nothing where there is none, the further from one the lower. */
+float skyTop(float n){ return n>0.?1.-exp(-10.*n):10.*n; }
 vec3 skyFull(vec3 d){
   float y=max(d.y,0.), cs=dot(d,uSkySun), px=max(length(fwidth(d)),2e-4), hl=max(length(d.xz),1e-4); vec2 az=d.xz/hl;
   vec3 L=skyClear(d,y);
@@ -106,13 +108,15 @@ vec3 skyFull(vec3 d){
     vec3 face=vec3(1.,.97,.9)*mix(1.,.5,sea)*(.72+.5*pit)*(.82+.18*sqrt(max(0.,1.-rr))); L=mix(L,max(L,L*.4+uSkyB.w*face*(lit+.004)),edge*smoothstep(-.004,.006,d.y));
   }
   // Sun, with a darker rim. Kept apart: it must stay far brighter than white, for the bloom.
+  // The glare round it, as in any lens and any air.
+  if(cs>.8) L+=uSkyGlow*(15./(1.+1500.*(1.-cs))+1.8/(1.+150.*(1.-cs)))*smoothstep(.8,.94,cs);
   vec3 disc=vec3(0.);
   float sr=length(cross(d,uSkySun))/.00465; if(cs>0.&&sr<1.6){ float top=max(uSkyDisc.r,max(uSkyDisc.g,uSkyDisc.b)); disc=uSkyDisc/max(top,1e-5)*min(top*2.2e4,60.)*smoothstep(1.+px/.00465*.7,1.-px/.00465*.7,sr)*(.45+.55*sqrt(max(0.,1.-min(1.,sr*sr)))); }
 
   float seen=exp(-uSkyA.z/(y+.004)), near=1./(1.+45.*(1.-cs)), moonNear=1./(1.+260.*(1.-cm)); vec3 flash=uSkyFlash*(.25+1.1*pow(max(dot(d,uSkyFlashDir),0.),3.));
   if(seen>.02){
     // High ice cloud, drawn out along the wind.
-    float hi=uSkyB.z*(1.-uSkyB.x); vec2 wd=normalize(uSkyDrift.zw+vec2(1e-3,0.));
+    float hi=uSkyB.z*(1.-uSkyB.x); const vec2 wd=vec2(.928,.371); /* always the same: taken from how far they had drifted, the streaks swung round within the first minute */
     if(hi>.003){
       float t=skyFar(y,7000.); vec2 p=az*t+uSkyDrift.zw; float lod=log2(max(px*t/sqrt(y+.02)*N_TEX/30000.,1e-3)); vec2 b=(textureLod(tSkyNoise,p/61000.,lod-1.).ga-.5); p+=b*2600.; p=vec2(dot(p,wd)/46000.,dot(p,vec2(-wd.y,wd.x))/12500.);
       float s=textureLod(tSkyNoise,p,lod+1.).a*.62+textureLod(tSkyNoise,p*vec2(2.1,3.3)+.2,lod+2.).a*.38, a=smoothstep(.46,1.05,s+b.x*.5)*hi*smoothstep(0.,.1,y); L=mix(L,uSkyHigh*(1.+2.2*near)+uSkyCity*.25+uSkyMoonCol*24.*moonNear,a);
@@ -120,21 +124,24 @@ vec3 skyFull(vec3 d){
     float cover=uSkyA.y, solid=uSkyB.x, heavy=uSkyB.y, t=skyFar(y,950.), lod=log2(max(px*t/sqrt(y+.01)*N_TEX/5400.,1e-3)); vec2 p=az*t+uSkyDrift.xy;
     vec4 C=vec4(0.);
     if(cover>.01&&solid<.995){
-      // Broken cloud: heaps with flat grey bases, seen from below and from the side. The ray climbs through them in a few steps and gathers what light they pass on.
-      float cut=1.-cover*.93, deep=mix(420.,620.,cover), span=min(deep/max(y,.02),2600.), ds=span/float(SKY_STEPS), sunUp=max(uSkySun.y,0.), low=1.-smoothstep(0.,.22,sunUp), lx=mix(170.,430.,low), T=1.; vec3 sum=vec3(0.);
-      float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uSkyDrift.x*.37+SKY_JIT);
+      // Broken cloud: heaps with flat grey bases and cauliflower tops. The ray climbs from the base to the top of the layer: in long strides through clear air, in short ones inside a cloud.
+      // The field says how high the cloud stands over a point (skyTop); finer and finer curls push its surface out and in, and what is left at the rim is thin.
+      float cut=1.-cover*.93, deep=mix(460.,640.,cover), rise=max(y,.05)/hl, far=min(deep/rise,4600.), sunUp=clamp(uSkySun.y,.0,1.), low=1.-smoothstep(0.,.22,sunUp), T=1., ds=clamp(far/36.,30.,90.), w=textureLod(tSkyNoise,p.yx*vec2(1.,-1.)/21000.+.31,lod-2.).a*.3-cut; vec3 sum=vec3(0.);
+      vec2 toSun=uSkySunXZ*sqrt(1.-sunUp*sunUp); float up=sunUp/deep, s=ds*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uSkyDrift.x*.37+SKY_JIT), blaze=near*(1.+.8*low);
       for(int i=0;i<SKY_STEPS;i++){
-        float f=(float(i)+j)/float(SKY_STEPS), h=f*span*y/deep; vec2 q=p+az*span*f; float n=skyHeap(q,lod)-cut; if(n<-.05) continue;
-        // Finer and finer curls eat into the thin parts, more so higher up, where the air tears at them.
-        float curl=textureLod(tSkyNoise,q/1500.+h*.35,lod+1.8).b*.58+textureLod(tSkyNoise,q/540.-h*.6,lod+3.2).b*.42-.5, d=n*1.2-h*h*.34-h*.10+curl*(.10+.16*h); if(d<=0.) continue;
-        float beside=max(0.,textureLod(tSkyNoise,(q+uSkySunXZ*lx)/5400.,lod+.5).r*.7+.15-cut), above=max(0.,n*1.2-h*h*.34-h*.10), dark=mix(above*5.5,beside*(4.2+2.6*low)*(1.-.45*low*(1.-h)),mix(.35,1.,low))+d*1.3;
-        float sun=exp(-dark)*(.8+1.5*near*(1.-.6*min(1.,d*3.)))+.10*low*(1.-h), a=1.-exp(-min(d*6.5,1.)*ds*.0125);
-        vec3 c=uSkyShade*(.80+.75*h+curl*.35)+max(uSkyLit-uSkyShade,vec3(0.))*1.25*sun+uSkyCity*(1.14-.6*h)*(.86+curl*.35)+uSkyMoonCol*(1.2+26.*moonNear*exp(-dark));
-        sum+=T*a*c; T*=1.-a; if(T<.02) break;
+        if(s>far) break; vec2 q=p+az*s; float h=s*rise/deep, n=textureLod(tSkyNoise,q/5400.,lod).r*.7+w, d=skyTop(n)-h; if(d<-.24){ s+=ds*floor(clamp(-n*640./ds,1.,7.)) /* whole steps only: a stride that ends right at the cloud would draw its rim in stripes */; continue; }
+        float big=textureLod(tSkyNoise,q/1650.+h*.30,max(lod+1.7,1.6)).b-.5, fine=textureLod(tSkyNoise,q/560.-h*.75,max(lod+3.3,2.2)).b-.5, curl=big*.62+fine*.38; d+=curl*(.62+.25*h);
+        float rho=smoothstep(0.,.42,d)*smoothstep(-.03,.06,h+fine*.05); if(rho>.004){
+          // What stands between here and the sun, near and further on. Light that has been turned aside many times still gets through a thick cloud.
+          vec2 q1=q+toSun*90., q2=q+toSun*300.; float d1=skyTop(textureLod(tSkyNoise,q1/5400.,lod).r*.7+w)-h-90.*up+curl*.45, d2=skyTop(textureLod(tSkyNoise,q2/5400.,lod+.6).r*.7+w)-h-300.*up;
+          float od=rho*.22+clamp(d1*2.2,0.,1.)*.62+clamp(d2*1.8,0.,1.)*.95, sun=.72*exp(-od)+.28*exp(-od*.25), fold=clamp(.86+curl*1.7,.42,1.3);
+          vec3 c=uSkyShade*(.66+.8*h)*mix(1.,fold,.7)+max(uSkyLit-uSkyShade,vec3(0.))*sun*fold*(1.+2.2*blaze*(1.-.75*rho))+uSkyCity*(1.14-.6*h)*(.86+curl*.35)+uSkyMoonCol*(1.2+26.*moonNear*exp(-od));
+          float go=ds*(2.4-1.4*T), a=1.-exp(-rho*go/hl*.017); sum+=T*a*c; T*=1.-a; s+=go; /* what lies behind the first of it counts for less */ if(T<.06) break;
+        } else s+=ds;
       }
-      C=vec4(sum,1.-T);
+      C=vec4(sum,1.-T); if(T<.06) C/=C.a; // stopped early: what is left is cloud as well
       // Far off the heaps run together.
-      C=mix(C,vec4(mix(uSkyCloudLo,uSkyCloudHi,y),1.)*(1.-pow(1.-cover,2.2)),smoothstep(.13,.03,y));
+      C=mix(C,vec4(mix(uSkyCloudLo,uSkyCloudHi,y),1.)*(1.-pow(1.-cover,2.2)),smoothstep(.10,.02,y));
     }
     if(solid>.005){
       // One sheet of heaps grown together, as over London on most days: dark bellies where it is thick, bright seams where it is thin, and here and there a gap.
@@ -157,14 +164,18 @@ vec3 skyFull(vec3 d){
 }
 `.replaceAll('N_TEX', `${N}.`)}`;
 
+/** What is brighter than `top` is held back by so much, and gives up some of its colour on the way, as on film. */
+export function hold(c: Color, top: number, by: number, pale: number): void {
+  const l = .2126 * c.r + .7152 * c.g + .0722 * c.b; if (l <= top) return; const k = (top / l) ** by, q = pale * (1 - top / l); c.setRGB((c.r + (l - c.r) * q) * k, (c.g + (l - c.g) * q) * k, (c.b + (l - c.b) * q) * k);
+}
 /** Cover of the closed sheet: it has gaps until the weather is grey right through. */
 const sheet = (cover: number): number => Math.min(1.3, .5 + .5 * cover + Math.max(0, cover - .86) * 3);
 /** Full-screen triangle at the far plane. Works with whatever camera draws it. */
 export class SkyDome {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   private last = -1; private readonly drift = [3100, 900, 500, 200]; private bolt = 0; private strikes = 0;
-  /** `steps` is the length of the march through broken cloud: 9 is good, 5 will do on a phone. `jit` is another number from 0 to 1 in every picture. */
-  constructor(steps = 9, jit: { value: number } = { value: 0 }) {
+  /** `steps` is the length of the march through broken cloud: 28 is good, 20 will do on a phone. `jit` is another number from 0 to 1 in every picture. */
+  constructor(steps = 28, jit: { value: number } = { value: 0 }) {
     skyUniforms.tSkyNoise.value ??= cloudNoise();
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, 3, -1, 1, -1, 3, 1]), 3));
     const m = new ShaderMaterial({
@@ -184,9 +195,13 @@ export class SkyDome {
    */
   update(env: LightEnv, w: WeatherState, time: number, _camera: PerspectiveCamera, gain = 1, plain = false): void {
     const s = skyState(env), u = skyUniforms, e = env.exposure * gain, dt = this.last < 0 ? 0 : Math.min(1, Math.max(0, time - this.last)); this.last = time; this.step += dt;
-    const put = (o: { value: Color }, c: Color): void => { o.value.copy(c).multiplyScalar(e); };
+    const lum = (c: Color): number => .2126 * c.r + .7152 * c.g + .0722 * c.b, put = (o: { value: Color }, c: Color): void => { o.value.copy(c).multiplyScalar(e); };
     put(u.uSkyZen, s.zen); put(u.uSkyAnti, s.anti); put(u.uSkySide, s.side); put(u.uSkyGlow, s.glow); put(u.uSkyCloudHi, s.cloudHi); put(u.uSkyCloudLo, s.cloudLo); put(u.uSkyLit, s.lit); put(u.uSkyShade, s.shade); put(u.uSkyCity, s.city); put(u.uSkyMist, s.mist); put(u.uSkyHigh, s.high); put(u.uSkyHaze, env.haze); put(u.uSkyDisc, s.disc); put(u.uSkyMoonCol, s.moonCol);
-    const lum = (c: Color): number => .2126 * c.r + .7152 * c.g + .0722 * c.b, all = s.cover * (.35 + .65 * s.solid), mean = ((lum(s.cloudHi) * .6 + lum(s.cloudLo) * .4) * all + (lum(s.zen) * .35 + lum(s.side) * .35 + lum(s.anti) * .3) * (1 - all)) * e, seen = mean / (1 + SOFT * mean);
+    const all = s.cover * (.35 + .65 * s.solid), mean = ((lum(s.cloudHi) * .6 + lum(s.cloudLo) * .4) * all + (lum(s.zen) * .35 + lum(s.side) * .35 + lum(s.anti) * .3) * (1 - all)) * e, seen = mean / (1 + SOFT * mean);
+    // A cloud in low sun is ten times as bright as the street, and plain yellow without a fold in it if it is let.
+    for (const [c, top] of [[u.uSkyLit.value, 4.6], [u.uSkyHigh.value, 2.6]] as const) hold(c, top, .8, 1);
+    // The film is balanced for the shade while the sun is low (`balance` in core/post.ts), which takes the blue out of the sky as well. The eye knows better.
+    const t = Math.min(1, Math.max(0, (.46 - s.sun.y) / .3)) * Math.min(1, Math.max(0, (s.sun.y + .03) / .08)) * (1 - s.cover * .8); u.uSkyLit.value.b *= 1 + .16 * t; for (const c of [u.uSkyZen.value, u.uSkyAnti.value, u.uSkyShade.value]) { const l = lum(c), k = 1 + .30 * t; c.setRGB(Math.max(0, l + (c.r - l) * k), (l + (c.g - l) * k) * (1 + .05 * t), (l + (c.b - l) * k) * (1 + .10 * t)); }
     u.uSkyC.value.set(plain ? 1 : Math.min(1, 1.12 / Math.max(seen, .01)), sheet(s.cover), Math.min(1, lum(s.city) / Math.max(1e-9, lum(s.cloudHi)) * 1.1), plain ? 1 : this.mist);
     u.uSkySun.value.copy(s.sun); u.uSkyMoon.value.copy(s.moon); u.uSkySunXZ.value.set(s.sun.x, s.sun.z).normalize();
     // The moon's face is as bright as sunlit stone. By night that is far off the scale, so it is held where its seas still show.

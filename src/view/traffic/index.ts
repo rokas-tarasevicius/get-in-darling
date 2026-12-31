@@ -26,6 +26,8 @@ class Track extends Pose {
   rider?: Matrix4;
 }
 
+export { standIns } from './batch';
+
 export class TrafficView implements SimView {
   private materials;
   private batches = new Map<string,Batch>();

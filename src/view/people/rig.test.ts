@@ -103,3 +103,22 @@ test('the wrists of two independently moving passengers meet over their knees', 
     expect(palm.distanceTo(b.joint.LFinger2.getWorldPosition(new Vector3()))).toBeLessThan(0.05);
   }
 });
+
+test('nobody jumps from walking into standing, or from their pockets to a telephone', () => {
+  const glb = readFileSync('public/models/people/m7.glb'), doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))), group = new Group();
+  const joints: Bone[] = doc.nodes.map((n: { name: string; translation?: number[] }) => { const b = new Bone(); b.name = n.name; if (n.translation) b.position.fromArray(n.translation); return b; });
+  for (const [i, n] of doc.nodes.entries()) for (const c of n.children ?? []) joints[i].add(joints[c]);
+  group.add(joints[0]);
+  const rig = new Rig(group), at = new Vector3(), worst: Record<string, number> = {};
+  for (const manner of [0.05, 0.4, 0.8, 0.95]) {
+    rig.manner = manner;
+    const last = new Map<string, Vector3>(), acts: PedAnim[] = ['walk', 'idle', 'photo', 'talk', 'phone', 'walk', 'wait', 'walk'];
+    for (let f = 0; f < acts.length * 90; f++) {
+      const n = Math.floor(f / 90), t = f / 60;
+      rig.was = acts[n - 1]; rig.since = Math.min(1, (f % 90) / 33);
+      rig.pose(acts[n], t, t * 6, 1); group.updateMatrixWorld();
+      for (const name of ['LHand', 'RHand', 'LFoot', 'RFoot', 'Head']) { rig.joint[name].getWorldPosition(at); const p = last.get(name); if (p) worst[name] = Math.max(worst[name] ?? 0, p.distanceTo(at)); last.set(name, at.clone()); }
+    }
+  }
+  for (const [name, metres] of Object.entries(worst)) expect(metres, name).toBeLessThan(0.075); // 4.5 m/s, for a hand on its way up
+});

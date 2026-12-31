@@ -50,3 +50,8 @@ it('keeps railways clear of the roads below them', async () => {
     const t = await parseTile(readFileSync(new URL(`../public/map/tiles/${Math.floor(x / 256)}_${Math.floor(z / 256)}.blt`, import.meta.url))); expect(new GroundIndex(t.ground).at(x, z)!.y - street).toBeGreaterThan(6);
   }
 });
+it('shows road and no paving where a cab drives onto a bridge', async () => {
+  for (const [x, z] of [[595, 341], [590, 337], [334, 331], [2865, -810], [650, -748], [4298, -330]]) { // both ends of Westminster Bridge, London Bridge, Waterloo Bridge, Vaughan Way
+    const t = await parseTile(readFileSync(new URL(`../public/map/tiles/${Math.floor(x / 256)}_${Math.floor(z / 256)}.blt`, import.meta.url))); expect(new GroundIndex(t.ground).at(x, z)!.mat, `${x},${z}`).toBeLessThan(3);
+  }
+});

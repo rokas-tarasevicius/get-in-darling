@@ -1,13 +1,13 @@
 import { K, LAYER, STONE } from '../city/kit/mats';
 import { FLOOR_BLOCK, FLOOR_GUTTER, FLOOR_PAGE, FLOOR_PIXELS, FLOOR_TRUST } from '../../contracts/floor';
-import { DYN, GRID } from './shared';
+import { DYN, GRID, SNOWY } from './shared';
 
 /** Extra ground patterns, in `aExt.y` of a paving vertex. */
 export const TACTILE = 7;
 
 /** Roads, pavements, kerbs, paint and ironwork, and the street mirrored in them when they are wet. */
 export const FRAG_GROUND = /* glsl */ `
-uniform sampler2D tRefl, tSmear, tPrint; uniform vec4 uSmear[3]; uniform mat4 uReflM; uniform float uReflOn, uEcho;
+uniform sampler2D tRefl, tSmear, tPrint; uniform vec4 uSmear[3]; uniform mat4 uReflM; uniform float uReflOn, uEcho; uniform sampler2D uTracks; uniform vec2 uOrigin; uniform vec4 uCut, uCutFrame;
 /** Texture without an obvious repeat: two shifted copies blended by a slow noise. sharp below 1 keeps more grain than a pixel can hold; the temporal pass averages it. */
 void ground(vec2 uv, float L, float sharp, float least, out vec3 a, out vec4 n){
   float k=texture(tMacro,uv*.071).b*8.; float i=floor(k), f=smoothstep(.2,.8,fract(k)); vec2 o1=sin(vec2(3.,7.)*i)*.5, o2=sin(vec2(3.,7.)*(i+1.))*.5; vec2 dx=dFdx(uv)*uKeen, dy=dFdy(uv)*uKeen, ex=dx*sharp, ey=dy*sharp; held(least,dx,dy); held(least,ex,ey);
@@ -85,6 +85,8 @@ Wet lampsOn(vec3 P, vec3 N, vec3 Nf, vec3 Ns, vec3 V, float af, float ag){
   return o;
 }
 void main(){
+  /* the deck of a bridge that opens, and a dug-up road, take their own piece out of the ground (setpieces/cuts.ts) */
+  if(uCut.w>0.&&abs(vW.y-uCut.y)<uCut.w){ vec2 q=vW.xz-uCut.xz; if(abs(dot(q,uCutFrame.xy))<uCutFrame.z&&abs(dot(q,vec2(-uCutFrame.y,uCutFrame.x)))<uCutFrame.w) discard; }
   int L=int(vMat.x+.5); vec3 Ng=normalize(vN); vec3 toCam=uCam-vW; float dist=length(toCam); vec3 V=toCam/dist;
   vec2 P=vW.xz, Dx=dFdx(P), Dy=dFdy(P); float px=max(length(Dx),length(Dy));
   /* what is drawn on the road gives way to a photograph that shows the real thing */
@@ -146,7 +148,10 @@ void main(){
   /* frame of the surface, and its normals: as lit, as seen in the film, and with every stone standing proud */
   vec2 uB=tar&&!iron?P:vUv, cx=dFdx(uB), cy=dFdy(uB); vec3 q2=cross(dFdy(vW),Ng), q1=cross(Ng,dFdx(vW)), T=q2*cx.x+q1*cy.x, B=q2*cx.y+q1*cy.y; float tl=max(dot(T,T),dot(B,B)); if(tl<1e-20){ T=B=vec3(0.); } else { tl=inversesqrt(tl); T*=tl; B*=tl; } nx*=far;
   vec3 N=normalize(Ng+T*nx.x+B*nx.y);
-  float open=wat?1.:roofless(vis); /* under a bridge only what the wheels carry in is wet */ float film=wat?1.:uWet*porous*mix(.16+.34*track,1.,open); if(uSnow>.01&&!wat){ float s=open*smoothstep(.1,.5,uSnow*1.2+(m0.b-.5)*.5-road*.55*smoothstep(.3,2.,kerb)); alb=mix(alb,vec3(.78,.81,.86)*(.85+.2*m0.b),s); film*=1.-s; porous*=1.-s; rough=mix(rough,.85,s); N=normalize(mix(N,Ng,s*.8)); nx*=1.-.8*s; }
+  float open=wat?1.:roofless(vis); /* under a bridge only what the wheels carry in is wet */ float film=wat?1.:uWet*porous*mix(.16+.34*track,1.,open); if(uSnow>.01&&!wat){ float s=open*smoothstep(.1,.5,uSnow*1.2+(m0.b-.5)*.5-road*.55*smoothstep(.3,2.,kerb));
+    /* the Thames is the plain layer on the ground mesh, and snow dissolves in moving water; wheels leave prints (setpieces/tracks.ts) */
+    if(L==${LAYER.plain}) s=0.; vec2 tyres=(P-uOrigin)*${1 / SNOWY}; if(all(greaterThan(tyres,vec2(0.)))&&all(lessThan(tyres,vec2(1.)))){ float worn=texture2D(uTracks,tyres).r; s*=1.-.94*worn; film=max(film,worn*.55); }
+    alb=mix(alb,vec3(.78,.81,.86)*(.85+.2*m0.b),s); film*=1.-s; porous*=1.-s; rough=mix(rough,.85,s); N=normalize(mix(N,Ng,s*.8)); nx*=1.-.8*s; }
   /* standing water: the gutters, then dips and wheel tracks */
   float hol=.6*textureLod(tMacro,P*.052+.13,3.6).g+.4*textureLod(tMacro,P*.17+.41,3.8).g, thr=mix(1.02,.70,uPuddle), pud=smoothstep(thr-.02,thr+.075,hol*mix(.93,1.,road)+.12*track+.42*run*(.55+.8*m0.g)-(h-.5)*.09)*porous*open*step(.02,uPuddle); if(wat) pud=0.; if(setts) pud=max(pud,smoothstep(.42,.2,h)*uPuddle*1.1*porous*open);
   if(!wat) alb*=mix(1.,mix(1.,mix(.62,.30,road),grip),film)*(1.-.35*pud)*(1.-.22*film*uEcho*uLampsOn); /* where there is no mirror the shine is weaker, so the ground under it is darker */

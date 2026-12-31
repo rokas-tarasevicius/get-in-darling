@@ -16,12 +16,16 @@ import { Bones } from '../core/bones';
 import { type Performance, faceAt, shapes } from './acting';
 import { cast, type Look, seedFor } from './cast';
 import { cloth } from './cloth';
+import { dyeable, writeWear } from './dye';
 import { makeup } from './makeup';
+import type { Haberdashery } from './gear';
+import { hang } from './crowd';
 import type { Lease } from './models';
 import { sash } from './season';
 import { dress } from './props';
 import { sculpt, maturity } from './sculpt';
 import { Rig } from './rig';
+import { tailor } from './tailor';
 
 export type Motion = Pick<CabState, 'gLong' | 'gLat'>;
 const clamp = MathUtils.clamp;
@@ -34,7 +38,7 @@ const tip = new Vector3(),
  * fitted rig so all its actors share it. */
 function dye(mesh: SkinnedMesh, material: MeshStandardMaterial, look: Look, height: number, street: boolean) {
   const map = cloth(look);
-  if (!look.clothes && !look.skin && !map) return;
+  if (!look.clothes && !look.skin && !map) return tailor(material), undefined;
   const top = height > 1.8 ? 1.523 : 1.491;
   const geo = mesh.geometry;
   if (!geo.hasAttribute('bare')) {
@@ -48,50 +52,12 @@ function dye(mesh: SkinnedMesh, material: MeshStandardMaterial, look: Look, heig
       }
     geo.setAttribute('bare', new Float32BufferAttribute(bare, 1));
   }
-  const original = material.onBeforeCompile;
-  const key = material.customProgramCacheKey();
-  const window = street && look === cast.erin;
-  // The print has colours of its own, so it is told separately how dark it is inside the cab.
-  const indoors: { value: Color } = (material.userData.indoors = { value: new Color(1, 1, 1) });
-  material.customProgramCacheKey = () => key + '-wardrobe' + !!map + window;
-  material.onBeforeCompile = function (shader, renderer) {
-    original.call(this, shader, renderer);
-    shader.uniforms.clothDye = { value: new Color(look.clothes ?? 0xffffff) };
-    shader.uniforms.skinDye = { value: new Color(look.skin ?? 0xffffff) };
-    if (map) {
-      shader.uniforms.indoors = indoors;
-      shader.uniforms.panel = { value: map };
-      shader.uniforms.panelTop = { value: top };
-      shader.uniforms.panelSide = { value: street ? 1 : -1 };
-      shader.uniforms.sleeves = { value: look.outfit === 'tweed' || look.outfit === 'sari' ? 0 : 1 };
-    }
-    shader.vertexShader =
-      `attribute float bare; varying float skinMask;
-       varying vec3 garment;
-       uniform float panelTop, panelSide;
-` +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-       skinMask=bare;
-       garment=vec3(.5+position.x*panelSide/.512, 1.+(position.y-panelTop)/.512,position.z);`
-      );
-    const print = map
-      ? `
-        ${window ? 'if(garment.y < .156)discard;' : ''}
-        vec4 clothSample = texture2D(panel, garment.xy);
-        float coverage=clothSample.a*(1.-smoothstep(.05,.8,skinMask))*smoothstep(0.,.048,garment.y);
-        coverage*=max(sleeves,1.-smoothstep(.31,.38,abs(garment.x-.5)));
-        float fibres=.69+.42*sqrt(max(.0,dot(diffuseColor.rgb,vec3(.33))));
-        diffuseColor.rgb=mix(diffuseColor.rgb,clothSample.rgb*indoors*fibres,coverage);`
-      : '';
-    shader.fragmentShader =
-      'uniform vec3 clothDye, skinDye, indoors; varying float skinMask; varying vec3 garment; uniform float sleeves; uniform sampler2D panel;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        '#include <map_fragment>\n diffuseColor.rgb*=mix(clothDye,skinDye,skinMask);' + print
-      );
-  };
+  const tailored = look.outfit === 'tweed' || look.outfit === 'sari';
+  tailor(material, {
+    cloth: look.clothes,
+    skin: look.skin,
+    print: map && { map, top, side: street ? 1 : -1, sleeves: !tailored, hole: street && look === cast.erin },
+  });
   return map;
 }
 
@@ -144,12 +110,15 @@ export class Actor {
     j.Spine.scale.z = 1 + (build - 1) * 0.94;
     j.Spine2.scale.z = 1 / Math.sqrt(j.Spine.scale.z);
     j.Head.scale.z *= j.Spine2.scale.z;
+    const worn: number[] | undefined = look.wear ? [] : undefined;
+    if (worn) writeWear(look, worn, 0);
     model.traverse((o) => {
       if (!(o instanceof SkinnedMesh)) return;
       if (o.morphTargetDictionary) this.faceMeshes.push(o);
       const m: MeshStandardMaterial = (o.material = o.material.clone());
       if (m.name === 'head') o.geometry = sculpt(o.geometry, look);
-      if (m.name === 'body') {
+      const photo = m.map;
+      if (m.name === 'body' && !look.wear) {
         const map = dye(o, m, look, this.rig.height, !!city);
         if (map) this.maps.push(map);
       }
@@ -157,7 +126,7 @@ export class Actor {
         const tex = makeup(m.map, look, m.name === 'opacity');
         if (tex !== m.map) this.maps.push(tex);
         m.map = tex;
-        if (m.name === 'head') m.color.set(look.skin ?? 0xffffff);
+        if (m.name === 'head') m.color.set(look.wear ? 0xffffff : (look.skin ?? 0xffffff));
         else {
           // Keep thin wisps at MSAA edges. A blended second side softens the
           // close-up cards but isn't worth an extra street draw.
@@ -166,6 +135,8 @@ export class Actor {
           m.depthWrite = true;
         }
       }
+      if (worn) dyeable(m, photo, worn);
+      else if (m.name !== 'body') tailor(m);
       // SkinnedMesh's default bounding sphere caches the first frame (including a seated pose).
       o.frustumCulled = false;
     });
@@ -280,7 +251,20 @@ export class Actor {
     }
   }
 
-  street(anim: PedAnim, time: number, phase: number, transition: number, dt: number, still = false) {
+  /** Rucksack, hat, telephone: the same ones as in the crowd. After `street`, with the root in its place. */
+  carry(shop: Haberdashery, anim: PedAnim, distance: number) {
+    if (!this.look.gear) return;
+    this.root.updateWorldMatrix(true, false);
+    hang(shop, this.rig, this.look, anim, distance, this.root.matrixWorld, (b, to) => {
+      b.updateWorldMatrix(true, false);
+      return to.copy(b.matrixWorld);
+    });
+  }
+
+  street(anim: PedAnim, time: number, phase: number, transition: number, dt: number, still = false, manner = 0.5, was?: PedAnim, since = 1) {
+    if (this.look.wear) this.rig.manner = manner;
+    this.rig.was = was;
+    this.rig.since = since;
     if (this.look.age < 18 && !['idle', 'wait', 'walk', 'run', 'hail', 'enter', 'exit', 'sit'].includes(anim))
       anim = 'idle';
     if (this.look.props?.includes('wheels')) anim = 'sit';

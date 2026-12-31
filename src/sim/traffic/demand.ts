@@ -331,6 +331,8 @@ const BRINGS = [0.02, 0.02, 0.3, 0.12, 0, 0.12, 0.5, 0.25, 0.75, 0, 1];
 const holidays = (d: LondonDay): boolean => sort(d) > 0 || d.month === 8 || (d.month === 7 && d.day > 22) || (d.month === 12 && d.day > 19) || (d.month === 1 && d.day < 5) || (d.month === 4 && d.day < 13);
 
 /** The school run, 0 to 1: there by ten to nine, home from a quarter past three. */
+/** Classes are out with their teachers: a school day, between the register and the bell. */
+export const schoolTrips = (c: Clock): boolean => { const d = today(c); return !holidays(d) && d.hour > 9.6 && d.hour < 14.7; };
 const schoolRun = (d: LondonDay): number => (holidays(d) ? 0 : burst(d.hour, 7.9, 8.6, 9.15) + 0.9 * burst(d.hour, 14.9, 15.4, 16.6));
 /** The pavement outside a full theatre, 0 to 1: in for half past seven and out at ten; on matinee days in for half past two and out at five. */
 const showTime = (d: LondonDay): number => {

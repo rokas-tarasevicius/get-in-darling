@@ -15,7 +15,7 @@ export const TWO = new Set<VehicleKind>(['cycle', 'ebike', 'moped']);
 
 /** What someone on foot is up to, by colour. */
 export const MOOD: Record<PedAnim, string> = {
-  walk: '#f5ecd8', run: '#ffd23f', idle: '#c4bcae', wait: '#a9d6ff', talk: '#bfe39a', phone: '#59c3ff', hail: '#ff9f1c', drunk: '#c987ff', sit: '#a98f73', smoke: '#9da4ab', dance: '#ff77d4', umbrella: '#9fb4ff', enter: '#63dc8b', exit: '#63dc8b', fall: '#ff4d4d', dive: '#ff3b30', fist: '#ff3b30',
+  walk: '#f5ecd8', run: '#ffd23f', idle: '#c4bcae', wait: '#a9d6ff', talk: '#bfe39a', phone: '#59c3ff', hail: '#ff9f1c', drunk: '#c987ff', sit: '#a98f73', smoke: '#9da4ab', dance: '#ff77d4', umbrella: '#9fb4ff', photo: '#59ffe0', enter: '#63dc8b', exit: '#63dc8b', fall: '#ff4d4d', dive: '#ff3b30', fist: '#ff3b30',
 };
 const BROLLIES = ['#23262c', '#2d3e5c', '#7a2f3a', '#31564a', '#c7a545', '#5a4a72', '#cfd4d8'];
 

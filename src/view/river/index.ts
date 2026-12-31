@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Euler, Frustum, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Sphere, Vector3, type MeshStandardMaterial, type ShaderMaterial } from 'three';
 import type { Boat, SimWorld } from '../../contracts';
 import type { CityView, FrameInput, Quality, SimView } from '../contracts';
+import { later, scrap } from '../core/forge';
 import { U } from '../core/shared';
 import { firstOf, homeOf, secondOf } from './colours';
 import { Bed } from './bed';
@@ -25,7 +26,10 @@ const FLOOD: Record<string, number> = { belfast: 0.5, tattershall: 0.3, wellingt
 const LAMPS: Partial<Record<Boat['kind'], readonly [side: number, sideAlong: number, sideUp: number, mast: number, mastAlong: number]>> = { clipper: [0.48, 0.25, 3.35, 5.8, 0.01], cruiser: [0.18, 0.28, 4.4, 5.7, 0.22], launch: [0.22, 0.14, 4.5, 5.8, 0.07], rib: [0.3, -0.4, 2.45, 3.1, -0.4], tug: [0.3, 0.16, 4.4, 5.75, 0.08], police: [0.37, 0.08, 3.1, 4.4, -0.2], fireboat: [0.31, 0.15, 3.2, 4.8, -0.12], lifeboat: [0.3, -0.31, 2.4, 2.7, -0.31], sailing: [0.47, 0.15, 2.2, 13.6, 0.1] };
 
 /** One of each that is never seen: the city makes the shaders of whatever is in the scene in the first seconds, and nobody waits for them on the way to the river. */
-const samples = (flat: readonly ShaderMaterial[], paint: MeshStandardMaterial): Mesh[] => { const g = new BufferGeometry(); for (const [name, size] of [['position', 3], ['normal', 3], ['shade', 4], ['fin', 4]] as const) g.setAttribute(name, new BufferAttribute(new Float32Array(size * 3), size)); return [...flat.map((m) => new Mesh(g, m)), new InstancedMesh(g, paint, 1)].map((m) => { m.visible = false; m.name = 'river-sample'; return m; }); };
+const samples = (flat: readonly ShaderMaterial[], paint: MeshStandardMaterial): Mesh[] => { const g = new BufferGeometry(); for (const [name, size] of [['position', 3], ['normal', 3], ['shade', 4], ['fin', 4]] as const) g.setAttribute(name, new BufferAttribute(new Float32Array(size * 3), size)); return [...flat.map((m) => new Mesh(g, m)), later(new InstancedMesh(g, paint, 1))].map((m) => { m.visible = false; m.name = 'river-sample'; return m; }); };
+
+/** Water, a wake and the lights in it, for whoever begins beside the river: see `scrap`. */
+export const standIns = (at: { x: number; z: number }): Mesh[] => (Bed.away(at.x, at.z) < SEEN ? [new Mesh(scrap({ position: 3 }), waterMaterial()), new Wash().mesh, new Glow().streaks] : []);
 
 /** The Thames as one sees it: water at the height of the tide, mud and shingle when it is out, piers, ships that stay, boats that go, their wash and their lights. */
 export class RiverView implements SimView {
@@ -34,7 +38,7 @@ export class RiverView implements SimView {
   private frustum = new Frustum(); private view = new Matrix4(); private ball = new Sphere(); private m = new Matrix4(); private q = new Quaternion(); private e = new Euler(0, 0, 0, 'YXZ'); private one = new Vector3(1, 1, 1); private at = new Vector3(); private eye = new Vector3(); private readonly root = new Group();
   constructor(private readonly city: CityView, private readonly base = import.meta.env.BASE_URL) {
     this.paint = riverPaint(city); this.water = waterMaterial(); this.look = { paint: firstOf({ kind: 'police', variant: 0 }), paint2: secondOf({ kind: 'police', variant: 0 }), load: 0, lit: 0, party: 0, seed: 0, blue: 0, row: 0, flood: 0 };
-    this.root.add(this.wash.mesh, this.glow.streaks, this.glow.sparks, ...samples([this.water, ...this.ground], this.paint)); this.root.visible = false; city.add(this.root);
+    this.root.add(this.wash.mesh, this.glow.streaks, later(this.glow.sparks), ...samples([this.water, ...this.ground], this.paint)); later(this.root).visible = false; city.add(this.root);
     city.alsoWait?.push((x, z) => (Bed.away(x, z) < SEEN ? ((this.started = true), this.start({ x, z })) : null));
   }
   /** Everything there is, for pictures. The game never waits for it: what is needed comes by itself once the river is near. */

@@ -2,19 +2,23 @@ import { Color, Frustum, Group, Matrix4, Object3D, Sphere } from 'three';
 import { readCabKit } from '../../contracts/sim';
 import type { Ped, PedAnim, SimWorld } from '../../contracts/sim';
 import type { CityView, FrameInput, SimView } from '../contracts';
+import { later } from '../core/forge';
 import { SunPatches } from '../core/patches';
 import { boarding } from './boarding';
 import { windowFigure } from './windows';
 import { Contact } from './contact';
 import { AnimalActor } from './animals';
 import { Actor } from './actor';
-import { cast, firstBodies, lookFor, mannequins, plain, streetBodies, type Body, type Look } from './cast';
+import { cast, firstBodies, lookFor, mannequins, plain, type Body, type Look } from './cast';
+import { Haberdashery } from './gear';
+import { seasonOf, wardrobes, type Season } from './wardrobe';
 import { CrowdModel, crowdReady, RainGear } from './crowd';
 import { cityModels, type Lease, type Models } from './models';
 import { doorway } from './door';
 
 export { cast, bodies, lookFor, type Look, type Body, type Prop } from './cast';
 export { Models } from './models';
+export { standIns } from './crowd';
 
 type City = Pick<CityView, 'add' | 'remove' | 'adopt' | 'camera' | 'quality' | 'renderer' | 'prepare'>;
 interface State {
@@ -29,6 +33,10 @@ interface State {
   distance: number;
   phase: number;
   frame: number;
+  /** The body they were meant to have, while somebody else's stands in for it. */
+  waits?: Body;
+  /** What they were seen doing before this. */
+  was?: PedAnim;
   actor?: Actor | AnimalActor;
   loading?: boolean;
   retryAfter?: number;
@@ -65,6 +73,10 @@ export class PeopleView implements SimView {
   private sphere = new Sphere(undefined, 1.39);
   private contact = new Contact(this.group);
   private rain: RainGear;
+  private shop: Haberdashery;
+  private season: Season = 'cold';
+  private rested = false;
+  private asked = new Set<Body>();
   private sun: SunPatches;
   private unseen: Actor[] = [];
   private frame = 0;
@@ -76,6 +88,7 @@ export class PeopleView implements SimView {
     this.models = cityModels(city);
     this.group.name = 'People';
     this.rain = new RainGear(this.group, city);
+    this.shop = new Haberdashery(this.group, city);
     this.sun = new SunPatches(city);
     city.add(this.group);
   }
@@ -96,23 +109,37 @@ export class PeopleView implements SimView {
   /** Everybody the front page did not wait for, one by one. */
   async rest() {
     await this.load();
-    const wings = this.disposed ? undefined : await this.stand(firstBodies[1], [plain(firstBodies[1])]).catch(() => undefined);
-    if (wings) await this.city.prepare?.(wings);
-    for (const body of streetBodies)
-      if (!this.crowd.has(body)) {
+    const wings = this.disposed ? undefined : await this.stand(firstBodies[1], plain(firstBodies[1])).catch(() => undefined);
+    if (wings) void this.city.prepare?.(wings); // one at a time and last of all: nobody else has to wait for that
+    this.rested = true;
+    await this.change();
+  }
+  /** Fetches whoever is about in this part of the year, one by one, and lets those go who are not. */
+  private async change() {
+    const season = this.season;
+    for (const body of wardrobes[season])
+      if (this.season === season && !this.crowd.has(body) && !this.asked.has(body)) {
+        this.asked.add(body);
         await this.enlist(body).catch((e) => console.warn('Somebody in the street is late', body, e));
+        this.asked.delete(body);
         await new Promise((go) => setTimeout(go, 250));
       }
+    if (this.disposed || this.season !== season) return;
+    for (const [body, model] of this.crowd) if (!wardrobes[season].includes(body) && !firstBodies.includes(body)) {
+      for (const [id, s] of this.states) if (s.fallback === body) { s.actor?.dispose(); this.states.delete(id); }
+      this.crowd.delete(body);
+      model.dispose();
+    }
   }
   /** Whoever stands in for a body that has not come yet. */
   private standIn(body: Body, seed: number): Body {
     if (this.crowd.has(body)) return body;
-    const all = firstBodies.filter((b) => b.includes('f') === body.includes('f'));
+    const here = wardrobes[this.season].filter((b) => this.crowd.has(b) && b.includes('f') === body.includes('f')), all = here.length > 2 ? here : firstBodies.filter((b) => b.includes('f') === body.includes('f'));
     return all[(seed >>> 3) % all.length];
   }
   /** Behind the scenes, so that the city makes the shaders of people close by before the first of them comes close. */
   private async stand(body: Body, looks: readonly Look[]) {
-    const wings = new Group();
+    const wings = later(new Group());
     wings.visible = false;
     wings.updateMatrixWorld = () => {}; // nobody sees them, so their hundred-odd joints need no place
     this.group.add(wings);
@@ -203,6 +230,13 @@ export class PeopleView implements SimView {
     manifest.observe(sim.peds, time, sim.cab); // The door is usually outside the camera frustum.
     door.observe(sim.peds, time, sim.cab);
     this.frame++;
+    const { month, minutes, weekday } = f.clock;
+    manifest.when = { month, minutes, weekday, rain: f.weather?.rain ?? 0 };
+    const season = seasonOf(month);
+    if (season !== this.season) {
+      this.season = season;
+      if (this.rested) void this.change();
+    }
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
       this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -217,11 +251,15 @@ export class PeopleView implements SimView {
       if (!door.busy(ped) && !this.frustum.intersectsSphere(this.sphere)) continue;
       let s = this.states.get(id);
       const anim = animation(ped);
-      if (!s || s.character !== character || s.seed !== seed || s.underTen !== ped.underTen) {
+      // Whoever has had to make do with another body gets their own when it is there, if nobody can see it happen.
+      const swap = !!s?.waits && s.distance > 40 && !s.actor && this.crowd.has(s.waits);
+      if (!s || swap || s.character !== character || s.seed !== seed || s.underTen !== ped.underTen) {
         s?.actor?.dispose();
         let look = manifest.street(ped);
         // A passer-by keeps the body they were first seen in, near or far. Whoever has a name waits for their own.
-        if (!character && streetBodies.includes(look.body)) look = { ...look, body: this.standIn(look.body, seed) };
+        const meant = look.body, body = character ? meant : this.standIn(meant, seed);
+        if (body !== meant) look = { ...look, body };
+        manifest.wears(ped, look);
         s = {
           ped,
           character,
@@ -232,7 +270,8 @@ export class PeopleView implements SimView {
           since: time,
           distance: 0,
           phase: ped.phase || id * 2.39996,
-          fallback: this.standIn(streetBodies.includes(look.body) ? look.body : lookFor('', seed).body, seed),
+          waits: body !== meant ? meant : undefined,
+          fallback: this.standIn(wardrobes[season].includes(look.body) || this.crowd.has(look.body) ? look.body : lookFor('', seed, manifest.when).body, seed),
           frame: this.frame,
         };
         this.states.set(id, s);
@@ -241,6 +280,7 @@ export class PeopleView implements SimView {
       s.ped = ped;
       s.distance = camera.position.distanceTo(this.sphere.center);
       if (s.anim !== anim) {
+        s.was = s.anim;
         s.since = time;
         s.anim = anim;
       }
@@ -276,6 +316,8 @@ export class PeopleView implements SimView {
         s.actor.dispose();
         s.actor = undefined;
       }
+      const eased = Math.min(1, Math.max(0, (time - s.since) / 0.55));
+      const roll = (((s.seed * 0.61803398875) % 1) + 1) % 1, manner = look.gear?.some((g) => g.kind === 'tote') ? 0.28 + 0.4 * roll : roll;
       const o = this.transform;
       o.position.set(ped.x, ped.y, ped.z);
       o.rotation.y = Math.PI - ped.heading;
@@ -297,7 +339,8 @@ export class PeopleView implements SimView {
           this.shade.setScalar(1 - inside * (0.55 - 0.43 * day)); // as dark as the seated figures
           s.actor.shade(this.shade, inside);
         }
-        s.actor.street(anim, time, s.phase, transition, f.dt, still);
+        s.actor.street(anim, time, s.phase, transition, f.dt, still, manner, s.was, eased);
+        if (s.actor instanceof Actor && !(boarded !== undefined && boarded > 0)) s.actor.carry(this.shop, anim, distance);
       } else {
         if (
           look.animal ||
@@ -320,12 +363,18 @@ export class PeopleView implements SimView {
           s.phase,
           transition,
           this.rain,
-          still
+          still,
+          this.shop,
+          distance,
+          manner,
+          s.was,
+          eased
         );
       }
     }
     for (const model of this.crowd.values()) model.flush(this.city.renderer);
     this.rain.flush();
+    this.shop.flush();
     this.sun.finish();
   }
 
@@ -341,6 +390,7 @@ export class PeopleView implements SimView {
     for (const actor of this.unseen.splice(0)) actor.dispose();
     for (const model of this.crowd.values()) model.dispose();
     this.rain.dispose();
+    this.shop.dispose();
     this.sun.dispose();
     this.contact.dispose();
     this.crowd.clear();

@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { slim } from '../core/slim';
 import type { Body } from './cast';
+import { forget, unpack } from './dye';
 
 const loader = slim(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
 
@@ -11,6 +12,7 @@ function release(root: Object3D) {
     if (!(o instanceof Mesh)) return;
     o.geometry.dispose();
     const m = o.material as MeshStandardMaterial;
+    forget(m.map);
     m.map?.dispose();
     if (m.map?.image instanceof ImageBitmap) m.map.image.close();
     m.dispose();
@@ -59,7 +61,7 @@ export class Models {
     let entry = this.templates.get(body);
     if (!entry) {
       const url = new URL(import.meta.env.BASE_URL + 'models/people/' + body + '.glb', document.baseURI);
-      entry = { promise: loader.loadAsync(url.href).then((g) => g.scene), users: 0 };
+      entry = { promise: loader.loadAsync(url.href).then((g) => (unpack(g.scene), g.scene)), users: 0 };
       this.templates.set(body, entry);
     }
     entry.users++;

@@ -32,11 +32,26 @@ export const mirrorShader = /* glsl */ `
     return cabOldAt.w > 0. ? mix(was, now, cabNewAt.w) : cityMirror(P, R, vis, rough);
   }`;
 
+/** Puts a picture on one side of a cube. */
+export const copier = () => new ShaderMaterial({
+  depthTest: false, depthWrite: false, uniforms: { shot: { value: null }, size: { value: 1 } },
+  vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4( position.xy, 0., 1. ); }',
+  // The sides of a cube are stored upside down.
+  fragmentShader: `varying vec2 at; uniform sampler2D shot; uniform float size;
+    void main() {
+      vec3 white = max( texelFetch( shot, ivec2( 1 ), 0 ).rgb, 1e-4 );
+      gl_FragColor = vec4( min( texture2D( shot, ( ( 1. - at ) * size + ${rim}. ) / ( size + ${2 * rim}. ) ).rgb / white, 60. ), 1. );
+    }`,
+  });
+
+/** Before there is anything to mirror. */
+export const unseen = () => ({ cabOld: { value: null as WebGLCubeRenderTarget['texture'] | null }, cabNew: { value: null as WebGLCubeRenderTarget['texture'] | null },
+    /** Where each cube was seen from. w: 1 once there is one, and how far the new one has taken over. */ cabOldAt: { value: new Vector4() }, cabNewAt: { value: new Vector4() }, cabAhead: { value: { x: 0, y: -1 } } });
+
 /** What the cab's lacquer, glass and chrome mirror: the real street, looked at from the middle of the cab, one side of a
  * cube at a time. Two finished cubes are blended while a third is drawn, so nothing jumps. Without `city.glimpse` it stays off. */
 export class Street {
-  readonly uniforms = { cabOld: { value: null as WebGLCubeRenderTarget['texture'] | null }, cabNew: { value: null as WebGLCubeRenderTarget['texture'] | null },
-    /** Where each cube was seen from. w: 1 once there is one, and how far the new one has taken over. */ cabOldAt: { value: new Vector4() }, cabNewAt: { value: new Vector4() }, cabAhead: { value: { x: 0, y: -1 } } };
+  readonly uniforms = unseen();
   private cubes: { cube: WebGLCubeRenderTarget; at: Vector3 }[] = [];
   private shot?: WebGLRenderTarget;
   private eye = new PerspectiveCamera(90, 1, .3, 100);
@@ -46,16 +61,7 @@ export class Street {
   private size = 0;
   /** The city exposes a glimpse like its own picture. A white card in the corner of each one tells by how much, so that it can be taken off again. */
   private card = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ toneMapped: false, fog: false, depthFunc: AlwaysDepth }));
-  private copy = new FullScreenQuad(new ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms: { shot: { value: null }, size: { value: 1 } },
-    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4( position.xy, 0., 1. ); }',
-    // The sides of a cube are stored upside down.
-    fragmentShader: `varying vec2 at; uniform sampler2D shot; uniform float size;
-      void main() {
-        vec3 white = max( texelFetch( shot, ivec2( 1 ), 0 ).rgb, 1e-4 );
-        gl_FragColor = vec4( min( texture2D( shot, ( ( 1. - at ) * size + ${rim}. ) / ( size + ${2 * rim}. ) ).rgb / white, 60. ), 1. );
-      }`,
-  }));
+  private copy = new FullScreenQuad(copier());
 
   constructor(private city: CityView) {
     this.card.visible = false; this.card.frustumCulled = false; this.card.renderOrder = 1e4;

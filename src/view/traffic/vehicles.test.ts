@@ -60,6 +60,11 @@ test('fleet decodes with the shipping decoder, all three LODs have steerable whe
       const axle = g.attributes.axle;
       expect(Array.from(axle.array).some((x,i)=>i%4===3 && x===2),file).toBe(true);
       expect(g.attributes.position.count).toBe(axle.count);
+      // Nothing but the wheel turns with a wheel: the van's steering wheel once flew round it.
+      const p = g.attributes.position;
+      for (let i=0; i<axle.count; i++) if (axle.getW(i) === 1 || axle.getW(i) === 2) expect(Math.hypot(p.getY(i)-axle.getY(i),p.getZ(i)-axle.getZ(i)),file).toBeLessThan(1.6*axle.getY(i));
+      // The ribs in its roof can lie flat far off, and then face up.
+      if (file === 'van-0.glb') { let n = 0; for (let i=0; i<axle.count; i++) if (axle.getW(i) > 0 && axle.getW(i) < .5) { n++; expect(axle.getY(i)).toBeGreaterThan(.95); } expect(n).toBeGreaterThan(400); }
       g.dispose(); disposeModel(model);
     }
   }
