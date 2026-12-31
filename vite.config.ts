@@ -10,6 +10,8 @@ import { halves } from './tools/assets/landmarks/halves.mjs';
 import { widths } from './tools/build/widths.mjs';
 // @ts-expect-error the same
 import { named } from './tools/build/name.mjs';
+// @ts-expect-error the same
+import { early } from './tools/build/early.mjs';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
@@ -35,7 +37,7 @@ const sites = process.env.SITES ? tableOf(JSON.parse(readFileSync(here(process.e
 export default defineConfig({
   // Relative, so the same build runs from any folder of any host.
   base: './',
-  plugins: [named(), inkRides(), fileSizes(), widths()],
+  plugins: [named(), inkRides(), fileSizes(), widths(), early(sites)],
   define: { __SITES__: JSON.stringify(sites), __PLAIN__: JSON.stringify(!!process.env.PLAIN) },
   resolve: { alias: { '@': here('./src') } },
   build: { target: 'es2023', chunkSizeWarningLimit: 2500 },

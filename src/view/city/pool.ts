@@ -1,4 +1,5 @@
 import type { TileData } from '../../contracts/tile';
+import { marksHere } from '../core/pantry';
 import { tileBuffers } from '../../map/tiles';
 import type { SignJob } from './build/shop';
 import { BOARD, ink, type ScribeAnswer, type ScribeAsk, fetchMarks } from './build/scribe';
@@ -55,7 +56,7 @@ export class Scribe {
   private w: Worker | null = null; private n = 1; private out = new Map<number, (i: Uint8Array<ArrayBuffer>[]) => void>(); private pen: CanvasRenderingContext2D | null = null; private state: 'asking' | 'worker' | 'here' = 'asking'; private early: (() => void)[] = [];
   constructor(fonts: string, private marks: string) {
     const here = async (): Promise<void> => { this.w?.terminate(); this.w = null; const pen = Object.assign(document.createElement('canvas'), { width: BOARD[0], height: BOARD[1] }).getContext('2d', { willReadFrequently: true }); if (honest(pen)) { await loadSignFonts(fonts).catch(() => {}); this.pen = pen; } else console.info('This browser keeps what is on a canvas to itself, so the shops go without their names.'); this.settle('here'); for (const f of this.out.values()) f([]); this.out.clear(); };
-    try { const w = (this.w = new Worker(new URL('./build/scribe.ts', import.meta.url), { type: 'module', name: 'signs' })); w.onmessage = ({ data: a }: MessageEvent<ScribeAnswer>) => { if ('cannot' in a) void here(); else if ('can' in a) this.settle('worker'); else { this.out.get(a.id)?.(a.inks); this.out.delete(a.id); } }; w.onerror = (e) => { e.preventDefault(); void here(); }; w.postMessage({ fonts, marks } satisfies ScribeAsk); } catch { void here(); }
+    try { const w = (this.w = new Worker(new URL('./build/scribe.ts', import.meta.url), { type: 'module', name: 'signs' })); w.onmessage = ({ data: a }: MessageEvent<ScribeAnswer>) => { if ('cannot' in a) void here(); else if ('can' in a) this.settle('worker'); else { this.out.get(a.id)?.(a.inks); this.out.delete(a.id); } }; w.onerror = (e) => { e.preventDefault(); void here(); }; w.postMessage({ fonts, marks, kept: marksHere() } satisfies ScribeAsk); } catch { void here(); }
   }
   private settle(s: 'worker' | 'here'): void { this.state = s; for (const f of this.early.splice(0)) f(); }
   /** Batches a worker has not finished yet. */ get busy(): number { return this.out.size; }

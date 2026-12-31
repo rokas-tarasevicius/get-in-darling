@@ -53,7 +53,7 @@ export class Stage {
   async warmUp(): Promise<void> { const { renderer: r, scene, camera } = this.city; try { await r.compileAsync(scene, camera); } catch { /* Then they are made as they are needed. */ } }
 
   /** What will be needed when the first fare gets in. Nobody has to wait for it. */
-  async ahead(): Promise<void> { void this.people.rest(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }
+  async ahead(): Promise<void> { void this.people.rest(); void this.furniture.warm(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }
 
   /** Size of the page, and how much of the sharpness we can afford. */
   fit(scale = this.scale): void { this.scale = scale; this.view = { width: Math.max(1, innerWidth), height: Math.max(1, innerHeight) }; this.city.resize(this.view.width, this.view.height, Math.min(devicePixelRatio || 1, LOOKS[this.quality].maxRatio) * scale); }

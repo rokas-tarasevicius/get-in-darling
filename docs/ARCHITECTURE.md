@@ -36,6 +36,7 @@ Metres. `x = easting - 530000`, `z = 180000 - northing` (+z is south), `y` = met
 - `public/map/sim.blt`: everything the sim needs for all of Zone 1, loaded once at start (target under 8 MB): terrain grid, surface raster, road graph with lanes, signals and turn bans, solid outlines, places.
 - `public/map/tiles/i_j.blt`: what the view needs for one tile: ground meshes, kerbs, markings, buildings, props, trees, lamps, signs.
 - `public/map/far.blt`: low-detail massing for the whole skyline. The game does not load it any more (tiles are drawn as plain blocks up to the horizon, `public/map/distance.blt` holds landmarks and towers beyond); only a test reads the river from it.
+- Opening `sim.blt` has two halves: `measureMap` unpacks it and works out what lies in which square (a worker does it, `src/app/map.ts`), `openMap` makes the objects. `loadSimMap` does both.
 - `.blt` is gzip of: `BLT1`, u32 header length, JSON header, typed-array payload. Decompress with `DecompressionStream`.
 
 ## Budgets

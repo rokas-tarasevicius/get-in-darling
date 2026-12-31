@@ -28,7 +28,7 @@ export class Shelf {
 
 const hired = new WeakMap<WebGLRenderer, { loader: KTX2Loader; users: number }>();
 /** The one thing that unpacks KTX2 files for a renderer, whoever asks: every one of its workers holds a copy of the code and its memory. Give it back with `dismiss`. */
-export function hire(r: WebGLRenderer, transcoder: string): KTX2Loader { let h = hired.get(r); if (!h) hired.set(r, (h = { loader: new KTX2Loader().setTranscoderPath(transcoder).setWorkerLimit(3).detectSupport(r), users: 0 })); h.users++; return h.loader; }
+export function hire(r: WebGLRenderer, transcoder: string): KTX2Loader { let h = hired.get(r); if (!h) hired.set(r, (h = { loader: new KTX2Loader().setTranscoderPath(transcoder).setWorkerLimit(3).detectSupport(r), users: 0 })); if (!h.users++) h.loader.init(); /* the code is sent for now, and not when the first picture has come */ return h.loader; }
 export function dismiss(r: WebGLRenderer): void { const h = hired.get(r); if (h && --h.users <= 0) { hired.delete(r); h.loader.dispose(); } }
 
 /** Unpacks a KTX2 file, in a worker, to what this chip reads. The bytes are gone afterwards. */

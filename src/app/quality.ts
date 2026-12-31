@@ -6,7 +6,7 @@ export interface Machine { gpu: string; /** Phones and tablets. */ touchOnly: bo
 const ORDER: readonly Quality[] = ['low', 'medium', 'high', 'ultra'];
 export const below = (q: Quality): Quality | null => ORDER[ORDER.indexOf(q) - 1] ?? null;
 
-/** Chips with so much in hand that a fine screen can be filled nearly pixel by pixel: 5.6 million of them take an M3 Pro about 8 ms by day and 11 on a rainy night. */
+/** Chips with so much in hand that a fine screen can be filled nearly pixel by pixel: 4 million drawn pixels take an M3 Pro about 16 ms by day and on a rainy night even while it saves power, and half of that when it does not. */
 const STRONG = /apple m\d+ (pro|max|ultra)|rtx (a[456]000|30[789]0|[45]0[6789]0)|radeon(\(tm\))? rx (6[89]\d0|7[789]\d0|90[67]0)/i;
 
 /**
@@ -66,10 +66,11 @@ export interface Settings { /** Size of the picture, 1 is all of it. */ scale: n
 
 const SMALLEST = 0.62, QUIETEST = 0.45;
 /**
- * How small the picture may get where sharpness goes first, found by looking at the same moving street side by side (Trafalgar Square, two pixels to the point). `ultra` at 0.7 shades 2.7 million
- * pixels, and only somebody who compares sees that it is not 5.6; `high` at 0.62 shades 0.85 million, and double yellow lines turn into a row of dots.
+ * How small the picture may get where sharpness goes first, found by looking at the same moving street side by side (Trafalgar Square, two pixels to the point), and
+ * measured again when the temporal pass became better: `ultra` at 0.64 shades 1.6 million pixels and comes closer to a true picture than 2.7 million used to (people on foot are a little softer, vehicles far cleaner), and what follows, `high` at its own floor, shades 1.3; `high` at 0.62 shades 0.7 million, and
+ * double yellow lines turn into a row of dots.
  */
-const FLOOR: Record<Quality, number> = { low: 0.8, medium: 0.85, high: 0.85, ultra: 0.7 };
+const FLOOR: Record<Quality, number> = { low: 0.8, medium: 0.85, high: 0.85, ultra: 0.64 };
 /** Share of pictures that come late from which an even forty or thirty a second looks better than sixty with holes in it. */
 const HOLES = 0.15;
 /** Pictures looked at before anything is decided, and how many are let go after a change, while shaders and buffers settle. */
@@ -86,6 +87,8 @@ const WATCH = 6000, CRAWL = 100, HEAVY = 65;
 export const QUICK = 10;
 /** Windows with time to spare before we draw more often again, and before a level that was given up is tried again. Both get longer when it did not last. */
 const PATIENCE = 6, CALM = 40;
+/** Windows before a size that was too much is tried again. */
+const DOUBT = 40;
 const middle = (all: number[], at = 0.5): number => { const s = [...all].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * at))] ?? 0; };
 
 /**
@@ -98,7 +101,7 @@ const middle = (all: number[], at = 0.5): number => { const s = [...all].sort((a
 export class Governor {
   readonly now: Settings; private readonly seen: Cost[] = []; private buried = 0; /** It came to the lowest level because this thread was behind. That may have been somebody else's work, and passes: it may try to come back four times as soon, as long as the thread keeps up. */ private fell = false; private skip = 0; private strain = 0; /** Windows in a row in which there was time for more people. */ private quiet = 0; private room = 0; private busy = 0;
   /** Windows in which one refresh less would have done, how many of them it takes, and how many have gone by since we last drew more often. */ private ease = 0; private patience = PATIENCE; private held = Infinity; /** Windows in a row that came nearer to one refresh more than to what a picture has now, and those that were hopeless at the slowest rhythm. */ private drag = 0; private lost = 0;
-  /** Sharpness that turned out to be too much, and when we may try it again. */ private ceiling = { scale: 1.01, wait: 0 }; /** Levels given up, how long there has been room for more, how long that has to last, and the one that was tried again last. */ private readonly given: Quality[] = []; private calm = 0; private trust = CALM; private tried: Quality | null = null; private rate = 0;
+  /** Sharpness that turned out to be too much, and when we may try it again. */ private ceiling = { scale: 1.01, wait: 0 }; /** The size before the last step up, how many windows ago that was, and how long to wait after one that was too much: twice as long each time. */ private up = { from: 1, ago: Infinity, wait: DOUBT }; /** Levels given up, how long there has been room for more, how long that has to last, and the one that was tried again last. */ private readonly given: Quality[] = []; private calm = 0; private trust = CALM; private tried: Quality | null = null; private rate = 0;
   /**
    * `refresh` is the time between refreshes of the screen in milliseconds. `fixed` leaves everything but the rhythm of a fast screen alone. `hoped` is what this machine
    * looked good for: an earlier visit that ended lower, on a busy evening perhaps, does not hold it down for ever.
@@ -184,7 +187,7 @@ export class Governor {
     // One refresh less at a time, as soon as a picture fits into what is left. A fast screen gets every single one only if there is plenty in hand: half as often and even looks better than nearly always.
     // What a slowed-down chip takes now does not say what it would take then, and whoever waits for that stays slow for good. Where it copes with the rhythm it has, we simply try the faster one after a while,
     // and wait twice as long after each time that it was too much.
-    this.held++; this.drag = cost > budget + refresh / 2 ? this.drag + 1 : 0; this.lost = budget >= 30 && cost > budget * 1.3 ? this.lost + 1 : 0;
+    this.held++; this.up.ago++; this.drag = cost > budget + refresh / 2 ? this.drag + 1 : 0; this.lost = budget >= 30 && cost > budget * 1.3 ? this.lost + 1 : 0;
     if (now.every > 1) { const less = now.every - 1; this.ease = cost < refresh * less * (less > 1 ? 0.78 : refresh < 12 ? 0.5 : 0.62) ? this.ease + 1 : load < 0.9 && !(less === 1 && refresh < 12) ? this.ease + 1 / 3 : 0; if (this.ease >= this.patience) { this.held = 0; /* Back to sixty from forty or thirty: as small as it may be, or the first seconds would be a stutter. */ const small = this.sharp && !this.fixed && budget > 20 && refresh * less < 26 && now.scale > this.floor; return this.set({ every: less, ...(small ? { scale: this.floor } : {}) }); } }
     else if (refresh < 12 && (cost > refresh * 0.82 || (late > 0.2 && cost > refresh * 0.6))) return this.slower();
     if (this.fixed) return refresh < 12 && this.drag >= 3 ? this.slower() : null;
@@ -198,16 +201,17 @@ export class Governor {
     if (this.busy >= 4 && work > 1) { this.calm = 0; const g = this.give({ crowd: 0.7 }); if (g) return g; }
     if (load > 0.9 || (late > 0.15 && load > 0.66)) {
       this.room = this.calm = 0;
-      if (now.scale > this.floor + 1e-6) { this.ceiling = { scale: now.scale * 0.985, wait: 40 }; return this.set({ scale: Math.max(this.floor, now.scale * Math.max(this.sharp ? 0.6 : 0.84, Math.min(0.96, Math.sqrt(0.82 / Math.max(load, 0.82))))) }); }
+      if (this.sharp && this.up.ago < 8 && this.up.from < now.scale && this.up.from >= this.floor && load < 1.25) { /* only the last step was too much */ this.up.ago = Infinity; this.up.wait = Math.min(DOUBT * 8, this.up.wait * 2); this.ceiling = { scale: now.scale * 0.985, wait: this.up.wait }; return this.set({ scale: this.up.from }); }
+      if (now.scale > this.floor + 1e-6) { this.ceiling = { scale: now.scale * 0.985, wait: DOUBT }; return this.set({ scale: Math.max(this.floor, now.scale * Math.max(this.sharp ? 0.6 : 0.84, Math.min(0.96, Math.sqrt(0.82 / Math.max(load, 0.82))))) }); }
       // At the floor a picture that is late now and then is worth more than one that is soft, or only half as many of them.
       if (this.sharp && late <= HOLES) { this.strain = 0; return null; }
       return ++this.strain >= (!this.sharp ? 3 : this.held < 4 ? 1 /* a try at sixty that failed is over at once */ : now.level === 'ultra' || late > 0.4 ? 3 : 6 /* half as many pictures is a lot to give up for a bad moment */) ? this.give({ scale: 0.8 }) : null;
     }
-    this.strain = 0; const even = late < 0.1;
+    this.strain = 0; const even = late < 0.1; if (this.up.ago > 30) this.up.wait = Math.max(DOUBT, this.up.wait - 1);
     // The same trick again: a lazy chip never looks as if there were a lot of room. A picture so soft that it shows is made sharper where there might be some, and a small picture of the next level takes about as long as a big one of this.
-    this.room = load < 0.68 ? this.room + 1 : (even && load < 0.8 && now.scale < 0.8) || (this.sharp && budget > 25 && late < 0.02 && now.scale < 1) /* thirty even ones a second: then as sharp as they may be */ ? this.room + 1 / 3 : 0;
+    this.room = load < 0.68 ? this.room + 1 : (even && load < 0.8 && now.scale < 0.8) || (this.sharp && budget > 25 && late < 0.02 && now.scale < 1) /* thirty even ones a second: then as sharp as they may be */ ? this.room + 1 / 3 : this.sharp && now.level === 'ultra' && late < 0.02 && now.scale < 1 /* and at sixty: a chip that saves power looks full at any size, so only trying tells */ ? this.room + 1 / 2 : 0;
     if (even && (now.scale >= (now.level === 'high' ? 0.99 : 0.8) || (this.strong && now.level !== 'high'))) this.calm += load < 0.6 && now.scale >= 0.99 ? 1 : 1 / 4;
-    if (this.room > 6) { this.room = 0; const up = Math.min(1, now.scale * (load < 0.5 ? 1.1 : 1.05)); if (up > now.scale && up < this.ceiling.scale) { if (up >= FLOOR[now.level]) this.loose = false; return this.set({ scale: up }); } if (now.crowd < 1 && work < 0.5) return this.set({ crowd: Math.min(1, now.crowd * 1.12) }); }
+    if (this.room > 6) { this.room = 0; const up = Math.min(1, now.scale * (load < 0.5 ? 1.1 : 1.05)); if (up > now.scale && up < this.ceiling.scale) { if (up >= FLOOR[now.level]) this.loose = false; this.up.from = now.scale; this.up.ago = 0; return this.set({ scale: up }); } if (now.crowd < 1 && work < 0.5) return this.set({ crowd: Math.min(1, now.crowd * 1.12) }); }
     return null;
   }
   /** The player has picked a level in the settings, and then it stays, or leaves it to us again (null): then we begin with what the machine looks good for. */

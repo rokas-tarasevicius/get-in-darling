@@ -7,8 +7,8 @@ interface Uniforms { upload(gl: WebGL2RenderingContext, seq: Slot[], values: Rec
 interface Flat { data: Float32Array; mark: number; turn: number }
 type Part = number | { toArray(to: Float32Array, at: number): unknown };
 
-/** Lists that all materials share, and the numbers in one entry: the lamps of vehicles, the three shadow maps, what walls and rooms are made of. Nobody may change them while a scene is being drawn. */
-const SHARED: Record<string, number> = { uDyn: 4, uShMat: 16, uLayer: 4, uRoomLeast: 1 };
+/** Lists that all materials share, and the numbers in one entry: the lamps of vehicles, the three shadow maps, what walls and rooms are made of, the floodlights of landmarks. Nobody may change them while a scene is being drawn. */
+const SHARED: Record<string, number> = { uDyn: 4, uShMat: 16, uLayer: 4, uRoomLeast: 1, lmLamps: 4, lmBeams: 4, lmColours: 3, lmRooms: 1 };
 
 /** The renderer that is drawing now. A level chosen in the settings brings a new one, which counts its scenes from the beginning. */ let now: { gl: unknown; info: WebGLRenderer['info'] } | null = null;
 const scratch = new Float32Array(16), flats = new WeakMap<object, Flat>();

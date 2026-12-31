@@ -11,6 +11,10 @@ export const GRID = {
   /** Sky visibility: texels per tile across, levels, metres per level. */ vis: 64, visY: 16, visStep: 4,
 } as const;
 export const DYN = 14;
+/** Squares of the map that says which of them reach where: metres, and how many across before it wraps. */
+export const DYN_MAP = { cell: 4, cells: 64 } as const;
+/** Metres that the two halves of a packed place in `tCell` stand for: across from the middle of the cell, and up from Ordnance Datum. */
+export const LAMP_SPAN = 48, LAMP_TALL = 128;
 /** The picture of which ground lies in the sun: metres it covers before it repeats, and texels across. */
 export const SUNNY = { span: 256, size: 128 } as const;
 
@@ -21,8 +25,10 @@ export const U = {
   uSunDir: u(new Vector3(0, 1, 0)), uSun: u(new Color(0, 0, 0)), uAmbUp: u(new Color(.5, .5, .5)), uAmbSide: u(new Color(.25, .25, .25)), uAmbSun: u(new Color(0, 0, 0)), uHaze: u(new Color(.3, .3, .3)),
   /** Exposed strength of: street lamps, light sources, lit rooms, shop spill, floodlights. */ uLampK: u(0), uEmitK: u(1), uRoomK: u(1), uSpillK: u(0), uFloodK: u(0), uLampsOn: u(0), /** Colour that the film turns into plain white: for signs, screens and shop light, which keep their own colours whatever the street lamps are. */ uWhite: u(new Color(1, 1, 1)),
   uHour: u(12), uWet: u(0), uPuddle: u(0), uRain: u(0), uSnow: u(0), uLeaf: u(1), uMonth: u(6), uFallen: u(0), uWind: u(2), /** 1: nothing flashes or flickers. */ uCalm: u(0),
-  tLamp: u<Texture | null>(null), tCell: u<Texture | null>(null), tPolar: u<Texture | null>(null), tWorld: u<Texture | null>(null), tVis: u<Texture | null>(null),
+  /** The street lamps of every cell of 8 m, strongest first, each packed into one place. */ tCell: u<Texture | null>(null), tPolar: u<Texture | null>(null), tWorld: u<Texture | null>(null), tVis: u<Texture | null>(null),
+  /** Which of the lamps of vehicles reach a square of 4 m, a bit each, and up to what height: (64 x 64, wraps round) good for 124 m about `uDynAt`. */ tDyn: u<Texture | null>(null), uDynAt: u(new Vector2()),
   uDynN: u(0), uDyn: u(Array.from({ length: DYN * 3 }, () => new Vector4())),
+  /** The streaks they leave in a wet road, for this camera (`LightWorld.trail`). */ uTrailN: u(0), uTrail: u(Array.from({ length: DYN * 2 }, () => new Vector4())),
   /** How much of the ground round a spot lies in the sun (`core/sunny.ts`). */ tSunny: u<Texture | null>(null),
   tShadow: u<Texture | null>(null), uShMat: u([new Matrix4(), new Matrix4(), new Matrix4()]), uShOn: u(0), uShTexel: u(new Vector3(.02, .06, .2)),
   /** The street mirrored in the road, sharp, and three smears of it on one sheet: `uSmear` says where. */ tRefl: u<Texture | null>(null), tSmear: u<Texture | null>(null), uSmear: u([new Vector4(), new Vector4(), new Vector4()]), uReflM: u(new Matrix4()), uReflOn: u(0), /** 1: there is no mirror, and `tRefl` and `uReflM` are the last picture, small, and where it was taken from. */ uEcho: u(0), uPlane: u(new Vector4(0, 1, 0, 0)),

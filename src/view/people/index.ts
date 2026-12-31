@@ -8,7 +8,7 @@ import { windowFigure } from './windows';
 import { Contact } from './contact';
 import { AnimalActor } from './animals';
 import { Actor } from './actor';
-import { cast, firstBodies, lookFor, mannequins, streetBodies, type Body, type Look } from './cast';
+import { cast, firstBodies, lookFor, mannequins, plain, streetBodies, type Body, type Look } from './cast';
 import { CrowdModel, crowdReady, RainGear } from './crowd';
 import { cityModels, type Lease, type Models } from './models';
 import { doorway } from './door';
@@ -16,7 +16,7 @@ import { doorway } from './door';
 export { cast, bodies, lookFor, type Look, type Body, type Prop } from './cast';
 export { Models } from './models';
 
-type City = Pick<CityView, 'add' | 'remove' | 'adopt' | 'camera' | 'quality' | 'renderer'>;
+type City = Pick<CityView, 'add' | 'remove' | 'adopt' | 'camera' | 'quality' | 'renderer' | 'prepare'>;
 interface State {
   ped: Ped;
   character: string;
@@ -85,7 +85,7 @@ export class PeopleView implements SimView {
   private async prepare() {
     await crowdReady;
     await Promise.all(firstBodies.map((body) => this.enlist(body)));
-    if (!this.disposed) await this.stand(firstBodies[0]);
+    if (!this.disposed) await this.stand(firstBodies[0], mannequins(firstBodies[0]));
   }
   private async enlist(body: Body) {
     if (this.disposed || this.crowd.has(body)) return;
@@ -96,6 +96,8 @@ export class PeopleView implements SimView {
   /** Everybody the front page did not wait for, one by one. */
   async rest() {
     await this.load();
+    const wings = this.disposed ? undefined : await this.stand(firstBodies[1], [plain(firstBodies[1])]).catch(() => undefined);
+    if (wings) await this.city.prepare?.(wings);
     for (const body of streetBodies)
       if (!this.crowd.has(body)) {
         await this.enlist(body).catch((e) => console.warn('Somebody in the street is late', body, e));
@@ -109,17 +111,18 @@ export class PeopleView implements SimView {
     return all[(seed >>> 3) % all.length];
   }
   /** Behind the scenes, so that the city makes the shaders of people close by before the first of them comes close. */
-  private async stand(body: Body) {
+  private async stand(body: Body, looks: readonly Look[]) {
     const wings = new Group();
     wings.visible = false;
     wings.updateMatrixWorld = () => {}; // nobody sees them, so their hundred-odd joints need no place
     this.group.add(wings);
-    for (const look of mannequins(body)) {
+    for (const look of looks) {
       const actor = new Actor(await this.models.acquire(body), look, this.city);
       if (this.disposed) return actor.dispose();
       this.unseen.push(actor);
       wings.add(actor.root);
     }
+    return wings;
   }
 
   /** Somebody with a name is near, perhaps behind the camera or round the corner of the cab. By the time they walk over, their own figure is there. */

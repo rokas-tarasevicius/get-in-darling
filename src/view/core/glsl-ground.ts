@@ -50,17 +50,15 @@ vec3 echo(vec3 P, vec3 R, float soft){
     vec3 c=min(textureLod(tRefl,u,soft).rgb,vec3(8.))*(e.x*e.y*exp(-.16*R.y*t)); float k=lum(c)+.1; s+=c*k; w+=k; }
   return s/w;
 }
+uniform int uTrailN; uniform vec4 uTrail[${DYN * 2}];
 /**
  * Lamps of cars in a wet road: thin upright streaks that reach towards whoever looks at them, one for each lamp, broken up by the stones. A film of water on
  * asphalt is smooth along the road and rough across it, so the light spreads far in height and hardly sideways. n is the slope of the film.
  */
 vec3 streaks(vec3 P, vec2 n){
-  vec3 s=vec3(0.); vec2 to=P.xz-uCam.xz; float dp=max(length(to),.5), up=(uCam.y-P.y)/dp;
-  for(int i=0;i<${DYN};i++){ if(i>=uDynN) break; vec4 A=uDyn[i*3], B=uDyn[i*3+1], C=uDyn[i*3+2]; vec2 back=normalize(B.xz+1e-5); bool head=A.w<.5; vec3 L=A.xyz; vec3 c=C.rgb*(head?1.:7.); float face=dot(uCam.xz-L.xz,back);
-    if(head&&face<0.){ L.xz-=back*4.6; face=-dot(uCam.xz-L.xz,back); c=C.r*vec3(.16,.0040,.0018); } /* going away: its tail lamps */
-    vec2 cl=L.xz-uCam.xz; float D=length(cl); if(D<5.||D>110.) continue; vec2 dir=cl/D, side=vec2(-dir.y,dir.x); float along=dot(to,dir); if(along<.5||along>D+1.) continue;
-    float sep=C.a*abs(dot(vec2(-back.y,back.x),side))*along/D, lat=abs(dot(to,side)+dot(n,side)*.55*min(along,9.)*.2), a=(lat-sep)/(.028+.0095*along), el=(L.y-P.y)/max(D-along,.6)-up+dot(n,dir)*.5;
-    s+=c*exp2(-a*a-9.*el*el)*smoothstep(.8,6.,along)*smoothstep(0.,.75,face/D)*smoothstep(5.,14.,D)/(1.+.0012*D*D); }
+  vec3 s=vec3(0.); vec2 to=P.xz-uCam.xz; float up=(uCam.y-P.y)/max(length(to),.5);
+  for(int i=0;i<${DYN};i++){ if(i>=uTrailN) break; vec4 A=uTrail[i*2]; vec2 dir=A.xy, side=vec2(-dir.y,dir.x); float along=dot(to,dir); if(along<.5||along>A.z+1.) continue; vec4 C=uTrail[i*2+1];
+    float a=(abs(dot(to,side)+dot(n,side)*.11*min(along,9.))-C.a*along)/(.028+.0095*along); if(a*a>22.) continue; float el=(A.w-P.y)/max(A.z-along,.6)-up+dot(n,dir)*.5; s+=C.rgb*(exp2(-a*a-9.*el*el)*smoothstep(.8,6.,along)); }
   return s;
 }
 uniform sampler2DArray tFloor; uniform highp sampler2D tLaid; uniform float uLaid;
@@ -77,14 +75,13 @@ struct Wet { vec3 d, s, g, a; };
 /** Street lamps on the ground in one loop: soft light, the long streak in the film (normal Nf), sparks on single stones (normal Ns), and one bounce. */
 Wet lampsOn(vec3 P, vec3 N, vec3 Nf, vec3 Ns, vec3 V, float af, float ag){
   Wet o=Wet(vec3(0.),vec3(0.),vec3(0.),vec3(0.)); if(uLampK<1e-5) return o;
-  ivec2 c=ivec2(floor(P.xz/${GRID.cell}.))&${GRID.cells - 1}; float nv=max(dot(Nf,V),.03), k=af*.5;
-  for(int t=0;t<${GRID.perCell / 4};t++){ uvec4 ids=texelFetch(tCell,ivec2(c.x*${GRID.perCell / 4}+t,c.y),0);
-    for(int j=0;j<4;j++){ uint u=ids[j]; if(u==65535u) return o; int id=int(u); vec4 A=texelFetch(tLamp,ivec2(0,id),0), B=texelFetch(tLamp,ivec2(1,id),0);
-      vec3 l=A.xyz-P; float d2=dot(l,l), R2=A.w*A.w; if(d2>R2) continue; l/=sqrt(d2); float w=1.-d2/R2; w*=w;
-      float cone=mix(1.,smoothstep(-.3,.5,l.y)*(1.-.45*smoothstep(.75,1.,l.y)),B.w), sees=lampSees(id,-l.xz,length(P.xz-A.xz)); vec3 I=B.rgb*(w/(d2+.6)), E=I*cone*sees; o.a+=I*w*(.35+.65*sees); o.d+=E*max(dot(N,l),0.);
-      vec3 H=normalize(l+V); float fr=.02+.98*pow(1.-max(dot(V,H),0.),5.), fl=max(dot(Nf,l),0.);
-      o.s+=E*(fl*ggx(max(dot(Nf,H),0.),af)*fr*PI/((fl*(1.-k)+k)*(nv*(1.-k)+k)*4.)); o.g+=E*(ggx(max(dot(Ns,H),0.),ag)*(fr+.02));
-    } }
+  vec2 at; ivec2 c=lampCell(P.xz,at); float k=af*.5, nv=max(dot(Nf,V),.03)*(1.-k)+k;
+  for(int j=0;j<${GRID.perCell};j++){ uvec4 q=texelFetch(tCell,ivec2(c.x+j,c.y),0); if(q.w==0u) break; Lamp m=lampOf(q,at,P.y); vec3 l=m.to; float d2=dot(l,l); if(d2>${GRID.reach ** 2}.) continue;
+      float w=1.-d2*${(1 / GRID.reach ** 2).toFixed(10)}; w*=w; float sees=lampSees(m.row,-l.xz,length(l.xz)); vec3 I=m.c*(w/(d2+.6)); o.a+=I*(w*(.35+.65*sees)); if(sees<=0.) continue; l*=inversesqrt(d2);
+      vec3 E=I*(lampCone(l.y,m.down)*sees); o.d+=E*max(dot(N,l),0.);
+      vec3 H=normalize(l+V); float f=1.-max(dot(V,H),0.), f2=f*f, fr=.02+.98*f2*f2*f, fl=max(dot(Nf,l),0.);
+      o.s+=E*(fl*ggx(max(dot(Nf,H),0.),af)*fr*PI/((fl*(1.-k)+k)*nv*4.)); o.g+=E*(ggx(max(dot(Ns,H),0.),ag)*(fr+.02));
+  }
   return o;
 }
 void main(){

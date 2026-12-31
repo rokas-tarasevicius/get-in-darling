@@ -3,6 +3,7 @@
  * arrived, notices when a line has gone quiet, tries again, and decides who goes first: until the wheels turn, only what the first street needs;
  * after that, whatever matters soonest. Heavy folders may stand in a site of their own (`src/contracts/sites.ts`): whoever asks need not know.
  */
+import type { Pantry } from '../view/core/pantry';
 import { SITES, addressOf, pathAt, siteOf, type Sites } from '../contracts/sites';
 
 export interface Wanted { path: string; bytes: number }
@@ -15,11 +16,11 @@ export interface DownloadOptions {
   /** Address of the folder the game is published in. */ base: string; /** What stands in another site. */ sites?: Sites; fetch?: typeof fetch;
   /** Seconds without a single byte before a line counts as dead. */ quiet?: number;
   /** Seconds to wait before trying again. */ pause?: (attempt: number) => number; online?: () => boolean;
-  /** Milliseconds, for tests. */ now?: () => number;
+  /** What stayed here from the last visit. */ pantry?: Pantry; /** The sites speak HTTP/2, as every one with a padlock does. */ wide?: boolean; /** Milliseconds, for tests. */ now?: () => number;
 }
 interface Group { label: string; files: Set<string>; over: boolean }
 interface Item { bytes: number; got: number; asked: boolean; state: 'waiting' | 'coming' | 'here' | 'spare'; failures: number }
-interface Ask { path: string; needed: boolean; /** The site beside ours it comes from, if any. */ site: string | null; /** Went before the wheels turned, and nobody waits for it. */ extra?: boolean; go(): void }
+interface Ask { path: string; needed: boolean; bytes: number; /** The site beside ours it comes from, if any. */ site: string | null; /** Went before the wheels turned, and nobody waits for it. */ extra?: boolean; go(): void }
 
 /** Sizes of the city's pictures that are only sent for when something stands close enough to show them (`core/textures.ts`). */
 export const SHARP_PICTURES = /^textures\/city\/((alb|nrm|rooms)\/(512|1024|2048)\/|print-4096)/;
@@ -40,6 +41,8 @@ const TRIES = 4;
 const MAP = 'map/sim.blt';
 /** Downloads at once: while the map is coming, before driving, and on the road. Older servers give a page six lines in all, and code and lettering need one too. */
 const LANES = { map: 2, first: 5, later: 5, /** Of the first five, for what nobody waits for. */ extra: 2 };
+/** Over HTTP/2 all questions share one line. Then as many small files may be on their way before driving as make up a large one: hundreds of them, five at a time, took seconds of nothing but waiting for answers. */
+const WIDE = { lanes: 24, bytes: 1_000_000, /** The same beside the map, which has the longest way to go once it is here: it still gets most of the line. */ map: 250_000 };
 /** Milliseconds without a byte of anything needed before something else may have a go: somebody might be waiting for it before asking for a needed one. */
 const PATIENCE = 6000;
 
@@ -47,7 +50,7 @@ export class Downloads {
   /** Bytes of ours that have come over the wire so far, needed or not. */ bytes = 0;
   /** Which goes first, by path. Lower is sooner. */ rank: (path: string) => number = () => 0;
   private readonly native: typeof fetch; private readonly now: () => number; private readonly items = new Map<string, Item>(); private readonly groups: Group[] = []; private readonly listeners = new Set<() => void>(); private readonly wakers = new Set<() => void>();
-  private readonly queue: Ask[] = []; private flying = 0; private extras = 0; /** Downloads under way from each other site, and the sites whose last answer came. One that has not answered yet, or no longer does, gets one line and cannot hold up the rest. */ private readonly away = new Map<string, number>(); private readonly sure = new Set<string>(); private readonly sites: Sites; private shut = true; private moved: number; private watch: ReturnType<typeof setInterval> | undefined;
+  private readonly queue: Ask[] = []; private flying = 0; /** Bytes on their way as far as anybody knows, the map left out. */ private weight = 0; private extras = 0; /** Downloads under way from each other site, and the sites whose last answer came. One that has not answered yet, or no longer does, gets one line and cannot hold up the rest. */ private readonly away = new Map<string, number>(); private readonly sure = new Set<string>(); private readonly sites: Sites; private shut = true; private moved: number; private watch: ReturnType<typeof setInterval> | undefined;
   /** Fetched ahead of time, until somebody asks. */ private readonly kept = new Map<string, Blob>(); private readonly coming = new Map<string, Promise<Response>>();
   private best = 0; private failing: Progress['trouble'] = null; /** When the last file came in whole, and how often anything has failed since. */ private good = -Infinity; private fails = 0;
 
@@ -77,7 +80,7 @@ export class Downloads {
   /** Resolves when everything that is needed has arrived. */
   arrived(): Promise<void> { return new Promise((go) => { if (!this.waiting) return go(); const off = this.onChange(() => { if (!this.waiting) { off(); go(); } }); }); }
   /** The wheels are turning: everything else may come now. */
-  open(): void { this.shut = false; this.kept.clear(); clearInterval(this.watch); this.watch = undefined; this.pump(); }
+  open(): void { this.shut = false; this.kept.clear(); void this.o.pantry?.release(); clearInterval(this.watch); this.watch = undefined; this.pump(); }
 
   get progress(): Progress {
     let done = 0, total = 0; for (const i of this.items.values()) if (i.state !== 'spare') { total += i.bytes; done += i.state === 'here' ? i.bytes : Math.min(i.got, i.bytes); }
@@ -102,14 +105,14 @@ export class Downloads {
 
   /** The path inside the published folder, or null for anything that is not ours to look after. */
   pathOf(input: RequestInfo | URL): string | null {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url; let full: string; try { full = new URL(url, this.o.base).href; } catch { return null; }
+    const url = where(input); let full: string; try { full = new URL(url, this.o.base).href; } catch { return null; }
     const inside = pathAt(this.o.base, full, this.sites); if (inside === null) return null;
     const path = decodeURIComponent(inside.split(/[?#]/)[0]); return OURS.test(path) ? path : null;
   }
   /** The same request, to the site where the file really stands. */
   private sent(input: RequestInfo | URL, path: string): RequestInfo | URL {
     if (siteOf(path, this.sites) === null) return input;
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, to = addressOf(this.o.base, pathAt(this.o.base, new URL(url, this.o.base).href, this.sites)!, this.sites); return input instanceof Request ? new Request(to, input) : to;
+    const url = where(input), to = addressOf(this.o.base, pathAt(this.o.base, new URL(url, this.o.base).href, this.sites)!, this.sites); return input instanceof Request ? new Request(to, input) : to;
   }
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const path = this.pathOf(input), method = init?.method ?? (input instanceof Request ? input.method : 'GET'); if (path === null || method !== 'GET') return this.native(input, init); input = this.sent(input, path);
@@ -122,15 +125,18 @@ export class Downloads {
     // Struck off too soon: somebody does want it after all.
     let item = this.items.get(path); if (!item && this.shut && init?.priority === 'high') { /* whoever asks like this cannot go on without it */ this.items.set(path, (item = { bytes: GUESS, got: 0, asked: true, state: 'waiting', failures: 0 })); this.changed(); }
     if (item) { item.asked = true; if (this.shut && item.state === 'spare') item.state = 'waiting'; }
-    const site = siteOf(path, this.sites); let ask!: Ask; await new Promise<void>((go) => { this.queue.push((ask = { path, needed: !!item, site, go })); if (this.shut) this.watch ??= setInterval(() => this.pump(), 500); this.pump(); });
-    const own = item && this.busy(path) ? item : undefined; if (own) own.state = 'coming';
-    try { const r = await this.pull(input, init, own, site, path); if (item) { item.state = 'here'; item.got = item.bytes; } return r; } catch (e) { if (item) item.state = 'spare'; throw e; } finally { this.flying--; if (ask.extra) this.extras--; if (site !== null) this.away.set(site, this.away.get(site)! - 1); this.pump(); this.changed(); }
+    const here = this.o.pantry && (await this.o.pantry.get(where(input))); if (here) { if (item) { item.state = 'here'; item.got = item.bytes; } this.changed(); return here; }
+    const late = (): void => { if (!item && (item = this.items.get(path))) item.asked = true; }; late(); // somebody may have said meanwhile that it is needed
+    const site = siteOf(path, this.sites); let ask!: Ask; await new Promise<void>((go) => { this.queue.push((ask = { path, needed: !!item, bytes: path === MAP ? 0 : item?.bytes ?? GUESS, site, go })); if (this.shut) this.watch ??= setInterval(() => this.pump(), 500); this.pump(); });
+    late(); const own = item && this.busy(path) ? item : undefined; if (own) own.state = 'coming';
+    try { const r = await this.pull(input, init, own, site, path); if (item) { item.state = 'here'; item.got = item.bytes; } return r; } catch (e) { if (item) item.state = 'spare'; throw e; } finally { this.flying--; this.weight -= ask.bytes; if (ask.extra) this.extras--; if (site !== null) this.away.set(site, this.away.get(site)! - 1); this.pump(); this.changed(); }
   }
   /** Lets as many go as there are lanes for. */
-  private pump(): void { for (let q = this.next(); q; q = this.next()) { this.queue.splice(this.queue.indexOf(q), 1); this.flying++; if (this.shut && !q.needed) { q.extra = true; this.extras++; } if (q.site !== null) this.away.set(q.site, (this.away.get(q.site) ?? 0) + 1); q.go(); } }
+  private pump(): void { for (let q = this.next(); q; q = this.next()) { this.queue.splice(this.queue.indexOf(q), 1); this.flying++; this.weight += q.bytes; if (this.shut && !q.needed) { q.extra = true; this.extras++; } if (q.site !== null) this.away.set(q.site, (this.away.get(q.site) ?? 0) + 1); q.go(); } }
   private next(): Ask | null {
-    if (this.flying >= (!this.shut ? LANES.later : this.busy(MAP) ? LANES.map : LANES.first)) return null; const room = this.extras < LANES.extra;
+    const full = this.flying >= (!this.shut ? LANES.later : this.busy(MAP) ? LANES.map : LANES.first); if (full && !(this.o.wide && this.shut && this.flying < WIDE.lanes)) return null; const room = this.extras < LANES.extra;
     let best: Ask | null = null, least = Infinity; for (const q of this.queue) { const extra = this.shut && !q.needed; if ((extra && !(room && EXTRA.test(q.path))) || (q.site !== null && !this.sure.has(q.site) && this.away.get(q.site))) continue; const r = this.rank(q.path) + (extra ? 1000 : 0); if (r < least) { least = r; best = q; } }
+    if (full && best && this.weight + best.bytes > (this.busy(MAP) ? WIDE.map : WIDE.bytes)) return null;
     if (best || !this.shut || this.flying || !this.queue.length || this.now() - this.moved < PATIENCE) return best;
     this.moved = this.now() - PATIENCE + 1000; return this.queue[0];
   }
@@ -150,7 +156,7 @@ export class Downloads {
         // The length is that of what was sent. When it was packed on the way, a file that is dense already is sent a few bytes longer than it is, and from another address the browser does not say that it was packed.
         const packing = r.type === 'cors' ? 64 + promised / 1000 : 0; if (promised && !r.headers.get('content-encoding') && had < promised - packing) throw new Error('cut short');
         if (item && item.failures) { item.failures = 0; this.look(null); }
-        this.good = this.now(); this.fails = 0; const type = r.headers.get('content-type'); return new Response(new Blob(parts, type ? { type } : {}), { status: 200, headers: type ? { 'content-type': type } : {} });
+        this.good = this.now(); this.fails = 0; const type = r.headers.get('content-type'), whole = new Blob(parts, type ? { type } : {}); this.o.pantry?.put(where(input), r.headers.get('last-modified'), whole); return new Response(whole, { status: 200, headers: type ? { 'content-type': type } : {} });
       } catch (e) {
         if (theirs?.aborted) throw e; if (site !== null) this.sure.delete(site);
         if (!(e instanceof Gone)) this.fails++; this.changed();
@@ -165,5 +171,6 @@ export class Downloads {
   private rest(seconds: number): Promise<void> { return new Promise((go) => { const done = (): void => { clearTimeout(t); this.wakers.delete(done); go(); }, t = setTimeout(done, seconds * 1000); this.wakers.add(done); }); }
   private look(trouble: Progress['trouble']): void { const still = [...this.items.values()].some((i) => i.failures > 1 && i.state === 'coming'); this.failing = trouble ?? (still ? this.failing : null); this.changed(); }
 }
+const where = (input: RequestInfo | URL): string => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
 /** The server says there is no such file. */
 class Gone extends Error { constructor(status: number) { super(`${status}`); } }

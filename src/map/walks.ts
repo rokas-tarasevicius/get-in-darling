@@ -1,12 +1,12 @@
 import type { RoadEdge } from '../contracts';
-import type { Blt } from './blt';
+import type { Numbers } from './blt';
 import type { SimHead } from './head';
 import type { Graph } from './graph';
 import { split } from './graph';
 import { planLength } from './line';
 
 /** The streets for walking only, in the shape of edges, so that the crowd can treat them like any other street. */
-export function readWalks(f: Blt<SimHead>, graph: Graph, terrain: (x: number, z: number) => number): RoadEdge[] {
+export function readWalks(f: Numbers<SimHead>, graph: Graph, terrain: (x: number, z: number) => number): RoadEdge[] {
   if (!f.has('walkn')) return []; const at = split(f.ints('walkn'), f.floats('walkp'), 2), info = f.ints('walki'), n0 = graph.edges.length, m0 = graph.nodes.length;
   return at.map((p, k) => {
     const pts = new Float32Array((p.length / 2) * 3); for (let i = 0; i < p.length / 2; i++) { pts[3 * i] = p[2 * i]!; pts[3 * i + 2] = p[2 * i + 1]!; pts[3 * i + 1] = terrain(p[2 * i]!, p[2 * i + 1]!); }

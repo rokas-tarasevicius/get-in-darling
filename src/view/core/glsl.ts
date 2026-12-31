@@ -1,4 +1,4 @@
-import { DYN, GRID, SUNNY } from './shared';
+import { DYN, DYN_MAP, GRID, LAMP_SPAN, LAMP_TALL, SUNNY } from './shared';
 
 /**
  * Pictures of materials come one by one and size by size (`textures.ts`), and all lie in one stack, for which the chip knows only one limit. So the shader holds
@@ -23,59 +23,51 @@ float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
  * wrapped grid (cost per pixel is the same for ten lamps or ten thousand), light spilling from shops, and vehicle lamps.
  */
 export const G_LIGHT = /* glsl */ `
-uniform highp sampler2D tLamp; uniform highp usampler2D tCell; uniform highp sampler2D tPolar; uniform sampler2D tWorld; uniform highp sampler3D tVis;
+uniform highp usampler2D tCell, tDyn; uniform vec2 uDynAt; uniform highp sampler2D tPolar; uniform sampler2D tWorld; uniform highp sampler3D tVis;
 uniform highp sampler2DShadow tShadow; uniform mat4 uShMat[3]; uniform float uShOn; uniform vec3 uShTexel;
 uniform vec3 uCam, uSunDir, uSun, uAmbUp, uAmbSide, uAmbSun, uHaze, uWhite;
 uniform float uRiver, uLampK, uSpillK, uTime, uWet, uRain, uSnow; uniform int uPass; uniform float uJit;
 uniform vec4 uPlane; uniform int uDynN; uniform vec4 uDyn[${DYN * 3}];
 
-/** 1 where a lamp sees this point. The table holds 1 / distance to the nearest wall by angle, which is linear along a straight wall. */
-float lampSees(int id, vec2 away, float d){
-  float a=atan(away.x,away.y)*${(.5 / Math.PI).toFixed(8)}+.5;
-  float inv=texture(tPolar,vec2(a,(float(id)+.5)*${(1 / GRID.lamps).toFixed(10)})).r;
-  float r=1./max(inv,1e-3); return sat((r-d+.55)*1.4);
+/** One lamp of the list of a cell, in one look. at: how far from the middle of the cell we are. to: from here to the lamp; c: colour; down: 1 when it shines downwards only; row: its own in tPolar. An empty place has w 0, and only empty ones follow. */
+struct Lamp { vec3 to, c; float down, row; };
+Lamp lampOf(uvec4 q, vec2 at, float y){ vec2 xz=unpackSnorm2x16(q.x)*${LAMP_SPAN}., yd=unpackSnorm2x16(q.y); return Lamp(vec3(xz.x-at.x,yd.x*${LAMP_TALL}.-y,xz.y-at.y),vec3(unpackHalf2x16(q.z),unpackHalf2x16(q.w).x),yd.y,(float(q.w>>16)-.5)*${(1 / GRID.lamps).toFixed(10)}); }
+/** Where the list of the cell round this point begins, and how far the point is from the middle of the cell. */
+ivec2 lampCell(vec2 xz, out vec2 at){ vec2 c=floor(xz/${GRID.cell}.); at=xz-(c+.5)*${GRID.cell}.; return (ivec2(c)&${GRID.cells - 1})*ivec2(${GRID.perCell},1); }
+/** 1 where a lamp sees this point, d metres from it across the ground. The table holds 1 / distance to the nearest wall by angle, which is linear along a straight wall. */
+float lampSees(float row, vec2 away, float d){
+  float inv=texture(tPolar,vec2(atan(away.x,away.y)*${(.5 / Math.PI).toFixed(8)}+.5,row)).r; return sat((1./max(inv,1e-3)-d+.55)*1.4);
 }
+/** How much light goes this way out of a lantern. */
+float lampCone(float up, float down){ return mix(1.,smoothstep(-.3,.5,up)*(1.-.45*smoothstep(.75,1.,up)),down); }
 float ggx(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 
 struct Lit { vec3 d; vec3 s; vec3 a; };
 /** Diffuse irradiance / pi, specular radiance and one soft bounce from the street lamps round a point. */
 Lit streetLamps(vec3 P, vec3 N, vec3 V, float rough, int most){
-  Lit o; o.d=vec3(0.); o.s=vec3(0.); o.a=vec3(0.);
-  if(uLampK<1e-5) return o;
-  ivec2 c=ivec2(floor(P.xz/${GRID.cell}.))&${GRID.cells - 1};
-  float al=max(rough*rough,.004), k=al*.5; float nv=max(dot(N,V),.02);
-  for(int t=0;t<${GRID.perCell / 4};t++){
-    uvec4 ids=texelFetch(tCell,ivec2(c.x*${GRID.perCell / 4}+t,c.y),0);
-    for(int j=0;j<4;j++){
-      uint u=ids[j]; if(u==65535u||t*4+j>=most) return o;
-      int id=int(u); vec4 A=texelFetch(tLamp,ivec2(0,id),0), B=texelFetch(tLamp,ivec2(1,id),0);
-      vec3 L=A.xyz-P; float d2=dot(L,L), R2=A.w*A.w; if(d2>R2) continue;
-      float d=sqrt(d2); L/=d; float w=1.-d2/R2; w*=w;
-      float cone=mix(1.,smoothstep(-.3,.5,L.y)*(1.-.45*smoothstep(.75,1.,L.y)),B.w);
-      float sees=lampSees(id,-L.xz,length(P.xz-A.xz));
-      vec3 I=B.rgb*(w/(d2+.6));
-      float nl=dot(N,L);
-      o.a+=I*w*(.35+.65*sees);
-      if(nl>0.){
-        vec3 E=I*cone*sees; o.d+=E*nl;
-        vec3 H=normalize(L+V); float nh=max(dot(N,H),0.), vh=max(dot(V,H),0.);
-        float vis=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);
-        o.s+=E*nl*ggx(nh,al)*vis*(.04+.96*pow(1.-vh,5.))*PI;
-      }
-    }
+  Lit o=Lit(vec3(0.),vec3(0.),vec3(0.)); if(uLampK<1e-5) return o;
+  vec2 at; ivec2 c=lampCell(P.xz,at); float al=max(rough*rough,.004), a2=al*al, k=al*.5, nv=max(dot(N,V),.02)*(1.-k)+k;
+  for(int j=0;j<most;j++){
+    uvec4 q=texelFetch(tCell,ivec2(c.x+j,c.y),0); if(q.w==0u) break; Lamp l=lampOf(q,at,P.y); vec3 L=l.to; float d2=dot(L,L); if(d2>${GRID.reach ** 2}.) continue;
+    float w=1.-d2*${(1 / GRID.reach ** 2).toFixed(10)}; w*=w; float sees=lampSees(l.row,-L.xz,length(L.xz)); vec3 I=l.c*(w/(d2+.6)); o.a+=I*(w*(.35+.65*sees));
+    L*=inversesqrt(d2); float nl=dot(N,L); if(nl<=0.||sees<=0.) continue;
+    vec3 E=I*(lampCone(L.y,l.down)*sees*nl), H=normalize(L+V); o.d+=E; float nh=max(dot(N,H),0.), f=1.-max(dot(V,H),0.), f2=f*f, g=nh*nh*(a2-1.)+1.;
+    o.s+=E*(a2*(.04+.96*f2*f2*f)/(g*g*(nl*(1.-k)+k)*nv*4.));
   }
   return o;
 }
 /** Vehicle lamps: [xyz, kind], [dir, reach], [rgb]. kind 0 a pair of headlamps, 1 a soft point. */
 void vehicleLamps(vec3 P, vec3 N, vec3 V, float rough, inout vec3 dif, inout vec3 spec){
+  if(uDynN==0) return; vec2 off=abs(P.xz-uDynAt); if(max(off.x,off.y)>${DYN_MAP.cell * (DYN_MAP.cells / 2 - 1)}.) return;
+  /* which of them reach this square, and up to what height */ uvec2 m=texelFetch(tDyn,ivec2(floor(P.xz/${DYN_MAP.cell}.))&${DYN_MAP.cells - 1},0).rg; uint left=m.r; if(left==0u||P.y>float(m.g)*.01-50.) return;
   float al=max(rough*rough,.01);
   for(int i=0;i<${DYN};i++){
-    if(i>=uDynN) break; vec4 A=uDyn[i*3], B=uDyn[i*3+1]; vec3 C=uDyn[i*3+2].rgb;
-    vec3 L=A.xyz-P; float d2=dot(L,L); if(d2>B.w*B.w) continue; float d=sqrt(d2); L/=d; float w=1.-d2/(B.w*B.w); w*=w;
+    if(left==0u) break; bool here=(left&1u)==1u; left>>=1; if(!here) continue; vec4 A=uDyn[i*3], B=uDyn[i*3+1]; vec3 C=uDyn[i*3+2].rgb;
+    vec3 L=A.xyz-P; float d2=dot(L,L); if(d2>B.w*B.w) continue; float d=sqrt(d2); if(A.w<.5&&dot(L,B.xyz)>-.55*d) continue; L/=d; float w=1.-d2/(B.w*B.w); w*=w;
     float c=1.;
-    if(A.w<.5){ vec3 q=-L; float f=dot(q,B.xyz); float az=length(vec2(dot(q.xz,vec2(-B.z,B.x)),0.)); float up=q.y-B.y; c=smoothstep(.55,.95,f)*exp(-az*az*7.)*smoothstep(.06,-.035,up)*(1.+6.*smoothstep(-.14,-.01,up)); }
+    if(A.w<.5){ vec3 q=-L; float f=dot(q,B.xyz); float az=dot(q.xz,vec2(-B.z,B.x)); float up=q.y-B.y; c=smoothstep(.55,.95,f)*exp(-az*az*7.)*smoothstep(.06,-.035,up)*(1.+6.*smoothstep(-.14,-.01,up)); if(c<=0.) continue; }
     float nl=max(dot(N,L),0.); vec3 E=C*(c*w/(d2+.4)); dif+=E*(nl*.85+.15);
-    vec3 H=normalize(L+V); spec+=E*nl*ggx(max(dot(N,H),0.),al)*.05*PI;
+    if(nl>0.){ vec3 H=normalize(L+V); spec+=E*nl*ggx(max(dot(N,H),0.),al)*.05*PI; }
   }
 }
 /** Metres above the road. */

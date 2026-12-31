@@ -159,23 +159,29 @@ describe('keeping it smooth', () => {
 describe('keeping it sharp', () => {
   const strong = (hz = 60, level: Governor['now']['level'] = 'ultra'): Governor => new Governor(level, () => 1000 / hz, false, 'ultra', true, 'sharp');
   it('begins a little below everything and gets there where there is room', () => { const g = strong(); expect(g.now.scale).toBe(0.85); machine(g, { full: 6 }); expect(g.now).toEqual({ scale: 1, every: 1, crowd: 1, level: 'ultra' }); });
-  it('goes no further down than the floor of the best picture where that keeps sixty', () => { for (const hz of [60, 120]) { const g = strong(hz), r = machine(g, { full: 13.5, hz, cpu: 7 }); expect(g.now, `${hz} Hz`).toMatchObject({ level: 'ultra', every: hz / 60 }); expect(g.now.scale).toBeGreaterThanOrEqual(0.7); expect(r.late).toBeLessThan(0.05); } });
+  it('goes no further down than the floor of the best picture where that keeps sixty', () => { for (const hz of [60, 120]) { const g = strong(hz), r = machine(g, { full: 13.5, hz, cpu: 7 }); expect(g.now, `${hz} Hz`).toMatchObject({ level: 'ultra', every: hz / 60 }); expect(g.now.scale).toBeGreaterThanOrEqual(0.64); expect(r.late).toBeLessThan(0.05); } });
   it('is there within three seconds when the chip is far too slow for all of it', () => { const g = strong(); g.now.scale = 1; machine(g, { full: 15, seconds: 3 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1 }); expect(g.now.scale).toBeLessThan(0.76); });
   it('gives up frames before it is softer than the floor, and they come evenly', () => {
     for (const [hz, every] of [[60, [2]], [120, [3, 4]]] as const) { const g = strong(hz), r = machine(g, { full: 24, hz, cpu: 9, seconds: 240 }); expect(every, `${hz} Hz`).toContain(g.now.every); expect(g.now.level).toBe('high'); expect(g.now.scale).toBeGreaterThanOrEqual(0.85); expect(r.late, r.changes.join()).toBeLessThan(0.05); expect(r.changes.length).toBeLessThan(24); }
   });
-  it('keeps sixty with a hole now and then rather than half of them', () => { const g = strong(), rng = createRng(4); g.now.scale = 0.7; for (let i = 0; i < 6000; i++) g.add({ gap: rng() < 0.08 ? 2000 / 60 : 1000 / 60, cpu: 8, gpu: 22 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1, scale: 0.7 }); });
+  it('keeps sixty with a hole now and then rather than half of them', () => { const g = strong(), rng = createRng(4); g.now.scale = 0.64; for (let i = 0; i < 6000; i++) g.add({ gap: rng() < 0.08 ? 2000 / 60 : 1000 / 60, cpu: 8, gpu: 22 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1, scale: 0.64 }); });
   it('gets softer than the floor only when even thirty a second is too much, and is sharp again when that is over', () => {
-    const g = strong(); machine(g, { full: 48, seconds: 60 }); expect(g.now).toMatchObject({ level: 'high', every: 2 }); expect(g.now.scale).toBeLessThan(0.85); expect(g.now.scale).toBeGreaterThanOrEqual(0.62);
-    machine(g, { full: 7, seconds: 240 }); expect(g.now).toMatchObject({ level: 'high', every: 1, scale: 1 }); expect(g.retry()).toMatchObject({ level: 'ultra', scale: 0.7 }); machine(g, { full: 7, seconds: 60 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1 }); expect(g.now.scale).toBeGreaterThan(0.95);
+    const g = strong(); machine(g, { full: 48, seconds: 80 /* at sixty it is just trying sixty pictures a second for two */ }); expect(g.now).toMatchObject({ level: 'high', every: 2 }); expect(g.now.scale).toBeLessThan(0.85); expect(g.now.scale).toBeGreaterThanOrEqual(0.62);
+    machine(g, { full: 7, seconds: 240 }); expect(g.now).toMatchObject({ level: 'high', every: 1, scale: 1 }); expect(g.retry()).toMatchObject({ level: 'ultra', scale: 0.64 }); machine(g, { full: 7, seconds: 60 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1 }); expect(g.now.scale).toBeGreaterThan(0.95);
   });
   it('still helps a machine that cannot do it at all', () => { const g = strong(); machine(g, { full: 140, seconds: 200 }); expect(['medium', 'low']).toContain(g.now.level); });
   it('does not go up and down for ever', () => {
     // A quarter of an hour on a chip that saves power and can just not do sixty: a try now and then, and the picture never softer than the floor.
-    const g = strong(), r = machine(g, { full: 21, lazy: 0.73, seconds: 900 }), tries = r.changes.filter((c) => /"every":1/.test(c)).length; expect(tries).toBeLessThan(9); expect(r.late).toBeLessThan(0.08); expect(r.changes.length).toBeLessThan(90); for (const c of r.changes) expect((JSON.parse(c) as { scale?: number }).scale ?? 1, c).toBeGreaterThanOrEqual(0.7);
+    const g = strong(), r = machine(g, { full: 21, lazy: 0.73, seconds: 900 }), tries = r.changes.filter((c) => /"every":1/.test(c)).length; expect(tries).toBeLessThan(9); expect(r.late).toBeLessThan(0.08); expect(r.changes.length).toBeLessThan(90); for (const c of r.changes) expect((JSON.parse(c) as { scale?: number }).scale ?? 1, c).toBeGreaterThanOrEqual(0.64);
+  });
+  it('finds out how sharp a chip that saves power can really draw, and stays there', () => {
+    // It looks full at any size: 14 of 16.7 ms at the smallest and at the largest.
+    const all = strong(); all.now.scale = 0.64; machine(all, { full: 8.6, lazy: 0.84, seconds: 150 }); expect(all.now).toMatchObject({ level: 'ultra', every: 1, scale: 1 });
+    // This one can do about 0.85. A quarter of an hour: few tries, hardly a late picture, never at the floor for long.
+    const g = strong(), r = machine(g, { full: 11.6, lazy: 0.84, seconds: 900 }); expect(g.now).toMatchObject({ level: 'ultra', every: 1 }); expect(g.now.scale).toBeGreaterThan(0.76); expect(r.late).toBeLessThan(0.02); expect(r.changes.length).toBeLessThan(40);
   });
   it('is a matter of taste: whoever wants it smooth has it as before, and the other way round at once', () => {
-    const g = strong(); g.now.scale = 0.7; expect(g.prefer('sharp')).toBeNull(); expect(g.prefer('smooth')).toBeNull(); machine(g, { full: 24, seconds: 60 }); expect(g.now).toMatchObject({ level: 'high', every: 1 }); expect(g.now.scale).toBeLessThan(0.84); expect(g.prefer('sharp')).toEqual({ scale: 0.85 });
+    const g = strong(); g.now.scale = 0.64; expect(g.prefer('sharp')).toBeNull(); expect(g.prefer('smooth')).toBeNull(); machine(g, { full: 24, seconds: 60 }); expect(g.now).toMatchObject({ level: 'high', every: 1 }); expect(g.now.scale).toBeLessThan(0.84); expect(g.prefer('sharp')).toEqual({ scale: 0.85 });
     const own = new Governor('high', () => 1000 / 60, true, 'ultra', true, 'sharp'); expect(own.now.scale).toBe(1); expect(own.prefer('smooth')).toBeNull();
   });
   it('is what strong chips begin with, and nobody else', () => {

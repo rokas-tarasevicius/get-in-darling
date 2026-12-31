@@ -1,6 +1,6 @@
 import { besideRamp, shutRoad } from './clear';
 import type { BusRoute, BusStop, Crossing, Lane, LaneLink, Profile, RoadEdge, RoadGraph, RoadNode, SignalGroup } from '../contracts';
-import type { Blt } from './blt';
+import type { Numbers } from './blt';
 import type { SimHead } from './head';
 import { oneName } from './names';
 import { turnPath } from './curve';
@@ -22,7 +22,7 @@ export class Graph implements RoadGraph {
   /** Streets that say "access only": fine to end in, poor to cut through. */ readonly local: Uint8Array;
   private readonly cells = new Map<number, number[]>(); private readonly router: Router;
 
-  constructor(f: Blt<SimHead>, terrain: (x: number, z: number) => number) {
+  constructor(f: Numbers<SimHead>, terrain: (x: number, z: number) => number) {
     const h = f.head, called = oneName(h.names); this.names = called.names; this.boroughs = h.boroughs;
     this.signals = h.signals.map(([x, z, offset, ph], id) => ({ id, x, z, offset, phases: ph.map(([green, amber, allRed], i) => (i === ph.length - 1 ? { green, amber, allRed, people: true } : { green, amber, allRed })) }));
     const np = f.floats('node'), ns = f.ints('nodes');
@@ -94,12 +94,12 @@ export class Graph implements RoadGraph {
 }
 export const usable = (e: RoadEdge, p: Profile): boolean => (p === 'cab' ? e.cab || e.cabBack : e.car || e.carBack);
 
-export function readCrossings(f: Blt<SimHead>): Crossing[] {
+export function readCrossings(f: Numbers<SimHead>): Crossing[] {
   const p = f.floats('cross'), v = f.ints('crossi'), out: Crossing[] = [];
   for (let i = 0; i * 5 < v.length; i++) out.push({ id: i, edge: v[5 * i], t: v[5 * i + 1] / 100, kind: KINDS[v[5 * i + 2]], signal: v[5 * i + 3] - 1, island: v[5 * i + 4] === 1, ax: p[4 * i], az: p[4 * i + 1], bx: p[4 * i + 2], bz: p[4 * i + 3] });
   return out;
 }
-export function readBuses(f: Blt<SimHead>): { busStops: BusStop[]; busRoutes: BusRoute[] } {
+export function readBuses(f: Numbers<SimHead>): { busStops: BusStop[]; busRoutes: BusRoute[] } {
   const p = f.floats('stop'), v = f.ints('stopi'), busStops: BusStop[] = [];
   for (let i = 0; i * 4 < v.length; i++) busStops.push({ id: i, name: f.head.names[v[4 * i]], x: p[2 * i], z: p[2 * i + 1], edge: v[4 * i + 1], t: v[4 * i + 2] / 100, dir: v[4 * i + 3] ? -1 : 1 });
   return { busStops, busRoutes: f.head.routes.map((r) => ({ ref: r.ref, to: r.to, night: r.night, stops: r.stops, steps: r.steps.map((s) => ({ edge: s >> 1, dir: (s & 1 ? -1 : 1) as 1 | -1 })) })) };

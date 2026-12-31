@@ -103,7 +103,7 @@ export class Parked {
           const rock = this.rocking.get(p);
           o.rotation.set(pitch+(rock?.nod ?? 0),-p.heading,-(rock?.lean ?? 0),'YXZ');
           o.updateMatrix();
-          batch.park(o.matrix,paint);
+          batch.park(o.matrix,paint); this.city.carries?.(p,o.matrix,van ? 2 : 1.8,van ? 5.4 : 4.5);
           contacts.add(o.position,p.heading,pitch,van ? 2 : 1.8,van ? 5 : 4.3);
         }
       }

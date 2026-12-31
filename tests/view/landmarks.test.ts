@@ -73,6 +73,15 @@ test('the great clock belongs to no tile, comes by distance, shows its carving f
   } finally { vi.unstubAllGlobals(); }
 });
 
+test('what stands behind the first camera on the bridge is not waited for, and everything is from anywhere else', async () => {
+  const street = new Landmarks(new Group(), '', { grand: 340, landmark: 340 }), t = { i: 2, j: 0, state: 'ready', flat: false }, at = { x: 572, z: 334.7 };
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public/' + url)));
+  try {
+    await street.prepare(t); await Promise.resolve(); const near = (id: string): unknown => (street as unknown as { entries: Map<string, { model: { near: unknown } | null }> }).entries.get(id)?.model?.near, count = (o: { x: number; z: number; look: number } | null, id = 'county-hall'): boolean => { street.first = o; const m = (street as unknown as { entries: Map<string, { model: never }> }).entries.get(id)!.model; return (street as unknown as { behind(m: never, x: number, z: number): boolean }).behind(m, at.x, at.z); };
+    expect(near('county-hall')).toBeDefined(); expect(count({ ...at, look: (271.3 * Math.PI) / 180 })).toBe(true); expect(count({ ...at, look: (91.3 * Math.PI) / 180 })).toBe(false); expect(count(null)).toBe(false); expect(count({ x: 300, z: 340, look: (271.3 * Math.PI) / 180 })).toBe(false);
+  } finally { vi.unstubAllGlobals(); }
+});
+
 test('the Eye turns once per half hour at all levels and stays up across its tile boundary', async () => {
   const parent = new Group(), street = new Landmarks(parent, '');
   const north = { i: 2, j: -1, state: 'ready', flat: false }, south = { ...north, j: 0 };

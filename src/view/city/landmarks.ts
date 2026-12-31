@@ -33,6 +33,7 @@ interface Details {
   moving: { node: string; kind: string }[];
 }
 interface Model {
+  /** The room it takes up, once somebody has asked. */ box?: Box3;
   group: Group; levels: Object3D[]; radius: number; info: Details; /** Its closest level: here, not asked for, on its way, or it did not come and is asked for again after this time. */ near: 'here' | 'away' | 'coming' | number; /** Where each of the shared materials is, by its layer. */ clad: { layer: number; box: Box3 }[];
   moving: { node: Object3D; rest: Quaternion; hours: number; globe: boolean }[];
 }
@@ -59,6 +60,7 @@ function surface(info: Details, dials: { value: number }) {
     const l = layer ? LAYER[layer] : -1, mean = layer ? MEAN[layer] : [1, 1, 1];
     m.color.setHex(rgb); m.color.r /= mean[0]; m.color.g /= mean[1]; m.color.b /= mean[2];
     m.roughness = rough; m.metalness = metal;
+    m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; // where its own paving lies exactly on the ground of the map, the paving shows, although it is drawn first
     const glow = ['glass-window', 'glass-shop', 'clock-face', 'screen', 'glass-curtain'].indexOf(m.name) + 1;
     const screen = m.name === 'screen' && info.id === 'piccadilly-circus';
     m.onBeforeCompile = s => {
@@ -206,7 +208,7 @@ export class Landmarks {
     const paint = surface(info, info.id in ALONE ? this.clock.dials : { value: 1 }), seen = new Set<MeshStandardMaterial>();
     group.traverse(o => {
       if (!(o instanceof Mesh)) return;
-      o.layers.enableAll(); o.castShadow = o.receiveShadow = true;
+      o.layers.enableAll(); o.castShadow = o.receiveShadow = true; o.renderOrder = -5; // before the houses and the ground, so that what a landmark hides is never shaded
       if (!seen.has(o.material)) { paint(o.material); seen.add(o.material); }
     });
   }
@@ -231,9 +233,13 @@ export class Landmarks {
       model.moving = [...model.moving.filter(({ node }) => node.parent && node !== old), ...this.moving(level, model.info)]; model.clad = this.clad(level); model.near = 'here';
     } catch (error) { console.warn('A landmark stays as it is from far off: ' + id, String(error)); model.near = performance.now() + 20000; }
   }
+  /** Where the first pictures are taken, and the one way they all look. What stands wholly behind the camera there may sharpen a second later: nobody has to wait for it. */ first: { x: number; z: number; look: number } | null = null;
+  private behind(model: Model, x: number, z: number): boolean {
+    const f = this.first; if (!f || Math.hypot(f.x - x, f.z - z) > 12) return false; const { min, max } = (model.box ??= new Box3().setFromObject(model.levels[1]!)), fx = Math.sin(f.look), fz = -Math.cos(f.look); return Math.max(fx * (min.x - f.x), fx * (max.x - f.x)) + Math.max(fz * (min.z - f.z), fz * (max.z - f.z)) < -10; // the camera is no more than that behind the middle of the cab
+  }
   /** How many landmarks here still lack the level that a picture from this point shows. Sends for them. */
   lacking(x: number, z: number): number {
-    this.alone(x, z); let n = 0; for (const [id, { model, again }] of this.entries) { if (!model && id in ALONE && !again) n++; if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= this.close(id)) continue; if (id in ALONE || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius < CLOSE) n++; /* the Palace from across the river may sharpen a second later */ if (model.near === 'away') void this.bringNear(id, model, true); } return n;
+    this.alone(x, z); let n = 0; for (const [id, { model, again }] of this.entries) { if (!model && id in ALONE && !again) n++; if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= this.close(id) || this.behind(model, x, z)) continue; if (id in ALONE || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius < CLOSE) n++; /* the Palace from across the river may sharpen a second later */ if (model.near === 'away') void this.bringNear(id, model, true); } return n;
   }
 
   async prepare(t: TileRef): Promise<number[]> {

@@ -82,6 +82,9 @@ export const SKY_FN = `${SKY_CHEAP_FN}${/* glsl */`
 #ifndef SKY_STEPS
 #define SKY_STEPS 9
 #endif
+#ifndef SKY_JIT
+#define SKY_JIT 0.
+#endif
 float skyHash(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 /** Metres along the ground to a layer at height H. The shell curves down faster than the real one so that the far cloud closes up. */
 float skyFar(float y,float H){ const float R=3.2e5; return sqrt(R*R*y*y+2.*R*H)-R*y; }
@@ -119,7 +122,7 @@ vec3 skyFull(vec3 d){
     if(cover>.01&&solid<.995){
       // Broken cloud: heaps with flat grey bases, seen from below and from the side. The ray climbs through them in a few steps and gathers what light they pass on.
       float cut=1.-cover*.93, deep=mix(420.,620.,cover), span=min(deep/max(y,.02),2600.), ds=span/float(SKY_STEPS), sunUp=max(uSkySun.y,0.), low=1.-smoothstep(0.,.22,sunUp), lx=mix(170.,430.,low), T=1.; vec3 sum=vec3(0.);
-      float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uSkyDrift.x*.37);
+      float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uSkyDrift.x*.37+SKY_JIT);
       for(int i=0;i<SKY_STEPS;i++){
         float f=(float(i)+j)/float(SKY_STEPS), h=f*span*y/deep; vec2 q=p+az*span*f; float n=skyHeap(q,lod)-cut; if(n<-.05) continue;
         // Finer and finer curls eat into the thin parts, more so higher up, where the air tears at them.
@@ -160,14 +163,14 @@ const sheet = (cover: number): number => Math.min(1.3, .5 + .5 * cover + Math.ma
 export class SkyDome {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   private last = -1; private readonly drift = [3100, 900, 500, 200]; private bolt = 0; private strikes = 0;
-  /** `steps` is the length of the march through broken cloud: 9 is good, 5 will do on a phone. */
-  constructor(steps = 9) {
+  /** `steps` is the length of the march through broken cloud: 9 is good, 5 will do on a phone. `jit` is another number from 0 to 1 in every picture. */
+  constructor(steps = 9, jit: { value: number } = { value: 0 }) {
     skyUniforms.tSkyNoise.value ??= cloudNoise();
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, 3, -1, 1, -1, 3, 1]), 3));
     const m = new ShaderMaterial({
-      name: 'sky', uniforms: skyUniforms, defines: { SKY_STEPS: steps }, depthWrite: false, depthTest: true, depthFunc: LessEqualDepth, blending: NoBlending, toneMapped: false, fog: false,
+      name: 'sky', uniforms: { ...skyUniforms, uJit: jit }, defines: { SKY_STEPS: steps, /* the steps through a cloud begin elsewhere in every picture, and the temporal pass smooths them out */ SKY_JIT: 'uJit' }, depthWrite: false, depthTest: true, depthFunc: LessEqualDepth, blending: NoBlending, toneMapped: false, fog: false,
       vertexShader: 'varying vec3 vD; void main(){ vec4 p=inverse(projectionMatrix)*vec4(position.xy,1.,1.); vD=transpose(mat3(viewMatrix))*(p.xyz/p.w); gl_Position=vec4(position.xy,1.,1.); }',
-      fragmentShader: `varying vec3 vD;${SKY_UNIFORMS}${SKY_FN}
+      fragmentShader: `varying vec3 vD; uniform float uJit;${SKY_UNIFORMS}${SKY_FN}
         void main(){ vec3 c=max(skyFull(normalize(vD)),0.);
           // Dither by about one step of an 8-bit screen, whatever the brightness.
           float r=skyHash(vec3(gl_FragCoord.xy,1.)), s=skyHash(vec3(gl_FragCoord.yx,5.)); c+=(r+s-1.)*(.0075*pow(c+1e-4,vec3(.58)));

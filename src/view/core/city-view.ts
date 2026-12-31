@@ -1,4 +1,4 @@
-import { Color, LinearSRGBColorSpace, type Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Material, type Object3D, type WebGLRenderTarget } from 'three';
+import { Color, LinearSRGBColorSpace, type Matrix4, type Mesh, PerspectiveCamera, Scene, SkinnedMesh, Vector3, WebGLRenderer, type Material, type Object3D, type WebGLRenderTarget } from 'three';
 import type { TileSource } from '../city/source';
 import { CityTiles, Fades } from '../city/tiles';
 import type { CityView, FrameInput, Quality } from '../contracts';
@@ -7,6 +7,7 @@ import { SkyDome } from '../sky/dome';
 import { newEnv, type LightEnv } from '../sky/env';
 import { Precip } from '../sky/precip';
 import { adoptMaterial } from './adopt';
+import { Ahead } from './ahead';
 import { G_LIGHT_AT } from './adopt';
 import { Bones } from './bones';
 import { Forge } from './forge';
@@ -31,7 +32,7 @@ const LEAF = [.02, .02, .05, .42, .92, 1, 1, 1, .96, .74, .3, .06];
 /** The city as the game sees it. `src/view/core/index.ts` makes one. */
 export class City implements CityView {
   readonly renderer: WebGLRenderer; readonly tiles: CityTiles; readonly scene = new Scene(); readonly camera = new PerspectiveCamera(55, 16 / 9, .12, 6000); readonly env: LightEnv = newEnv();
-  private lib: Library; private lights: LightWorld; private glints = new Glints(); private mirror = new Mirror(); private shadows: SunShadows; private sunny = new SunnyGround(); private post: Post; private dome = new SkyDome(); /** Light of the street over `env.exposure`, by day. */ private gain = 1; private rain: Precip; private rainScene = new Scene(); private look: Look; private q: Quality;
+  private lib: Library; private lights: LightWorld; private glints = new Glints(); private mirror = new Mirror(); private shadows: SunShadows; private sunny = new SunnyGround(); private post: Post; private ahead: Ahead; private dome = new SkyDome(9, U.uJit); /** Light of the street over `env.exposure`, by day. */ private gain = 1; private rain: Precip; private rainScene = new Scene(); private look: Look; private q: Quality;
   private vehicles: readonly VehicleLight[] = []; private w = 1; private h = 1; private pr = 1; private ground = 0; private n = new Vector3(0, 1, 0); private first = true; private wet = 0; private frame = 0; private dt = .016; /** Milliseconds between pictures, and each picture's own time on the graphics chip. */ readonly times = { gap: [] as number[], gpu: [] as { ms: number; yard: number }[] };  private t0 = 0; private draws = 0; private tris = 0; private v = new Vector3();
   private gl: WebGL2RenderingContext; private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; private queries: { q: WebGLQuery; y: WebGLQuery | null; to: { ms: number; yard: number }[] }[] = []; private gpu = 0; private input: FrameInput | null = null; /** Extra render scale the governor applies. */ private squeeze = 1; /** Checks in a row with time to spare. */ private ease = 0; private kept = new Set<object>(); private small: WebGLRenderTarget | null = null; private placed = false;
   /** Time the graphics chip ourselves. Only for the picture page: the game has its own clock round everything it draws, and two at once are not allowed. */ measure = false; readonly watch: Stopwatch; /** Also time a piece of work that never changes before each picture, to see how much of the chip other programs are taking. */ yard = false;
@@ -41,8 +42,8 @@ export class City implements CityView {
     slimTo(LOOKS[q].slim ? 512 : Infinity); const look = (this.look = LOOKS[q]), base = new URL(import.meta.env.BASE_URL, location.href).href, r = (this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }));
     r.capabilities.maxTextures = 32; // three.js holds the pictures of both shaders of a material against the limit of one. Every WebGL 2 has sixteen for each and 32 together (Firefox says eight when it hides who you are): what counts is that walls never ask for more than sixteen in their pixels
     r.shadowMap.enabled = false; r.outputColorSpace = LinearSRGBColorSpace; /* the film pass writes the final values itself, and shaders made ahead of time then match the ones that draw */ r.debug.checkShaderErrors = import.meta.env.DEV; for (const x of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear']) r.getContext().getExtension(x);
-    const lights = new LightWorld(r), tiles = (this.tiles = new CityTiles(r, (this.lib = new Library(r, base, look.texture, Math.min(look.aniso, r.capabilities.getMaxAnisotropy()), look.page, look.slim, look.relief)), new Fades(), lights, { ...look.tiles }, base, source));
-    this.watch = new Stopwatch(r); this.q = q; this.lights = lights; this.post = new Post({ ao: this.look.ao, taa: this.look.taa, scale: this.look.scale }); this.gl = r.getContext() as WebGL2RenderingContext; this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    const lights = new LightWorld(r), fades = new Fades(), tiles = (this.tiles = new CityTiles(r, (this.lib = new Library(r, base, look.texture, Math.min(look.aniso, r.capabilities.getMaxAnisotropy()), look.page, look.slim, look.relief)), fades, lights, { ...look.tiles }, base, source));
+    this.ahead = new Ahead(fades.uniform); this.watch = new Stopwatch(r); this.q = q; this.lights = lights; this.post = new Post({ ao: this.look.ao, taa: this.look.taa, scale: this.look.scale }); this.gl = r.getContext() as WebGL2RenderingContext; this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2');
     this.shadows = new SunShadows(this.look.shadowMap, this.look.still); this.shadows.init(r); this.scene.add(tiles.group, tiles.grounds, tiles.veil.probe, this.dome.mesh, this.glints.mesh); this.own = new Set(this.scene.children); for (const m of [this.dome.mesh, this.glints.mesh]) m.layers.enable(MIRROR); this.scene.matrixWorldAutoUpdate = false; // once per frame is enough, not once per pass
     follow(r); { const sky = this.dome.mesh; sky.onAfterRender = (_r, _s, _c, _g, m) => { sky.onAfterRender = () => {}; steady(r, m); }; }
     this.dome.mesh.renderOrder = 10; // sky last, road before it, buildings first: what is hidden is not shaded
@@ -53,7 +54,7 @@ export class City implements CityView {
   private forge: Forge; private spare = { scene: rt({ depth: true }), flat: rt(), grey: rt({ red: true, byte: true }) }; private heat = 0;
   /** Everything of our own that will be drawn with, whatever the weather. */
   private kindle(): void {
-    const { forge: f, spare: s } = this, own = new Scene(); own.add(...this.tiles.samples()); f.look(own, s.scene); f.look(this.scene, s.scene); f.look(this.rainScene, s.flat); f.look(this.post.halos.scene, s.flat); for (const p of Pass.all) f.look(p.sample(), p.grey ? s.grey : s.flat); this.shadows.samples(own.children as Mesh[], f);
+    const { forge: f, spare: s } = this, own = new Scene(); own.add(...this.tiles.samples()); own.add(this.ahead.sample(own.children[0] as Mesh)); f.look(own, s.scene); f.look(this.scene, s.scene); f.look(this.rainScene, s.flat); f.look(this.post.halos.scene, s.flat); for (const p of Pass.all) f.look(p.sample(), p.grey ? s.grey : s.flat); this.shadows.samples((own.children as Mesh[]).filter((m) => m.material !== this.ahead.mat), f);
     let n = 0; this.heat = window.setInterval(() => { if (this.frame > 400) { clearInterval(this.heat); return; } if (this.frame > 20 && ++n % 5) return; f.look(this.scene, s.scene); f.strike(); }, 60);
   }
   get lens(): { sharp: number; blur: number } | null { return this.post.lens; }
@@ -82,9 +83,18 @@ export class City implements CityView {
   }
   add(o: Object3D): void { this.scene.add(o); }
   remove(o: Object3D): void { this.scene.remove(o); }
+  async prepare(o: Object3D): Promise<void> {
+    const { forge: f, spare: s } = this; f.look(o, s.scene);
+    // Bodies near by throw a shadow with their bones in it, which is a way of drawing of its own.
+    if (this.look.shadows && !this.look.still) o.traverse((x) => { if (x instanceof SkinnedMesh && (x.material as Material).name === 'body') { const k = new SkinnedMesh(x.geometry, x.material as Material); k.bindMode = x.bindMode; k.bind(x.skeleton, x.bindMatrix); this.shadows.samples([k], f); } });
+    // Whatever the driver is up to, nobody stays unseen for longer than this.
+    for (const end = performance.now() + 8000; !this.gone && performance.now() < end && f.strike(); ) await new Promise((go) => setTimeout(go, 40));
+  }
+  private gone = false;
   adopt<M extends Material>(m: M, kind: 'vehicle' | 'person' | 'prop'): M { return adoptMaterial(m, kind); }
   get lamps(): CityView['lamps'] { return this.lights.all; }
   setVehicleLights(l: readonly VehicleLight[]): void { this.vehicles = l; }
+  carries(who: unknown, at: Matrix4, width: number, length: number): void { this.post.movers.tell(who, at, width, length, this.camera.position); }
 
   resize(width: number, height: number, pixelRatio: number): void {
     // Asked for less than the screen has, the canvas stays as sharp as this level allows and the picture inside it is drawn smaller: a new canvas would flash, and the text of the street stays crisp.
@@ -112,23 +122,23 @@ export class City implements CityView {
   glimpse(camera: PerspectiveCamera, target: WebGLRenderTarget): void {
     const { renderer: r, scene } = this, f = this.input; if (!f) return; const to = r.getRenderTarget(), ac = r.autoClear, small = (this.small ??= rt({ depth: true })), eye = this.v.copy(U.uCam.value).clone(), w = U.uRes.value.x, h = U.uRes.value.y, mirror = U.uReflOn.value, echo = U.uEcho.value;
     this.place(); camera.updateMatrixWorld(); if (small.width !== target.width || small.height !== target.height) small.setSize(target.width, target.height);
-    this.glimpsed = true; U.uPass.value = 3; U.uReflOn.value = U.uEcho.value = 0; U.uCam.value.setFromMatrixPosition(camera.matrixWorld); U.uRes.value.set(small.width, small.height); this.dome.update(this.env, f.weather, f.time, camera, this.gain); this.tiles.show('glimpse'); this.tiles.veil.probe.visible = false;
+    this.glimpsed = true; U.uPass.value = 3; U.uReflOn.value = U.uEcho.value = 0; this.lights.trail(U.uCam.value.setFromMatrixPosition(camera.matrixWorld)); U.uRes.value.set(small.width, small.height); this.dome.update(this.env, f.weather, f.time, camera, this.gain); this.tiles.show('glimpse'); this.tiles.veil.probe.visible = false;
     r.autoClear = false; r.setRenderTarget(small); r.setClearColor(0, 0); r.clear(true, true, false); r.render(scene, camera); this.tiles.veil.probe.visible = true; this.post.peek(r, small, target, camera, this.env, this.ground);
     U.uPass.value = 0; U.uReflOn.value = mirror; U.uEcho.value = echo; U.uCam.value.copy(eye); U.uRes.value.set(w, h); r.autoClear = ac; r.setRenderTarget(to);
   }
   render(): void {
     const { renderer: r, scene, camera: c, look } = this, f = this.input; if (!f) return; const now = performance.now(); if (this.t0) { this.times.gap.push(now - this.t0); if (this.times.gap.length > 90) this.times.gap.shift(); } this.t0 = now; this.frame++;
     this.poll(); this.browse(this.dt); let q: WebGLQuery | null = null; if (this.measure && !this.watch.on && this.ext && this.queries.length < 4) { const { gl, ext } = this; let y: WebGLQuery | null = null; if (this.yard) { y = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, y!); this.watch.yardstick(); gl.endQuery(ext.TIME_ELAPSED_EXT); } q = gl.createQuery()!; gl.beginQuery(ext.TIME_ELAPSED_EXT, q); this.queries.push({ q, y, to: this.times.gpu }); }
-    r.info.autoReset = false; r.info.reset(); this.place(); c.updateMatrixWorld(); this.tiles.frame(c); U.uCam.value.setFromMatrixPosition(c.matrixWorld); this.dome.update(this.env, f.weather, f.time, c, this.gain); const base = this.ground;
-    const lap = (n?: string): void => this.watch.lap(n); const sun = look.shadows && this.shadows.shines(), wet = this.mirrors() && this.mirrorSees(), due = wet && (this.age > 1 || (this.age > 0 && !this.glimpsed)); this.sift(c, due, sun && !look.still); lap('shadows'); if (look.shadows) this.shadows.render(r, scene, c, this.tiles, [this.tiles.grounds, this.tiles.veil.probe, this.dome.mesh, this.glints.mesh]); else U.uShOn.value = 0; if (U.uShOn.value > 0) this.sunny.update(r, this.shadows.turns);
+    r.info.autoReset = false; r.info.reset(); this.place(); c.updateMatrixWorld(); this.tiles.frame(c); this.lights.trail(U.uCam.value.setFromMatrixPosition(c.matrixWorld)); this.dome.update(this.env, f.weather, f.time, c, this.gain); const base = this.ground;
+    const lap = (n?: string): void => this.watch.lap(n); const sun = look.shadows && this.shadows.shines(), wet = this.mirrors() && this.mirrorSees(), due = wet && (this.age > 1 || this.mirror.empty || (this.age > 0 && !this.glimpsed)); this.sift(c, due, sun && !look.still); lap('shadows'); if (look.shadows) this.shadows.render(r, scene, c, this.tiles, [this.tiles.grounds, this.tiles.veil.probe, this.dome.mesh, this.glints.mesh]); else U.uShOn.value = 0; if (U.uShOn.value > 0) this.sunny.update(r, this.shadows.turns);
     lap('mirror'); this.post.jitter(c); r.setClearColor(0, 0); const s = this.post.size; U.uRes.value.set(s.w, s.h);
-    if (!wet) { U.uReflOn.value = 0; this.age = 9; } else if (!due) this.age++; else { this.age = 0; this.dome.update(this.env, f.weather, f.time, this.mirror.cam, this.gain, true); this.tiles.show('mirror'); this.mirror.render(r, scene, c, [this.tiles.grounds, this.tiles.veil.probe], lap); this.dome.update(this.env, f.weather, f.time, c, this.gain); } this.glimpsed = false;
-    this.mirror.lend(!look.mirror && this.seen && this.wet > .04 ? this.post.last : null); lap('city'); this.tiles.show('main'); r.setRenderTarget(this.post.hdr); r.autoClear = false; r.clear(true, true, false); r.render(scene, c);
+    if (!wet) { U.uReflOn.value = 0; this.age = 9; } else if (!due) { this.age++; lap('smear'); this.mirror.turn(r); } else { const none = this.age > 8 || this.mirror.empty; this.age = 0; this.dome.update(this.env, f.weather, f.time, this.mirror.cam, this.gain, true); this.tiles.show('mirror'); this.mirror.render(r, scene, c, [this.tiles.grounds, this.tiles.veil.probe]); this.dome.update(this.env, f.weather, f.time, c, this.gain); if (none) { lap('smear'); this.mirror.turn(r); } } this.glimpsed = false;
+    this.mirror.lend(!look.mirror && this.seen && this.wet > .04 ? this.post.last : null); lap('city'); this.tiles.show('main'); r.setRenderTarget(this.post.hdr); r.autoClear = false; r.clear(true, true, false); this.ahead.draw(r, this.tiles.nears, c); r.render(scene, c);
     this.rain.update({ dt: this.dt, time: f.time }, f.weather, this.env, c, base, f.cab); this.post.finish(r, c, this.env, this.dt, base, this.rain.group.visible && (f.weather.rain > .02 || f.weather.snow > .02 || f.weather.leaves > .3) ? { visible: true, scene: this.rainScene, cam: c } : null, this.vehicles, lap); lap();
     for (const p of r.info.programs ?? []) if (!this.kept.has(p)) { this.kept.add(p); p.usedTimes++; } // keep every shader: three.js drops one with the last person wearing it, and making it again stops the picture for 100 ms
     c.updateProjectionMatrix(); if (!look.mirror) U.uReflM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.seen = true; this.draws = r.info.render.calls; this.tris = r.info.render.triangles; if (q) this.gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.govern();
   }
-  /** Pictures since the wet-road mirror was last drawn. It is drawn for every other one: the road looks a reflection up by where it is, not by where it was on the screen, so it stays in place, and there is time in between for the rear window and for new streets. */ private age = 9; private glimpsed = false; /** The last picture shows the place we are at. */ private seen = false;
+  /** Pictures since the wet-road mirror was last drawn. It is drawn for every other one, and smeared in the one between: the road looks a reflection up by where it is, not by where it was on the screen, so it stays in place, and there is time in between for the rear window and for new streets. */ private age = 9; private glimpsed = false; /** The last picture shows the place we are at. */ private seen = false;
   private mirrors(): boolean { return this.look.mirror > 0 && this.wet > .04 && U.uSnow.value < .7; }
   private sizes = new WeakMap<object, number>(); /** What we have put into the scene ourselves. */ private readonly own: Set<Object3D>;
   /**
@@ -167,5 +177,5 @@ export class City implements CityView {
     this.lights.at(x, y, z, out); const k = U.uLampK.value, s = U.uAmbUp.value; out.r = out.r * k + s.r * .9; out.g = out.g * k + s.g * .9; out.b = out.b * k + s.b * .9; const l = U.uSun.value; out.sun = Math.min(1, (l.r + l.g + l.b) * .3 * Math.max(0, U.uSunDir.value.y));
   }
   stats(): { fps: number; frameMs: number; draws: number; triangles: number; tiles: number; gpuMs?: number; scale: number } { const t = this.times.gap, a = t.length ? t.reduce((p, c) => p + c, 0) / t.length : 0; return { fps: a ? Math.round(1000 / a) : 0, frameMs: Math.round(a * 100) / 100, draws: this.draws, triangles: this.tris, tiles: this.tiles.count, ...(this.measure ? { gpuMs: Math.round(this.gpu * 100) / 100 } : {}), scale: Math.round(this.post.set.scale * 100) / 100 }; }
-  dispose(): void { this.tiles.dispose(); this.lib.dispose(); this.lights.dispose(); clearInterval(this.heat); for (const t of Object.values(this.spare)) t.dispose(); this.small?.dispose(); this.post.dispose(); this.mirror.dispose(); this.shadows.dispose(); this.sunny.dispose(); this.rain.dispose(); this.dome.dispose(); this.glints.dispose(); disposeMaterials(); this.renderer.dispose(); }
+  dispose(): void { this.gone = true; this.tiles.dispose(); this.lib.dispose(); this.lights.dispose(); clearInterval(this.heat); for (const t of Object.values(this.spare)) t.dispose(); this.small?.dispose(); this.post.dispose(); this.mirror.dispose(); this.shadows.dispose(); this.sunny.dispose(); this.rain.dispose(); this.dome.dispose(); this.ahead.dispose(); this.glints.dispose(); disposeMaterials(); this.renderer.dispose(); }
 }

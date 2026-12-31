@@ -1,6 +1,6 @@
-import { AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, DataTexture, DynamicDrawUsage, FloatType, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoColorSpace, OneFactor, RedFormat, RepeatWrapping, RGBAFormat, RGBAIntegerFormat, ShaderMaterial, UnsignedByteType, UnsignedShortType, type IUniform, type PerspectiveCamera, type WebGLRenderer, ZeroFactor } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, DataTexture, DataUtils, DynamicDrawUsage, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoColorSpace, OneFactor, RedFormat, RepeatWrapping, RGBAFormat, RGBAIntegerFormat, RGIntegerFormat, ShaderMaterial, UnsignedByteType, UnsignedIntType, UnsignedShortType, type IUniform, type PerspectiveCamera, type WebGLRenderer, ZeroFactor, type Vector3 } from 'three';
 import { makeMips, subImage } from './gpu';
-import { DYN, GRID, U } from './shared';
+import { DYN, DYN_MAP, GRID, LAMP_SPAN, LAMP_TALL, U } from './shared';
 
 /** A street lamp or other fixed point light, ready for the GPU. `polar` is 1 / metres to the nearest wall for each of `GRID.angles` directions, as half floats. */
 export interface LampRec { x: number; y: number; z: number; r: number; g: number; b: number; reach: number; down: number; /** Radius of the glowing part in metres, 0 for none. */ size: number }
@@ -15,32 +15,34 @@ const lampsApart = (v: VehicleLight): number => ((v.width ?? 1.8) < 1 ? 0 : (v.w
 export class LightWorld {
   private rec = new Float32Array(GRID.lamps * 8); private cells = new Uint16Array(N * N * K).fill(65535); private weights = new Float32Array(N * N * K);
   private free: number[] = []; private tiles = new Map<string, { i: number; j: number; ids: number[]; lamps: LampRec[] }>();
-  private tLamp: DataTexture; private tCell: DataTexture; private tPolar: DataTexture; private tWorld: DataTexture; private tVis: Data3DTexture; private dirtyWorld = false;
+  private tCell: DataTexture; private tDyn: DataTexture; private reached = new Uint16Array(DYN_MAP.cells ** 2 * 2); private tPolar: DataTexture; private tWorld: DataTexture; private tVis: Data3DTexture; private dirtyWorld = false;
   /** Lamps in the loaded tiles, for halos and glints. */ all: LampRec[] = []; version = 0;
 
   constructor(private r: WebGLRenderer) {
     for (let i = GRID.lamps - 1; i >= 0; i--) this.free.push(i);
-    this.tLamp = new DataTexture(this.rec, 2, GRID.lamps, RGBAFormat, FloatType); this.tLamp.minFilter = this.tLamp.magFilter = NearestFilter; this.tLamp.needsUpdate = true;
-    this.tCell = new DataTexture(this.cells, (N * K) / 4, N, RGBAIntegerFormat, UnsignedShortType); this.tCell.internalFormat = 'RGBA16UI'; this.tCell.minFilter = this.tCell.magFilter = NearestFilter; this.tCell.needsUpdate = true;
+    this.tCell = new DataTexture(new Uint32Array(N * N * K * 4), N * K, N, RGBAIntegerFormat, UnsignedIntType); this.tCell.internalFormat = 'RGBA32UI'; this.tCell.minFilter = this.tCell.magFilter = NearestFilter; this.tCell.needsUpdate = true;
+    this.tDyn = new DataTexture(this.reached, DYN_MAP.cells, DYN_MAP.cells, RGIntegerFormat, UnsignedShortType); this.tDyn.internalFormat = 'RG16UI'; this.tDyn.minFilter = this.tDyn.magFilter = NearestFilter; this.tDyn.needsUpdate = true;
     this.tPolar = new DataTexture(new Uint16Array(GRID.angles * GRID.lamps), GRID.angles, GRID.lamps, RedFormat, HalfFloatType); this.tPolar.minFilter = this.tPolar.magFilter = LinearFilter; this.tPolar.wrapS = RepeatWrapping; this.tPolar.wrapT = ClampToEdgeWrapping; this.tPolar.needsUpdate = true;
     const s = GRID.spill * 4; const w = new Uint8Array(s * s * 4); for (let i = 3; i < w.length; i += 4) w[i] = 255;
     this.tWorld = new DataTexture(w, s, s, RGBAFormat, UnsignedByteType); this.tWorld.wrapS = this.tWorld.wrapT = RepeatWrapping; this.tWorld.minFilter = LinearMipmapLinearFilter; this.tWorld.magFilter = LinearFilter; this.tWorld.generateMipmaps = true; this.tWorld.colorSpace = NoColorSpace; this.tWorld.needsUpdate = true;
     const v = GRID.vis * 4, d = new Uint8Array(v * v * GRID.visY * 4); for (let i = 0; i < d.length; i += 4) { d[i] = 128; d[i + 1] = 255; d[i + 2] = 128; d[i + 3] = 255; }
     this.tVis = new Data3DTexture(d, v, v, GRID.visY); this.tVis.format = RGBAFormat; this.tVis.type = UnsignedByteType; this.tVis.wrapS = this.tVis.wrapT = RepeatWrapping; this.tVis.wrapR = ClampToEdgeWrapping; this.tVis.minFilter = this.tVis.magFilter = LinearFilter; this.tVis.needsUpdate = true;
-    for (const t of [this.tLamp, this.tCell, this.tPolar, this.tWorld, this.tVis]) r.initTexture(t);
-    // the CPU copies of the two big maps are not needed again
+    for (const t of [this.tCell, this.tDyn, this.tPolar, this.tWorld, this.tVis]) r.initTexture(t);
+    // the CPU copies of the big maps are not needed again
+    (this.tCell.image as { data: unknown }).data = null; this.tCell.source.dataReady = false;
     (this.tWorld.image as { data: unknown }).data = null; (this.tVis.image as { data: unknown }).data = null; this.tWorld.source.dataReady = this.tVis.source.dataReady = false;
-    U.tLamp.value = this.tLamp; U.tCell.value = this.tCell; U.tPolar.value = this.tPolar; U.tWorld.value = this.tWorld; U.tVis.value = this.tVis;
+    U.tCell.value = this.tCell; U.tDyn.value = this.tDyn; U.tPolar.value = this.tPolar; U.tWorld.value = this.tWorld; U.tVis.value = this.tVis;
   }
 
   addTile(i: number, j: number, t: TileLight): void {
     const gl = this.r.getContext() as WebGL2RenderingContext, key = `${i}_${j}`; this.removeTile(i, j);
-    const ids: number[] = [];
-    t.lamps.forEach((l, k) => {
-      const id = this.free.pop(); if (id === undefined) return; ids.push(id); this.rec.set([l.x, l.y, l.z, l.reach, l.r, l.g, l.b, l.down], id * 8);
-      subImage(this.r, this.tLamp, { y: id, w: 2, h: 1, format: gl.RGBA, type: gl.FLOAT, data: this.rec.subarray(id * 8, id * 8 + 8) });
-      subImage(this.r, this.tPolar, { y: id, w: GRID.angles, h: 1, format: gl.RED, type: gl.HALF_FLOAT, data: t.polar.subarray(k * GRID.angles, (k + 1) * GRID.angles) });
-    });
+    // Lamps next to each other in the table go to the chip together: an upload for each of two hundred lamps held the picture up for ten milliseconds.
+    const ids: number[] = []; for (const _ of t.lamps) { const id = this.free.pop(); if (id === undefined) break; ids.push(id); } ids.sort((a, b) => a - b);
+    ids.forEach((id, k) => { const l = t.lamps[k]!; this.rec.set([l.x, l.y, l.z, l.reach, l.r, l.g, l.b, l.down], id * 8); });
+    for (let k = 0, n = 1; k < ids.length; k += n, n = 1) {
+      const id = ids[k]!; while (ids[k + n] === id + n) n++;
+      subImage(this.r, this.tPolar, { y: id, w: GRID.angles, h: n, format: gl.RED, type: gl.HALF_FLOAT, data: t.polar.subarray(k * GRID.angles, (k + n) * GRID.angles) });
+    }
     this.tiles.set(key, { i, j, ids, lamps: t.lamps });
     const a = i & 3, b = j & 3;
     subImage(this.r, this.tWorld, { x: a * GRID.spill, y: b * GRID.spill, w: GRID.spill, h: GRID.spill, format: gl.RGBA, type: gl.UNSIGNED_BYTE, data: t.spill }); this.dirtyWorld = true;
@@ -67,9 +69,18 @@ export class LightWorld {
         }
       });
     }
-    this.tCell.needsUpdate = true; this.all = [...this.tiles.values()].flatMap((t) => t.lamps); this.version++;
+    this.pack(c0, c1, d0, d1); this.all = [...this.tiles.values()].flatMap((t) => t.lamps); this.version++;
   }
-  dispose(): void { for (const t of [this.tLamp, this.tCell, this.tPolar, this.tWorld, this.tVis]) t.dispose(); }
+  /** Writes the lists of these cells to the chip, every lamp whole in one place of its list, so that a pixel needs one look for each and not three: x and z from the middle of the cell, height and how much it shines downwards only, colour, and its row in `tPolar` plus one. */
+  private pack(c0: number, c1: number, d0: number, d1: number): void {
+    const gl = this.r.getContext() as WebGL2RenderingContext, R = this.rec, sn = (v: number): number => Math.round(Math.min(1, Math.max(-1, v)) * 32767) & 65535, half = DataUtils.toHalfFloat;
+    // the map wraps round: up to four pieces
+    for (let d = d0; d < d1; ) { const dn = Math.min(d1, d - (d & (N - 1)) + N); for (let c = c0; c < c1; ) { const cn = Math.min(c1, c - (c & (N - 1)) + N), data = new Uint32Array((cn - c) * K * 4 * (dn - d)); let o = 0;
+      for (let b = d; b < dn; b++) for (let a = c; a < cn; a++) for (let s = 0; s < K; s++, o += 4) { const id = this.cells[((b & (N - 1)) * N + (a & (N - 1))) * K + s]; if (id === 65535) continue; const q = id * 8;
+        data[o] = sn((R[q] - (a + .5) * GRID.cell) / LAMP_SPAN) | (sn((R[q + 2] - (b + .5) * GRID.cell) / LAMP_SPAN) << 16); data[o + 1] = sn(R[q + 1] / LAMP_TALL) | (sn(R[q + 7]) << 16); data[o + 2] = half(R[q + 4]) | (half(R[q + 5]) << 16); data[o + 3] = half(R[q + 6]) | ((id + 1) << 16); }
+      subImage(this.r, this.tCell, { x: (c & (N - 1)) * K, y: d & (N - 1), w: (cn - c) * K, h: dn - d, format: gl.RGBA_INTEGER, type: gl.UNSIGNED_INT, data }); c = cn; } d = dn; }
+  }
+  dispose(): void { for (const t of [this.tCell, this.tDyn, this.tPolar, this.tWorld, this.tVis]) t.dispose(); }
   /** Once per frame: rebuild the soft levels of the spill map if a tile changed. */
   flush(): void { if (this.dirtyWorld) { makeMips(this.r, this.tWorld); this.dirtyWorld = false; } }
 
@@ -89,6 +100,34 @@ export class LightWorld {
       if (head) { const p = (v.main ? 420 : 190) * k; u[i * 3].set(v.x + sx * (half + .25), v.y + .75, v.z + cz2 * (half + .25), 0); /* a little ahead, or it would light its own bumper */ u[i * 3 + 1].set(sx, v.main ? -.015 : -.05, cz2, v.main ? 70 : 42); u[i * 3 + 2].set(p, p * .79, p * .60, apart); }
       else { const p = 5.5 * k; u[i * 3].set(v.x - sx * (half + .4), v.y + .85, v.z - cz2 * (half + .4), 1); u[i * 3 + 1].set(-sx, 0, -cz2, 9); u[i * 3 + 2].set(p, p * .035, p * .02, apart); }
     }
+    this.chart(n, cx, cz);
+  }
+  /**
+   * Everything about the streaks of vehicle lamps in a wet road (`streaks` in `glsl-ground.ts`) that is the same for all pixels: which way a lamp lies from the camera, how far, its height, its colour as
+   * strong as it shines this way, and how far apart a pair looks. A headlamp that goes away from us shows its tail lamps. Lamps that leave none are left out. Call it whenever `uCam` has moved.
+   */
+  trail(eye: Vector3): void {
+    let n = 0; const soft = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < U.uDynN.value; i++) {
+      const A = U.uDyn.value[i * 3], B = U.uDyn.value[i * 3 + 1], C = U.uDyn.value[i * 3 + 2], l = Math.hypot(B.x, B.z) || 1, bx = B.x / l, bz = B.z / l, head = A.w < .5; let x = A.x - eye.x, z = A.z - eye.z, face = -(x * bx + z * bz), r = C.x, g = C.y, b = C.z;
+      if (!head) { r *= 7; g *= 7; b *= 7; } else if (face < 0) { x -= bx * 4.6; z -= bz * 4.6; face = x * bx + z * bz; g = r * .0040; b = r * .0018; r *= .16; }
+      const D = Math.hypot(x, z), k = (soft(0, .75, face / D) * soft(5, 14, D)) / (1 + .0012 * D * D); if (!(k > 0) || D > 110) continue; const dx = x / D, dz = z / D;
+      U.uTrail.value[n * 2].set(dx, dz, D, A.y); U.uTrail.value[n * 2 + 1].set(r * k, g * k, b * k, (C.w * Math.abs(bz * dz + bx * dx)) / D); n++;
+    }
+    U.uTrailN.value = n;
+  }
+  private charted = 0;
+  /** Writes down which of them reach where, so that a pixel out of their light, and most are, finds that out in one look. A beam is a wedge of 57 degrees to either side that ends just above the lamp: beyond that `vehicleLamps` finds exactly nothing. */
+  private chart(n: number, cx: number, cz: number): void {
+    if (!n && !this.charted) return; this.charted = n; const m = this.reached, S = DYN_MAP.cell, M = DYN_MAP.cells, i0 = Math.floor(cx / S) - M / 2 + 1, j0 = Math.floor(cz / S) - M / 2 + 1, r = S * Math.SQRT1_2; m.fill(0); U.uDynAt.value.set(cx, cz);
+    for (let k = 0; k < n; k++) {
+      const a = U.uDyn.value[k * 3], b = U.uDyn.value[k * 3 + 1], reach = b.w, beam = a.w < .5; const l0 = Math.max(i0, Math.floor((a.x - reach) / S)), l1 = Math.min(i0 + M - 1, Math.floor((a.x + reach) / S)), q0 = Math.max(j0, Math.floor((a.z - reach) / S)), q1 = Math.min(j0 + M - 1, Math.floor((a.z + reach) / S));
+      for (let j = q0; j <= q1; j++) for (let i = l0; i <= l1; i++) {
+        const x = (i + .5) * S - a.x, z = (j + .5) * S - a.z, d = Math.hypot(x, z); if (d - r > reach) continue; if (beam && Math.abs(x * b.z - z * b.x) - 1.56 * (x * b.x + z * b.z) > 1.86 * r) continue;
+        const o = ((j & (M - 1)) * M + (i & (M - 1))) * 2; m[o] |= 1 << k; m[o + 1] = Math.max(m[o + 1], Math.min(65535, Math.ceil((a.y + (beam ? (.06 + b.y) * Math.min(reach, (d + r) * 1.02) : reach) + 50.05) * 100)));
+      }
+    }
+    this.tDyn.needsUpdate = true; this.r.initTexture(this.tDyn);
   }
 }
 

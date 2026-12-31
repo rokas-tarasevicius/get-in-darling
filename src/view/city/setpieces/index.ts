@@ -51,6 +51,8 @@ export class StreetView {
   private hooted=-99;
   readonly bridge: BridgeView; readonly river: River;
   constructor(private readonly city: CityView) { this.brass=new Brass(city); this.bridge=new BridgeView(city); this.river=new River(city); }
+  /** Road works, stalls and signs come up in the middle of a drive: their shaders are made before that. */
+  async warm() { const k=new Kit(this.city); k.box(red,0,0,0,.1,.1,.1); k.sign('.',0,0,0,.1,.1); const g=k.finish(); await this.city.prepare?.(g); remove(g); }
   update(world: SimWorld) {
     const active = world.streets?.active ?? [], {x,z} = this.city.camera.position;
     const tiles = (this.city as CityView & { tiles?: CityTiles }).tiles, cut=tiles?.roadCut;

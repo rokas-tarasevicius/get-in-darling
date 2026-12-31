@@ -40,18 +40,23 @@ export class Sound {
   get context(): BaseAudioContext | null { return this.engine?.ctx ?? null; }
 
   /** The sounds of the first minute. */ private first: Promise<void> = Promise.resolve(); /** They are here. */ begun = false;
-  /** Fetches the engine and sends for what is needed first. Resolves when there is an engine, or straight away when there is none. */
-  async load(): Promise<void> {
-    const get = Object.values(engines)[0]; if (!get) return;
+  private program: AudioModule | null = null; /** Whoever is playing: it gets the engine as soon as there is one. */ private game: GameController | null = null;
+  /** Has the program for it sent. Opening the sound card takes this thread a quarter of a second, and nobody can hear anything before the first click: that is left to `load`, or to the click if it comes first. */
+  async fetch(): Promise<void> { try { this.program ??= (await Object.values(engines)[0]?.()) ?? null; } catch (e) { console.warn('No sound tonight', e); } }
+  /** Opens the engine and sends for what is needed first. Resolves when there is an engine, or straight away when there is none. */
+  async load(): Promise<void> { await this.fetch(); this.make(); }
+  private make(): void {
+    const m = this.program; if (!m || this.engine || this.over) return;
     try {
-      const m = await get(); this.engine = m.createAudio({ base: addressOf(BASE, 'audio/sfx/'), ...(this.o.ctx ? { ctx: this.o.ctx } : {}) }); if (this.settings) this.apply(this.settings);
+      this.engine = m.createAudio({ base: addressOf(BASE, 'audio/sfx/'), ...(this.o.ctx ? { ctx: this.o.ctx } : {}) }); if (this.settings) this.apply(this.settings);
       this.opening = m.openVoices?.(addressOf(BASE, 'audio/voice/')).then((bank) => { this.bank = bank; if (this.engine) this.engine.voices.bank = bank; });
       this.first = this.engine.preload().catch(() => undefined).then(() => { this.begun = true; }); // nobody can hear anything before the first click, so nobody waits for these
+      if (this.paused) this.engine.pause(true); if (this.game) this.attach(this.game);
     } catch (e) { console.warn('No sound tonight', e); }
   }
   /** Everything that can wait until the wheels are turning. */
   async loadRest(seed: number): Promise<void> {
-    const { engine } = this; if (!engine) return;
+    await this.load(); const { engine } = this; if (!engine) return;
     try { await this.first; await engine.preloadRest(); } catch { /* It fetches what it needs when it needs it. */ }
     try {
       const [{ createRadio }] = await Promise.all([import('../audio/radio'), this.opening]);
@@ -65,7 +70,7 @@ export class Sound {
     } catch (e) { this.radio = null; console.warn('No radio', e); }
   }
   attach(game: GameController): void {
-    this.detach(); const { engine } = this; engine?.attach(game.world); let last: StoryFrame | null = null;
+    this.detach(); this.game = game; const { engine } = this; engine?.attach(game.world); let last: StoryFrame | null = null;
     this.off = [
       // The controller also emits a caption for the cabAction that already opened the tug valve.
       game.on('sound', (e) => { if (/on-the-cab-radio$/.test(e.name)) this.song(e.on !== false, e.name.includes('loud')); else if (e.name !== 'ships-horn') engine?.cues.story(e.name, e.on); }), game.on('receipt', (r) => { this.song(false); if (r.fare + r.tip > 0) engine?.cues.paid('card'); this.radio?.alights(); }), game.on('aboard', (e) => { if (!e.story) this.radio?.boards(KINDS[this.riders++ % KINDS.length]); }), game.on('phase', (e) => { if (e.phase !== 'driving') this.song(false); }), game.on('saved', () => this.remember()),
@@ -117,7 +122,8 @@ export class Sound {
     if (was && this.paused) { const k = SLIDERS.find((q) => s[q] !== was[q]); if (k) this.engine?.preview?.(k); }
   }
   pause(on: boolean): void { this.paused = on; this.engine?.pause(on); this.radio?.hold(on); }
-  /** Browsers only let sound begin inside a touch, a click or a key. */ wake(): void { void this.engine?.start(); }
+  /** Browsers only let sound begin inside a touch, a click or a key. */ wake(): void { this.make(); void this.engine?.start(); }
   get running(): boolean { return this.engine?.running ?? false; }
-  dispose(): void { this.remember(); this.detach(); this.radio?.dispose(); this.gate?.input.disconnect(); this.engine?.dispose(); this.engine = null; }
+  private over = false;
+  dispose(): void { this.over = true; this.remember(); this.detach(); this.radio?.dispose(); this.gate?.input.disconnect(); this.engine?.dispose(); this.engine = null; }
 }

@@ -168,8 +168,9 @@ export class CabView implements SimView {
     for (let atlas; !this.disposed;) {
       try { atlas = await SeatAtlas.load(); } catch { await new Promise(go => setTimeout(go, 8000)); continue; }
       if (this.disposed) return atlas.dispose();
-      this.passengers = new Passengers(this.city, atlas, name => this.node(name)!);
-      this.root.add(this.passengers.root); return;
+      const { root } = this.passengers = new Passengers(this.city, atlas, name => this.node(name)!);
+      // Not to be seen until their shaders are there: they come just when somebody presses the button, and drawn at once they held the picture up for a third of a second.
+      root.visible = false; this.root.add(root); await new Promise(go => setTimeout(go, 50)); await this.city.prepare?.(root); root.visible = true; return;
     }
   }
   update(sim: SimWorld, alpha: number, f: FrameInput) {

@@ -60,10 +60,9 @@ bool fleck(vec3 P){
 }
 /** Light from the street lamps on a thin thing: x the side we see, and what comes through from the other. */
 void leafLamps(vec3 P, vec3 N, out vec3 front, out vec3 back){
-  front=back=vec3(0.); if(uLampK<1e-5) return; ivec2 c=ivec2(floor(P.xz/${GRID.cell}.))&${GRID.cells - 1};
-  for(int t=0;t<${GRID.perCell / 4};t++){ uvec4 ids=texelFetch(tCell,ivec2(c.x*${GRID.perCell / 4}+t,c.y),0);
-    for(int j=0;j<4;j++){ uint u=ids[j]; if(u==65535u) return; int id=int(u); vec4 A=texelFetch(tLamp,ivec2(0,id),0), B=texelFetch(tLamp,ivec2(1,id),0); vec3 L=A.xyz-P; float d2=dot(L,L), R2=A.w*A.w; if(d2>R2) continue;
-      float d=sqrt(d2); L/=d; float w=1.-d2/R2; w*=w; float cone=mix(1.,smoothstep(-.3,.5,L.y)*(1.-.45*smoothstep(.75,1.,L.y)),B.w), nl=dot(N,L); vec3 E=B.rgb*(w/(d2+.6)*cone*lampSees(id,-L.xz,length(P.xz-A.xz))); front+=E*max(nl,0.); back+=E*max(-nl,0.); } }
+  front=back=vec3(0.); if(uLampK<1e-5) return; vec2 at; ivec2 c=lampCell(P.xz,at);
+  for(int j=0;j<${GRID.perCell};j++){ uvec4 q=texelFetch(tCell,ivec2(c.x+j,c.y),0); if(q.w==0u) return; Lamp l=lampOf(q,at,P.y); vec3 L=l.to; float d2=dot(L,L); if(d2>${GRID.reach ** 2}.) continue;
+    float r=length(L.xz), w=1.-d2*${(1 / GRID.reach ** 2).toFixed(10)}; w*=w; vec2 away=-L.xz; L*=inversesqrt(d2); float nl=dot(N,L); vec3 E=l.c*(w/(d2+.6)*lampCone(L.y,l.down)*lampSees(l.row,away,r)); front+=E*max(nl,0.); back+=E*max(-nl,0.); }
 }
 /** What a leaf looks like in the hand. id: its own number, turn: how far the tree has turned, young: how fresh. The atlas holds only shade and veins, near grey. */
 vec3 leafColour(float sp, float sub, float id, float turn, float young){

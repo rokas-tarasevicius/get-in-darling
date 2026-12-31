@@ -1,5 +1,5 @@
 import { KERB, Surface, type GroundHit } from '../contracts';
-import type { Blt } from './blt';
+import type { Numbers } from './blt';
 import { strayDeck } from './clear';
 import type { SimHead } from './head';
 
@@ -7,7 +7,7 @@ import type { SimHead } from './head';
  * Street heights. Every other post is stored; the ones between are drawn through their four neighbours, first along the rows and then
  * down the columns, plus a correction in whole centimetres where that is not close enough.
  */
-function terrainGrid(f: Blt<SimHead>, nx: number, nz: number, unit: number): Float32Array {
+function terrainGrid(f: Numbers<SimHead>, nx: number, nz: number, unit: number): Float32Array {
   const d = f.ints('terrain'), e = f.ints('fine'), h = new Float32Array(nx * nz), cx = (nx + 1) >> 1, cz = (nz + 1) >> 1;
   for (let j = 0, i = 0; j < cz; j++) for (let k = 0, v = 0; k < cx; k++, i++) h[2 * j * nx + 2 * k] = (v += d[i]) * unit;
   const mid = (a: number, b: number, c: number, g: number): number => (9 * (b + c) - a - g) / 16; let q = 0;
@@ -19,6 +19,9 @@ function terrainGrid(f: Blt<SimHead>, nx: number, nz: number, unit: number): Flo
 const BIN = 8;
 const raised = (s: Surface): boolean => s === Surface.Pavement || s === Surface.Plaza || s === Surface.Grass || s === Surface.Gravel;
 
+/** What the ground is read from once everything has been worked out: plain lists of numbers, so a worker can do it and hand them over. */
+export interface GroundMade { h: Float32Array; label: Int32Array; start: Uint32Array; list: Uint32Array; p: Float32Array; side: Uint8Array; dv: Float32Array; di: Int32Array; ds: Int32Array; /** Squares with a deck in them, where the triangles of each begin in `decks`, and those. */ keys: Int32Array; from: Uint32Array; decks: Uint32Array }
+
 /**
  * Street height and what is underfoot. Height is a smooth 4 m grid. Surfaces are kept as their exact outlines, not a raster, so a
  * wheel meets the kerb where the eye sees it: a point belongs to whichever side of the nearest outline it is on.
@@ -29,18 +32,18 @@ export class Ground {
   private readonly label: Int32Array; private readonly start: Uint32Array; private readonly list: Uint32Array;
   private readonly p: Float32Array; private readonly side: Uint8Array; private readonly water: SimHead['water'];
   /** Bridge tops and underpass floors: corners, triangles, and per triangle the surface plus 16 times 0 bridge, 1 tunnel, 2 open cutting. */
-  private readonly dv: Float32Array; private readonly di: Int32Array; private readonly ds: Int32Array; private readonly bins = new Map<number, number[]>();
+  private readonly dv: Float32Array; private readonly di: Int32Array; private readonly ds: Int32Array; private readonly bins: Map<number, ArrayLike<number> & Iterable<number>> = new Map();
 
-  constructor(f: Blt<SimHead>) {
-    this.water = f.head.water ?? []; this.dv = f.floats('deckv'); this.di = f.ints('decki'); this.ds = f.ints('decks');
+  constructor(f: Numbers<SimHead>, had?: GroundMade) {
+    this.water = f.head.water ?? []; const [x0, z0, nx, nz, step, unit] = f.head.terrain, [cx, cz, cn, cm, cell] = f.head.cells; this.x0 = x0; this.z0 = z0; this.nx = nx; this.nz = nz; this.step = step; this.cx = cx; this.cz = cz; this.cn = cn; this.cm = cm; this.cell = cell;
+    if (had) { this.h = had.h; this.label = had.label; this.start = had.start; this.list = had.list; this.p = had.p; this.side = had.side; this.dv = had.dv; this.di = had.di; this.ds = had.ds; for (let i = 0; i < had.keys.length; i++) this.bins.set(had.keys[i]!, had.decks.subarray(had.from[i], had.from[i + 1])); return; }
+    const bins = new Map<number, number[]>(); this.bins = bins; this.dv = f.floats('deckv'); this.di = f.ints('decki'); this.ds = f.ints('decks');
     for (let t = 0; t < this.ds.length; t++) {
       const a = 3 * this.di[3 * t], b = 3 * this.di[3 * t + 1], c = 3 * this.di[3 * t + 2], v = this.dv, x0 = Math.min(v[a], v[b], v[c]), x1 = Math.max(v[a], v[b], v[c]), y0 = Math.min(v[a + 2], v[b + 2], v[c + 2]), y1 = Math.max(v[a + 2], v[b + 2], v[c + 2]); if (strayDeck((v[a] + v[b] + v[c]) / 3, (v[a + 1] + v[b + 1] + v[c + 1]) / 3, (v[a + 2] + v[b + 2] + v[c + 2]) / 3, (this.ds[t] & 15) === Surface.Pavement)) continue;
-      for (let i = Math.floor(x0 / BIN); i <= Math.floor(x1 / BIN); i++) for (let k = Math.floor(y0 / BIN); k <= Math.floor(y1 / BIN); k++) { const key = i * 65536 + k, l = this.bins.get(key); if (l) l.push(t); else this.bins.set(key, [t]); }
+      for (let i = Math.floor(x0 / BIN); i <= Math.floor(x1 / BIN); i++) for (let k = Math.floor(y0 / BIN); k <= Math.floor(y1 / BIN); k++) { const key = i * 65536 + k, l = bins.get(key); if (l) l.push(t); else bins.set(key, [t]); }
     }
-    const [x0, z0, nx, nz, step, unit] = f.head.terrain, h = terrainGrid(f, nx, nz, unit);
-    this.h = h; this.x0 = x0; this.z0 = z0; this.nx = nx; this.nz = nz; this.step = step;
+    this.h = terrainGrid(f, nx, nz, unit);
 
-    const [cx, cz, cn, cm, cell] = f.head.cells; this.cx = cx; this.cz = cz; this.cn = cn; this.cm = cm; this.cell = cell;
     this.label = f.ints('cells');
     const n = f.ints('surfn'), pts = f.floats('surf'), kind = f.ints('surfk'); let total = 0;
     for (let i = 0; i < n.length; i++) total += n[i] - 1;
@@ -62,6 +65,9 @@ export class Ground {
     const at = start.slice(), list = this.list = new Uint32Array(start[cn * cm]);
     for (let s = 0; s < total; s++) each(s, (c) => { list[at[c]++] = s; });
   }
+
+  /** Everything that took time. */
+  get made(): GroundMade { const { h, label, start, list, p, side, dv, di, ds, bins } = this, from = new Uint32Array(bins.size + 1); let i = 0; for (const l of bins.values()) { from[i + 1] = from[i]! + l.length; i++; } const decks = new Uint32Array(from[i]!); i = 0; for (const l of bins.values()) decks.set(l, from[i++]); return { h, label, start, list, p, side, dv, di, ds, keys: Int32Array.from(bins.keys()), from, decks }; }
 
   terrain(x: number, z: number): number {
     const u = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / this.step)), v = Math.max(0, Math.min(this.nz - 1.001, (z - this.z0) / this.step)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, h = this.h, a = j * this.nx + i, b = a + this.nx;

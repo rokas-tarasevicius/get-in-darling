@@ -3,6 +3,7 @@ import type { CabState } from '../../contracts';
 import type { LightEnv } from '../sky/env';
 import { Pass } from './gpu';
 import type { LampRec, VehicleLight } from './lights';
+import { Movers, MOVERS } from './movers';
 import { U } from './shared';
 
 export const rt = (o: { depth?: boolean; red?: boolean; byte?: boolean; nearest?: boolean } = {}): WebGLRenderTarget => {
@@ -20,14 +21,16 @@ vec3 fromCam(vec2 uv, float z){ vec4 p=uInv*vec4(uv*2.-1.,z*2.-1.,1.); return p.
  * Ambient occlusion from depth: corners, kerbs, the gap under a parked car. Half size, two slices, cleaned up by the temporal pass. Depth is read
  * at the middle of its pixels: this pass's own pixels sit on the corner of four, and rows that round the wrong way would draw dark bands on the road.
  */
-const AO = `${HEAD} uniform mat4 uView; uniform float uProj;
-vec3 at(vec2 uv){ vec2 s=(floor(clamp(uv,vec2(0.),vec2(.99999))*uRes)+.5)/uRes; return fromCam(s,texture(tDepth,s).r); }
+const AO = `${HEAD} uniform vec4 uRay; uniform vec2 uZ; uniform float uProj;
+/* as the camera sees it: with nothing to turn round, a point costs a division */
+vec3 at(vec2 uv){ ivec2 i=ivec2(clamp(uv,vec2(0.),vec2(.99999))*uRes); float z=texelFetch(tDepth,i,0).r; return vec3((vec2(i)+.5)/uRes*uRay.xy+uRay.zw,-1.)*(uZ.y/(z*2.-1.+uZ.x)); }
+float hit(vec3 q, vec3 N, float t){ float dd=dot(q,q); return max(dot(q,N)*inversesqrt(dd+1e-5)-.09,0.)*max(0.,1.-dd/1.7)*(1.-t*.35); }
 void main(){
-  vec2 px=1./uRes, c0=(floor(gl_FragCoord.xy)*2.+.5)*px; float z=texture(tDepth,c0).r; if(z>=1.){ o=vec4(1.); return; } vec3 P=fromCam(c0,z); float d=length(P); if(d>140.){ o=vec4(1.); return; }
+  vec2 px=1./uRes, c0=(floor(gl_FragCoord.xy)*2.+.5)*px; if(texelFetch(tDepth,ivec2(gl_FragCoord.xy)*2,0).r>=1.){ o=vec4(1.); return; } vec3 P=at(c0); float d=length(P); if(d>140.){ o=vec4(1.); return; }
   vec3 r=at(c0+vec2(px.x,0.))-P, l=P-at(c0-vec2(px.x,0.)), u=at(c0+vec2(0.,px.y))-P, b=P-at(c0-vec2(0.,px.y));
   vec3 N=normalize(cross(dot(r,r)<dot(l,l)?r:l,dot(u,u)<dot(b,b)?u:b));
   float n1=fract(ign(gl_FragCoord.xy)+uFrame*.618034), n2=fract(ign(gl_FragCoord.yx+17.)+uFrame*.7548777), occ=0.; float R=min(uProj*1.15/d,.16);
-  for(int s=0;s<2;s++){ float a=(float(s)+n1)*1.5708; vec2 dir=vec2(cos(a),sin(a)*uRes.x/uRes.y)*R; for(int k=0;k<3;k++){ float t=(float(k)+n2)/3.; vec3 q=at(c0+dir*t*t)-P; float dd=dot(q,q); float c=dot(q,N)*inversesqrt(dd+1e-5); occ+=max(c-.09,0.)*max(0.,1.-dd/1.7)*(1.-t*.35); q=at(c0-dir*t*t)-P; dd=dot(q,q); c=dot(q,N)*inversesqrt(dd+1e-5); occ+=max(c-.09,0.)*max(0.,1.-dd/1.7)*(1.-t*.35); } }
+  for(int s=0;s<2;s++){ float a=(float(s)+n1)*1.5708; vec2 dir=vec2(cos(a),sin(a)*uRes.x/uRes.y)*R; for(int k=0;k<3;k++){ float t=(float(k)+n2)/3.; vec2 e=dir*t*t; occ+=hit(at(c0+e)-P,N,t)+hit(at(c0-e)-P,N,t); } }
   float ao=1.-occ/12.*3.1; o=vec4(vec3(clamp(mix(ao,1.,smoothstep(90.,140.,d)),0.,1.)),1.); }`;
 
 /** Puts occlusion on the ambient part only, then haze that thins with height and glows with the street's own light. */
@@ -38,7 +41,7 @@ uniform sampler2D tL; uniform vec3 uGain; uniform float uNight;
 void main(){
   vec4 c=texture(tC,vUv); float z=texture(tDepth,vUv).r; float dyn=step(1.5,c.a), amb=c.a-2.*dyn; vec3 col=max(c.rgb,vec3(0.));
   if(uAoOn>.5&&z<1.){ vec2 q=2./uRes; float a=(texture(tAO,vUv+q*vec2(-.75,-.25)).r+texture(tAO,vUv+q*vec2(.25,-.75)).r+texture(tAO,vUv+q*vec2(.75,.25)).r+texture(tAO,vUv+q*vec2(-.25,.75)).r)*.25; a=mix(1.,a,clamp(amb,0.,1.)*.85+.15); col*=a; }
-  vec3 V=fromCam(vUv,z); float d=length(V); vec3 v=V/d; if(z>=1.) d=2600.;
+  vec4 far=uInv*vec4(vUv*2.-1.,z*2.-1.,1.); float d=length(far.xyz), id=1./d; vec3 v=far.xyz*id; d=z>=1.?2600.:d/far.w;
   /* optical depth through a layer that thins out upwards */
   float y0=max(uCam.y-uBase,0.), k=v.y/uFogH, e=exp(-y0/uFogH); float tau=uFog*e*(abs(k*d)<1e-3?d:(1.-exp(-k*d))/k); float T=exp(-max(tau,0.));
   vec3 glow=vec3(0.); for(int i=0;i<3;i++){ vec3 q=uCam+v*min(d,90.)*(float(i)*.33+.12); vec3 w=textureLod(tWorld,q.xz/1024.,5.5).rgb; glow+=w*w*6.*uSpillK*uWhite*exp(-max(q.y-uBase,0.)*.09); }
@@ -48,22 +51,32 @@ void main(){
   #endif
   o=vec4(min(col,vec3(200.)),dyn); }`;
 
-/** Temporal anti-aliasing with upscaling. The cab carries its own motion, so it stays crisp in the chase view. */
-const TAA = `${HEAD} uniform sampler2D tC, tH; uniform mat4 uPrev, uCabNow, uCabPrev; uniform vec2 uJ, uOut; uniform float uReset; uniform vec3 uCabP;
+/**
+ * Temporal anti-aliasing with upscaling. The cab and the vehicles close by carry their own motion (`Movers`), so they stay crisp. A drawn pixel counts for as much as it lies close to
+ * the point of the screen that is being made (`KEEN`, in pixels of the screen and not of the drawing), and the old picture for as much as has gone into it: so four
+ * million drawn pixels come out as sharp as five and a half did when every one of them was smeared over its neighbours. Only where there is no old picture yet or it
+ * had to be torn off (`TORN`), and on what moves by itself, is it the wider average: single pixels would leave a comb along every edge.
+ */
+const TAA = `${HEAD} uniform sampler2D tC, tH; uniform mat4 uBack, uCabNow, uCabPrev; uniform vec2 uJ, uOut; uniform float uReset; uniform int uMovers; uniform mat4 uIn[${MOVERS}], uGo[${MOVERS}];
+const vec2 KEEN=vec2(4.,2.); /* near one drawn pixel to a point of the screen, and near two points to a pixel */ const float STILL=.035, DRIVE=.18, LOOSE=3., TIGHT=1.25, MOST=3., TORN=1.;
 vec3 enc(vec3 c){ c=c/(1.+lum(c)); return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25))); }
 vec3 dec(vec3 c){ vec3 r=vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z); r=max(r,vec3(0.)); return r/max(1.-lum(r),.004); }
 vec4 hist(vec2 uv){ vec2 s=uv*uOut, c=floor(s-.5)+.5, f=s-c; vec2 w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w12=w1+w2; vec2 a=(c-1.)/uOut, b=(c+w2/w12)/uOut, e=(c+2.)/uOut;
   vec4 r=texture(tH,vec2(b.x,a.y))*(w12.x*w0.y)+texture(tH,vec2(a.x,b.y))*(w0.x*w12.y)+texture(tH,b)*(w12.x*w12.y)+texture(tH,vec2(e.x,b.y))*(w3.x*w12.y)+texture(tH,vec2(b.x,e.y))*(w12.x*w3.y); float w=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; return r/w; }
 void main(){
-  vec2 p=vUv*uRes, base=floor(p-uJ)+.5; vec3 sum=vec3(0.), m1=vec3(0.), m2=vec3(0.), mn=vec3(1e9), mx=vec3(-1e9); float ws=0., ks=0., zc=1., dyn=0.; vec2 zu=vUv; /* the box for the old picture goes by distance: one that is the same all over a small pixel draws everything that moves in blocks */
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 q=base+vec2(x,y); vec2 uv=q/uRes; vec4 c=texture(tC,uv); vec3 e=enc(c.rgb); vec2 d=q+uJ-p; float w=exp(-dot(d,d)*2.1); sum+=e*w; ws+=w; float k=sqrt(w); ks+=k; m1+=e*k; m2+=e*e*k; mn=min(mn,e); mx=max(mx,e); if(x==0||y==0){ float z=texture(tDepth,uv).r; if(z<zc){ zc=z; zu=uv; } } dyn=max(dyn,c.a); }
-  vec3 cur=sum/max(ws,1e-4); m1/=ks; m2/=ks; vec3 sg=sqrt(max(m2-m1*m1,0.));
-  vec3 P=fromCam(vUv,zc); vec4 Q=vec4(P,1.); if(dyn>.5&&distance(P+uCam,uCabP)<4.2){ Q=uCabPrev*(uCabNow*vec4(P+uCam,1.)); Q.xyz-=uCam; dyn=0.; }
-  vec4 pp=uPrev*Q; vec2 pv=pp.xy/pp.w*.5+.5; bool off=pv.x<0.||pv.y<0.||pv.x>1.||pv.y>1.||uReset>.5;
-  vec4 h=hist(pv); vec3 he=enc(max(h.rgb,vec3(0.))); float n=h.a; vec2 mv=(pv-vUv)*uOut; float sp=length(mv);
-  float g=mix(1.7,1.2,min(sp*.08,1.)); vec3 lo=m1-sg*g, hi=m1+sg*g; vec3 cc=(lo+hi)*.5, ex=(hi-lo)*.5+1e-4, dv=he-cc; float t=max(max(abs(dv.x)/ex.x,abs(dv.y)/ex.y),abs(dv.z)/ex.z); vec3 hc=t>1.?cc+dv/t:he;
-  if(off){ n=0.; } n=min(n,t>1.?mix(24.,7.,min((t-1.)*.6,1.)):40.); float a=max(1./(n+1.),mix(.04,.075,min(sp*.05,1.))); if(dyn>.5) a=max(a,.35); a=clamp(a*mix(.55,1.,min(ws,1.)),.02,1.); if(off) a=1.; cur=mix(cur,m1,clamp(uOut.x/uRes.x*1.5-1.65,0.,1.)*(1.-smoothstep(2.,9.,n)*(dyn>.5?.4:1.))); /* a fresh pixel has no others to make up for it: smooth, not square */
-  o=vec4(dec(mix(hc,cur,a)),n+1.); }`;
+  float R=uOut.x/uRes.x, few=clamp((R-1.35)*2.,0.,1.), K=mix(KEEN.x,KEEN.y,few)*R*R, W=min(3.1416/K,1.); vec2 p=vUv*uRes, base=floor(p-uJ); ivec2 at=ivec2(base), top=ivec2(uRes)-1; vec2 d0=base+.5+uJ-p;
+  vec3 sum=vec3(0.), wide=vec3(0.), m1=vec3(0.), m2=vec3(0.); float ws=0., wd=0., ks=0., zc=1., dyn=0.; /* the box for the old picture goes by distance: one that is the same all over a small pixel draws everything that moves in blocks */
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ ivec2 q=clamp(at+ivec2(x,y),ivec2(0),top); vec4 c=texelFetch(tC,q,0); vec3 e=enc(c.rgb); vec2 d=d0+vec2(x,y); float dd=dot(d,d), w=exp(-dd*K), k=exp(-dd*1.05); sum+=e*w; ws+=w; wide+=e*k*k; wd+=k*k; ks+=k; m1+=e*k; m2+=e*e*k; zc=min(zc,texelFetch(tDepth,q,0).r); /* all nine, as for the colours: with the corners left out, whatever moves past near by drew a row of dark dots beside it */ dyn=max(dyn,c.a); }
+  m1/=ks; m2/=ks; vec3 sg=sqrt(max(m2-m1*m1,0.)); vec4 here=vec4(vUv*2.-1.,zc*2.-1.,1.), pp=uBack*here;
+  if(dyn>.5){ vec3 P=fromCam(vUv,zc); vec4 own=uCabNow*vec4(P,1.); /* a box and not a ball: whoever stands or drives next to the cab does not move with it */ if(abs(own.x)<1.3&&abs(own.z)<2.75&&own.y>-.3&&own.y<3.2){ pp=uCabPrev*own; dyn=0.; }
+    else for(int i=0;i<${MOVERS};i++){ if(i>=uMovers) break; vec4 q=uIn[i]*vec4(P,1.); if(abs(q.x)<uIn[i][0][3]&&abs(q.z)<uIn[i][1][3]&&q.y>-.2&&q.y<5.){ pp=uGo[i]*vec4(P,1.); dyn=0.; break; } } }
+  vec2 pv=pp.xy/pp.w*.5+.5; bool off=pv.x<0.||pv.y<0.||pv.x>1.||pv.y>1.||uReset>.5;
+  vec4 h=hist(pv); vec3 he=enc(max(h.rgb,vec3(0.))); float n=max(h.a,0.), sp=length((pv-vUv)*uOut);
+  vec3 ex=sg*mix(LOOSE,TIGHT,dyn>.5?1.:min(sp*.08,1.))+1e-4, dv=abs(he-m1)/ex; float t=max(dv.x,max(dv.y,dv.z)); vec3 hc=t>1.?m1+(he-m1)/t:he;
+  n=off?0.:min(n,t>1.?mix(24.,7.,min((t-1.)*.6,1.)):40.); float fresh=dyn>.5?1.:max(1.-smoothstep(1.,6.,n),min((t-1.)*TORN,1.)), share=min(ws/W,MOST);
+  vec3 cur=mix(sum/max(ws,1e-5),mix(wide/wd,m1,clamp(R*1.5-1.65,0.,1.)*(1.-smoothstep(2.,9.,n)*(dyn>.5?.4:1.))),ws<1e-4?1.:fresh); share=mix(share,mix(.55,1.,min(wd,1.)),max(fresh,few*min(sp*.6,1.))); /* a fresh pixel has no others to make up for it: smooth, not square. And where drawn pixels are few, all points take part alike on the move: those between two rows would lag behind, and upright edges had teeth */
+  float a=max(share/(share+n),mix(STILL,DRIVE,min(sp*.05,1.))*share); if(dyn>.5) a=max(a,.35*share); if(off) a=1.;
+  o=vec4(dec(mix(hc,cur,min(a,1.))),n+1.); }`;
 
 /** A quarter of the size in one go. Single bright pixels are held back, or they would flicker as they come and go. The GPU makes the smaller copies. */
 const QUARTER = `uniform sampler2D tC; uniform vec2 uPx; float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); } vec4 s(vec2 q){ vec3 c=min(texture(tC,vUv+q*uPx).rgb,vec3(40.)); float k=1./(1.+lum(c)*.5); return vec4(c*k,k); }
@@ -107,16 +120,17 @@ export interface PostSettings { ao: boolean; taa: boolean; /** Render size as a 
 /** From the raw HDR picture to the screen. */
 export class Post {
   readonly hdr = rt({ depth: true }); private air = rt(); private ao = rt({ red: true, byte: true }); private hist = [rt(), rt()]; private rain = rt(); private quarter = rt(); private bloom = rt(); private eye = [rt({ nearest: true }), rt({ nearest: true })];
-  private W = 8; private H = 8; private w = 8; private h = 8; private frame = 0; private reset = true; private inv = new Matrix4(); private rot = new Matrix4(); private shift = new Matrix4(); private lastP = new Matrix4(); private lastV = new Matrix4(); private eyeAt = new Vector3(); private prev = new Matrix4(); private jit = new Vector2(); private cabNow = new Matrix4(); private cabPrev = new Matrix4(); private cabLast = new Matrix4(); private cabP = new Vector3(0, -1e4, 0);
+  private W = 8; private H = 8; private w = 8; private h = 8; private frame = 0; private reset = true; private inv = new Matrix4(); private rot = new Matrix4(); private shift = new Matrix4(); private lastP = new Matrix4(); private lastV = new Matrix4(); private eyeAt = new Vector3(); private prev = new Matrix4(); /** From this picture straight to where the same point was in the last one. */ private back = new Matrix4(); private jit = new Vector2(); private cabNow = new Matrix4(); private cabPrev = new Matrix4(); private cabLast = new Matrix4(); private m = new Matrix4(); /** From a point next to the camera to the cab's own metres, and from there to the last picture. */ private cabIn = new Matrix4(); private cabBack = new Matrix4();
   private pAO: Pass; private pAir: Pass; private pPeek: Pass; private pTaa: Pass; private pQuarter: Pass; private pBloom: Pass; private pEye: Pass; private pFilm: Pass; readonly halos: Halos;
+  /** Vehicles and where they came from. */ readonly movers = new Movers();
   /** Uniforms weather particles need to read the scene's depth. */ readonly shared: Record<string, { value: unknown }>;
   /** Beyond so many metres the picture goes soft, by up to `blur` of its height. */ lens: { sharp: number; blur: number } | null = null;
   constructor(public set: PostSettings) {
     const d = { value: this.hdr.depthTexture }, base = { tDepth: d, uInv: { value: this.inv }, uCam: U.uCam, uRes: { value: new Vector2() }, uFrame: { value: 0 } };
-    this.pAO = new Pass(AO, { ...base, uView: { value: new Matrix4() }, uProj: { value: 1 } }); this.pAO.grey = true;
+    this.pAO = new Pass(AO, { ...base, uRay: { value: new Vector4() }, uZ: { value: new Vector2() }, uProj: { value: 1 } }); this.pAO.grey = true;
     this.pAir = new Pass(AIR, { ...base, tC: { value: this.hdr.texture }, tAO: { value: this.ao.texture }, tWorld: U.tWorld, uHaze: U.uHaze, uSunDir: U.uSunDir, uSun: U.uSun, uFog: U.uFog, uFogH: { value: 100 }, uSpillK: U.uSpillK, uWhite: U.uWhite, uLampK: U.uLampK, uBase: { value: 0 }, uAoOn: { value: 1 } });
     const a = this.pAir.u; this.pPeek = new Pass(AIR, { ...a, tDepth: { value: null }, uInv: { value: new Matrix4() }, uCam: { value: new Vector3() }, uRes: { value: new Vector2() }, tC: { value: null }, uFogH: { value: 100 }, uAoOn: { value: 0 }, tL: { value: null }, uGain: { value: new Vector3(1, 1, 1) }, uNight: { value: 0 } }, { defines: { GLIMPSE: 1 } });
-    this.pTaa = new Pass(TAA, { ...base, tC: { value: this.air.texture }, tH: { value: null }, uPrev: { value: this.prev }, uCabNow: { value: this.cabNow }, uCabPrev: { value: this.cabPrev }, uCabP: { value: this.cabP }, uJ: { value: this.jit }, uOut: { value: new Vector2() }, uReset: { value: 1 } });
+    this.pTaa = new Pass(TAA, { ...base, tC: { value: this.air.texture }, tH: { value: null }, uBack: { value: this.back }, uCabNow: { value: this.cabIn }, uCabPrev: { value: this.cabBack }, uMovers: { value: 0 }, uIn: { value: this.movers.inside }, uGo: { value: this.movers.back }, uJ: { value: this.jit }, uOut: { value: new Vector2() }, uReset: { value: 1 } });
     const q = this.quarter.texture; q.generateMipmaps = true; q.minFilter = LinearMipmapLinearFilter; this.pQuarter = new Pass(QUARTER, { tC: { value: null }, uPx: { value: new Vector2() } }); this.pBloom = new Pass(BLOOM, { tB: { value: q } }); this.pEye = new Pass(EYE, { tC: { value: q }, tL: { value: null }, uK: { value: 1 }, uNight: { value: 0 } });
     this.pFilm = new Pass(FILM, { tC: { value: null }, tB: { value: this.bloom.texture }, tR: { value: this.rain.texture }, tL: { value: null }, tQ: { value: q }, tD: d, uLens: { value: new Vector4(0, 0, .1, 1000) }, uPx: { value: new Vector2() }, uFrame: { value: 0 }, uNight: { value: 0 }, uBloom: { value: .06 }, uSharp: { value: .35 }, uRainOn: { value: 0 }, uAuto: { value: 1 }, uShadowTint: { value: new Vector3(1, 1, 1) }, uLightTint: { value: new Vector3(1, 1, 1) }, uWB: { value: new Vector3(1, 1, 1) } });
     for (const e of this.eye) e.setSize(1, 1);
@@ -134,13 +148,13 @@ export class Post {
   jitter(cam: PerspectiveCamera): void {
     this.frame++; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); this.eyeAt.setFromMatrixPosition(cam.matrixWorld);
     // rotation only for this frame; last frame's view moved to today's camera, worked out here in double precision
-    this.rot.extractRotation(cam.matrixWorldInverse); this.inv.multiplyMatrices(cam.projectionMatrix, this.rot).invert(); this.prev.multiplyMatrices(this.lastV, this.shift.makeTranslation(this.eyeAt.x, this.eyeAt.y, this.eyeAt.z)).premultiply(this.lastP); this.lastP.copy(cam.projectionMatrix); this.lastV.copy(cam.matrixWorldInverse);
+    this.rot.extractRotation(cam.matrixWorldInverse); this.inv.multiplyMatrices(cam.projectionMatrix, this.rot).invert(); this.prev.multiplyMatrices(this.lastV, this.shift.makeTranslation(this.eyeAt.x, this.eyeAt.y, this.eyeAt.z)).premultiply(this.lastP); this.back.multiplyMatrices(this.prev, this.inv); this.movers.pack(this.eyeAt, this.prev); this.cabIn.multiplyMatrices(this.cabNow, this.shift); this.cabBack.copy(this.prev).multiply(this.m.makeTranslation(-this.eyeAt.x, -this.eyeAt.y, -this.eyeAt.z)).multiply(this.cabPrev); if (this.set.taa) this.pTaa.u.uMovers.value = this.movers.count; this.lastP.copy(cam.projectionMatrix); this.lastV.copy(cam.matrixWorldInverse);
     const hal = (i: number, b: number): number => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, n = (this.frame % 32) + 1;
     if (this.set.taa) { const x = hal(n, 2) - .5, y = hal(n, 3) - .5; cam.projectionMatrix.elements[8] += (2 * x) / this.w; cam.projectionMatrix.elements[9] += (2 * y) / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); this.jit.set(x, y); } else this.jit.set(0, 0);
     U.uJit.value = this.set.taa ? (this.frame * .618034) % 1 : 0; U.uRes.value.set(this.w, this.h);
   }
   setCab(c: CabState | undefined): void {
-    if (!c) { this.cabP.set(0, -1e4, 0); return; } const m = new Matrix4().makeRotationY(-c.heading).setPosition(c.x, c.y, c.z); this.cabPrev.copy(this.cabLast); this.cabNow.copy(m).invert(); this.cabLast.copy(m); this.cabP.set(c.x, c.y + .8, c.z);
+    if (!c) { this.cabNow.makeTranslation(0, -1e4, 0); return; } const m = new Matrix4().makeRotationY(-c.heading).setPosition(c.x, c.y, c.z); this.cabPrev.copy(this.cabLast); this.cabNow.copy(m).invert(); this.cabLast.copy(m);
   }
   /** Haze, exposure and balance for a small picture from another camera. The tone curve is up to whoever shows it. */
   peek(r: WebGLRenderer, from: WebGLRenderTarget, to: WebGLRenderTarget, cam: PerspectiveCamera, env: LightEnv, groundY: number): void {
@@ -150,7 +164,7 @@ export class Post {
   finish(r: WebGLRenderer, cam: PerspectiveCamera, env: LightEnv, dt: number, groundY: number, rainGroup: { visible: boolean; scene: Scene; cam: Camera } | null, vehicles: readonly VehicleLight[], lap: (name: string) => void): void {
     const s = this.set, t = this.reset; lap('ao'); for (const p of [this.pAO, this.pTaa]) p.u.uFrame.value = this.frame % 64;
     this.shared.uNear.value = cam.near; this.shared.uFar.value = cam.far;
-    if (s.ao) { this.pAO.u.uProj.value = cam.projectionMatrix.elements[5] * .5; this.pAO.draw(r, this.ao); }
+    if (s.ao) { const u = this.pAO.u, e = this.lastP.elements /* without the jitter */; u.uProj.value = e[5] * .5; (u.uRay.value as Vector4).set(2 / e[0], 2 / e[5], (e[8] - 1) / e[0], (e[9] - 1) / e[5]); (u.uZ.value as Vector2).set(e[10], e[14]); this.pAO.draw(r, this.ao); }
     lap('air'); this.pAir.u.uAoOn.value = s.ao ? 1 : 0; this.pAir.u.uFogH.value = env.fogHeight; this.pAir.u.uBase.value = groundY; this.pAir.draw(r, this.air);
     lap('halos'); this.halos.draw(r, this.air, cam, vehicles, !this.lens);
     let out = this.air; lap('taa');

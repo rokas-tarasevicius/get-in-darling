@@ -133,7 +133,7 @@ export class TrafficView implements SimView {
       this.target.rotation.x -= v.braking ? Math.min(.013,Math.abs(v.speed)*.003) : 0;
       this.target.rotation.z -= Math.min(.058, Math.max(-.058,v.steer*Math.abs(v.speed)*.008));
       this.target.updateMatrix();
-      batch.add(v,this.target.matrix,track.distance,bob,head,f.time);
+      batch.add(v,this.target.matrix,track.distance,bob,head,f.time); this.city.carries?.(v.id,this.target.matrix,v.width,v.length);
       if (batch.rider) {
         track.rider ??= new Matrix4();
         track.rider.copy(this.target.matrix).setPosition(this.sphere.center.copy(batch.rider).applyMatrix4(this.target.matrix));

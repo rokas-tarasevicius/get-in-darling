@@ -40,6 +40,14 @@ describe('downloads', () => {
     d.expect('Street', wanted(Object.fromEntries(first.map((p) => [p, 1])))); for (const p of [...far, ...first]) void d.fetch(BASE + p).catch(() => undefined); await soon(2); expect(l.asked).toEqual([...far.slice(0, 2), ...first.slice(0, 3)]);
     for (const p of far.slice(0, 2)) await l.let(p); expect(l.asked.slice(5)).toEqual(first.slice(3, 5)); await l.let('map/tiles/0_0.blt'); expect(l.asked.at(-1)).toBe('textures/b.webp'); for (const p of first.slice(1)) await l.let(p); expect(l.going()).toEqual(['models/landmarks/shard.glb']); await d.arrived(); expect(d.waiting).toBe(false);
   });
+  it('has as many small files on their way as make up a large one, where all questions share a line, and leaves most of it to the map', async () => {
+    const l = line({}); l.slow(); const d = new Downloads({ base: BASE, fetch: l.fake, wide: true, now: () => 0 }), small = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`map/tiles/${i}_0.blt`, 50_000])), big = { 'models/a.glb': 900_000, 'models/b.glb': 900_000 }; d.rank = (p) => (p === 'map/sim.blt' ? 0 : p.startsWith('map/') ? 1 : 2);
+    d.expect('Street', wanted({ 'map/sim.blt': 8e6, ...small, ...big })); for (const p of ['map/sim.blt', ...Object.keys(small), ...Object.keys(big)]) void d.fetch(BASE + p).catch(() => undefined); await soon(2); expect(l.asked).toEqual(['map/sim.blt', ...Object.keys(small).slice(0, 5)]);
+    await l.let('map/sim.blt'); expect(l.going()).toHaveLength(20); while (l.asked.length < 43) { const [p] = l.going(); await l.let(p!); expect(l.going().length).toBeLessThanOrEqual(24); } d.open(); await soon(2); expect(l.asked).toHaveLength(43);
+  });
+  it('counts and waits for what was asked for before anybody said that it is needed', async () => {
+    const l = line({ 'models/a.glb': 40 }); l.slow(); const d = new Downloads({ base: BASE, fetch: l.fake, now: () => 0 }), got = d.fetch(`${BASE}models/a.glb`); await soon(2); expect(l.asked).toEqual([]); const done = d.expect('Cab', wanted({ 'models/a.glb': 40 })); await soon(2); expect(l.asked).toEqual(['models/a.glb']); done(); expect(d.waiting).toBe(true); await l.let('models/a.glb'); await got; expect(d.progress).toMatchObject({ done: 40, total: 40 }); expect(d.waiting).toBe(false);
+  });
   it('lets something else through in the end, in case somebody is waiting for it', async () => {
     let now = 0; const l = line({}), d = new Downloads({ base: BASE, fetch: l.fake, now: () => now }); d.expect('Map', wanted({ 'map/sim.blt': 1 })); let got = false; void d.fetch(`${BASE}models/odd.glb`).then(() => { got = true; }); await soon(5); expect(got).toBe(false); now = 7000; await soon(700); expect(got).toBe(true);
   });

@@ -156,11 +156,17 @@ export function pointAt(p: Float32Array, t: number): { x: number; y: number; z: 
   for (let i = 3; ; i += 3) { const dx = p[i] - p[i - 3], dz = p[i + 2] - p[i - 1], l = Math.hypot(dx, dz) || 1e-9; if (left <= l || i + 3 >= p.length) { const f = Math.min(1, left / l); return { x: p[i - 3] + dx * f, y: p[i - 2] + (p[i + 1] - p[i - 2]) * f, z: p[i - 1] + dz * f, dx: dx / l, dz: dz / l }; } left -= l; }
 }
 export const routeSeconds = (map: SimMap, a: Leg['pos'], b: Leg['pos'], profile: Profile): Route | null => map.graph.route(a, b, profile);
+/** Sides of the playable ground by strips of 64 m from north to south, each with those that come within `FAR` metres of it: at the start the game asks this about every kerb in town, and the outline has hundreds of sides. */
+const FAR = 60, STRIP = 64, strips = new WeakMap<readonly P2[], Map<number, number[]>>(), NONE: readonly number[] = [];
+function beside(p: readonly P2[], z: number): readonly number[] {
+  let m = strips.get(p); if (!m) { strips.set(p, (m = new Map())); for (let i = 0; i < p.length; i++) { const a = p[i]!.z, b = p[i ? i - 1 : p.length - 1]!.z; for (let k = Math.floor((Math.min(a, b) - FAR) / STRIP); k <= Math.floor((Math.max(a, b) + FAR) / STRIP); k++) { const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } } }
+  return m.get(Math.floor(z / STRIP)) ?? NONE;
+}
 /** Inside the drivable world by at least `margin` metres. Nobody should be waiting, or going, where the map runs out. */
 export function inside(map: Pick<SimMap, 'playable'>, x: number, z: number, margin = 45): boolean {
   const p = map.playable; if (p.length < 3) return true; let odd = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const a = p[i], b = p[j]; if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) odd = !odd;
+  for (const i of margin <= FAR ? beside(p, z) : p.keys()) {
+    const a = p[i], b = p[i ? i - 1 : p.length - 1]; if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) odd = !odd;
     const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < margin) return false;
   }
   return odd;

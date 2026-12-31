@@ -6,6 +6,7 @@
 //   … --missing get-in-darling-voices   … --dead get-in-darling-streets   … --slow get-in-darling-streets=3000      a site that is not there, never answers, or takes its time
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createSecureServer } from 'node:http2';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Readable, Transform } from 'node:stream';
@@ -28,6 +29,16 @@ export function wire(mbit) {
   } });
 }
 
+/**
+ * A server of one kind or the other: plain, or with `tls` (`{ key, cert }`) one that speaks HTTP/2 like Pages and Vercel do. Plain ones get six lines from a browser and no more, and with hundreds
+ * of small files that alone makes a start look seconds slower than it is.
+ */
+export function doors(tls, answer) {
+  if (!tls) return createServer(answer); const server = createSecureServer({ ...tls, allowHTTP1: true }, answer), open = new Set(); server.on('session', (s) => { open.add(s); s.on('close', () => open.delete(s)); }); server.on('sessionError', () => undefined); server.closeAllConnections = () => { for (const s of open) s.destroy(); }; return server;
+}
+
+/** Pages says of every file that it is as old as the last time its site was published. */ const PUBLISHED = new Date().toUTCString();
+
 /** Site by name → the folder it serves, for a folder made by `npm run release`. */
 export const sitesOf = (out) => Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).sites).map(([name, s]) => [name, join(resolve(out), s.folder, 'site')]));
 
@@ -35,21 +46,21 @@ export const sitesOf = (out) => Object.fromEntries(Object.entries(JSON.parse(rea
  * `sites`: folder by site name. `trip(path, request, response, site)` may answer a request itself, for playing out bad connections; it returns true when it has.
  * `sent(site, path, bytes, status)` hears what went over the wire, headers left out. Resolves to the address of the game and a way to stop.
  */
-export async function published({ port = 0, folder = root, sites = { [GAME]: folder }, trip, sent, age = 600, mbit = 0, late = mbit ? 40 : 0 } = {}) {
+export async function published({ port = 0, folder = root, sites = { [GAME]: folder }, trip, sent, age = 600, mbit = 0, late = mbit ? 40 : 0, tls = null } = {}) {
   if (!existsSync(join(sites[GAME], 'index.html'))) throw new Error('Nothing is built yet: npm run build');
-  const line = mbit ? wire(mbit) : null, server = createServer(late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); async function answer(q, r) {
+  const line = mbit ? wire(mbit) : null, server = doors(tls, late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); async function answer(q, r) {
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), [, site, ...rest] = path.split('/'), home = Object.hasOwn(sites, site) ? sites[site] : null, inside = rest.join('/') || 'index.html';
     const missing = () => { const page = home && join(home, '404.html'); r.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'access-control-allow-origin': '*' }); r.end(page && existsSync(page) ? readFileSync(page) : '<h1>404</h1>'); sent?.(site, inside, 0, 404); };
     if (!home) return missing(); if (path === `/${site}`) { r.writeHead(301, { location: `/${site}/` }); return r.end(); }
     if (trip?.(inside, q, r, site)) return; const file = join(home, normalize(inside));
     if (!file.startsWith(home + sep) || !existsSync(file) || !statSync(file).isFile()) return missing();
-    const { size, mtimeMs } = statSync(file), etag = `"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`, head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': `max-age=${age}`, etag, 'access-control-allow-origin': '*' };
+    const { size, mtimeMs } = statSync(file), etag = `"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`, head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': `max-age=${age}`, etag, 'last-modified': PUBLISHED, 'access-control-allow-origin': '*' };
     if (q.headers['if-none-match']?.replace(/^W\//, '') === etag) { r.writeHead(304, head); sent?.(site, inside, 0, 304); return r.end(); }
     const zip = ZIPPED.test(file) && /gzip/.test(q.headers['accept-encoding'] ?? ''), whole = zip ? await promisify(gzip)(readFileSync(file)) : null; r.writeHead(200, { ...head, 'content-length': whole?.length ?? size, ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) });
     if (q.method === 'HEAD') return r.end(); const s = whole ? Readable.from([whole]) : createReadStream(file), out = line ? s.pipe(line()) : s; let n = 0; out.on('data', (d) => { n += d.length; }); s.on('error', () => r.destroy()); r.on('close', () => sent?.(site, inside, n, 200)); out.pipe(r);
   }
   await new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/${GAME}/`, /** For another server that shares it (scripts/front.mjs). */ line, stop: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
+  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/${GAME}/`, /** For another server that shares it (scripts/front.mjs). */ line, stop: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }
 
 /** Bad days, by the names of the options above. */

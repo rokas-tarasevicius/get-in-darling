@@ -2,12 +2,13 @@ import { Distance } from './distance';
 import { Landmarks } from './landmarks';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, OrthographicCamera, Quaternion, RedFormat, Scene, Sphere, UnsignedByteType, Vector3, WebGLRenderTarget, type PerspectiveCamera, type ShaderMaterial, type WebGLRenderer } from 'three';
 import type { SignalColour } from '../../contracts';
+import { marksHere } from '../core/pantry';
 import { addressOf } from '../../contracts/sites';
 import type { Prop, Tree } from '../../contracts/tile';
 import type { LightWorld } from '../core/lights';
 import { cityMaterial } from '../core/materials';
 import { U } from '../core/shared';
-import { subImage, makeMips } from '../core/gpu';
+import { subImage, makeMips, softenPart, trySoftening } from '../core/gpu';
 import type { Library } from '../core/textures';
 import { Geo } from './kit/geo';
 import { parkedFleet } from '../../contracts/parking';
@@ -80,7 +81,7 @@ export class CityTiles {
   /** What has changed since the last picture goes to the chip. */ send(): void { this.slots.send(this.r); }
   constructor(private r: WebGLRenderer, lib: Library, private slots: Fades, private lights: LightWorld, public set: TileSettings, base: string, source: TileSource | Promise<TileSource>) {
     this.landmarks = new Landmarks(this.group, base, set);
-    this.pool = new Pool(set.workers, source); setPage(lib.page); const at = (folder: string): string => addressOf(new URL(base, location.href).href, folder); this.wear = new Wear(r, set.wear, at('textures/skins/'), `${base}basis/`); this.floor = new Floor(r, set.floor, at('textures/floor/'), (url) => this.wear.open(url)); this.scribe = new Scribe(`${base}fonts/signs/`, at('textures/signs/')); this.ready = lib.index.then(() => this.pool.all({ do: 'init', rooms: lib.rooms.map((x) => ({ kind: x.kind, avg: x.avg })), print: lib.print, fronts: at('map/fronts/'), signs: at('textures/signs/'), skins: set.wear.layers ? at('textures/skins/') : '', floor: set.floor.mb ? at('textures/floor/') : '', page: lib.page }));
+    this.pool = new Pool(set.workers, source); setPage(lib.page); const at = (folder: string): string => addressOf(new URL(base, location.href).href, folder); this.wear = new Wear(r, set.wear, at('textures/skins/'), `${base}basis/`); this.floor = new Floor(r, set.floor, at('textures/floor/'), (url) => this.wear.open(url)); this.scribe = new Scribe(`${base}fonts/signs/`, at('textures/signs/')); this.ready = lib.index.then(() => this.pool.all({ do: 'init', kept: marksHere(), rooms: lib.rooms.map((x) => ({ kind: x.kind, avg: x.avg })), print: lib.print, fronts: at('map/fronts/'), signs: at('textures/signs/'), skins: set.wear.layers ? at('textures/skins/') : '', floor: set.floor.mb ? at('textures/floor/') : '', page: lib.page }));
     this.mats = Object.fromEntries((['near', 'mid', 'far', 'plain', 'ground', 'decal', 'prop', 'tree'] as const).map((v) => [v, cityMaterial(v, slots.uniform)])) as typeof this.mats; this.veil = new Veil(r);
     this.distance = new Distance(this.group, this.mats.plain, at('map/distance.blt'), (m) => toGeometry({ ...m, ball: [0, 0, 0, 1], box: [0, 0, 0, 1, 1, 0] }));
     this.roadCut.install(this.mats.ground, this.mats.decal);
@@ -187,7 +188,7 @@ export class CityTiles {
   /** All of a tile's own meshes are on the GPU: let it take over from its plain twin. */
   private open(t: Tile, o: TileSent): void {
     this.lights.addTile(t.i, t.j, { lamps: o.lamps, polar: o.polar, spill: o.spill, vis: o.vis }); t.inst = [...o.props.flatMap((p) => this.instances(p)), ...o.trees.map((q) => this.tree(q))]; for (const i of t.inst) { const d = Math.hypot(i.x - this.want.x, i.z - this.want.z); if (d < i.k.near) i.k.near = d; } for (const m of [t.ground, t.decal]) if (m) m.visible = true; t.state = 'ready'; this.dirty = true; this.wear.add(this.key(t.i, t.j), o.worn); this.floor.add(this.key(t.i, t.j), t.i, t.j, o.laid);
-    const text = U.tText.value, gl = this.r.getContext() as WebGL2RenderingContext; if (text) subImage(this.r, text, { z: (t.i & 3) + (t.j & 3) * 4, w: TEXT_W, h: TEXT_H, format: gl.RED, type: gl.UNSIGNED_BYTE, data: (this.blank ??= new Uint8Array(TEXT_W * TEXT_H)) }); this.letter(t, o.signs, false); this.onChange();
+    const text = U.tText.value, gl = this.r.getContext() as WebGL2RenderingContext; if (text) subImage(this.r, text, { z: (t.i & 3) + (t.j & 3) * 4, w: TEXT_W, h: TEXT_H, format: gl.RED, type: gl.UNSIGNED_BYTE, data: (this.blank ??= new Uint8Array(TEXT_W * TEXT_H)) }); if (text) this.spoil((t.i & 3) + (t.j & 3) * 4, 0, 0, TEXT_W, TEXT_H); this.letter(t, o.signs, false); this.onChange();
   }
   private cells(t: Tile, q: Quad, c: Sent[]): void { let left = c.length; const got: Mesh[] = [], end = (): void => { q.mids = got; q.state = 2; }; if (!left) end(); for (const s of c) this.bring(s, this.mats.mid, t, this.group, () => this.alive(t), (m) => { if (m) { m.visible = false; got.push(m); } if (!--left) end(); }); }
   private async loadNear(t: Tile, n: number, d: number): Promise<void> {
@@ -212,16 +213,17 @@ export class CityTiles {
   }
   private discard(m: Mesh | null): void { if (!m) return; const c = coat(m); this.bytes -= c.size; if (c.block) this.veil.drop(c.block); m.removeFromParent(); m.geometry.dispose(); }
 
-  private signs: { t: Tile; j: SignJob }[] = []; private inks: { t: Tile; j: SignJob; ink: Uint8Array }[] = []; private inked = false; private mipAt = 0; private blank: Uint8Array | null = null;
+  private signs: { t: Tile; j: SignJob }[] = []; private inks: { t: Tile; j: SignJob; ink: Uint8Array }[] = []; private inked = false; /** The part of each page of the atlas whose softer copies are out of date: left, top, right, bottom. */ private stale = new Map<number, [number, number, number, number]>(); private mipAt = 0; private blank: Uint8Array | null = null;
   /** Orders signs from the scribe: those of the houses next to us before those down the road. */
   private letter(t: Tile, all: SignJob[], soon: boolean): void { const o = all.map((j) => ({ t, j })); if (soon) this.signs.unshift(...o); else this.signs.push(...o); }
   /** Hands signs to the scribe, and puts up to `most` finished ones into their places in the tile's page of the text atlas. The atlas has 16 pages and its softer copies are made all at once, so that waits until the queue is empty. */
   private write(most: number): void {
     while (this.signs.length && this.scribe.busy < 2) { const lot: { t: Tile; j: SignJob }[] = []; while (this.signs.length && lot.length < 24) { const s = this.signs.shift()!; if (this.alive(s.t)) lot.push(s); } if (lot.length) void this.scribe.paint(lot.map((s) => s.j)).then((inks) => { lot.forEach((s, i) => { if (inks[i]) this.inks.push({ ...s, ink: inks[i] }); }); }); }
     const text = U.tText.value, gl = this.r.getContext() as WebGL2RenderingContext; if (!text) return; let n = 0;
-    while (this.inks.length && n < most) { const { t, j, ink } = this.inks.shift()!; if (!this.alive(t)) continue; n++; subImage(this.r, text, { x: j.x, y: TEXT_H - j.y - j.h, z: (t.i & 3) + (t.j & 3) * 4, w: j.w, h: j.h, format: gl.RED, type: gl.UNSIGNED_BYTE, data: ink }); this.inked = true; }
-    if (this.inked && !this.inks.length && (most > 99 ? !this.signs.length && !this.scribe.busy : this.stamp - this.mipAt > (this.signs.length || this.scribe.busy ? 90 : 15))) { makeMips(this.r, text); this.inked = false; this.mipAt = this.stamp; }
+    while (this.inks.length && n < most) { const { t, j, ink } = this.inks.shift()!; if (!this.alive(t)) continue; n++; subImage(this.r, text, { x: j.x, y: TEXT_H - j.y - j.h, z: (t.i & 3) + (t.j & 3) * 4, w: j.w, h: j.h, format: gl.RED, type: gl.UNSIGNED_BYTE, data: ink }); this.inked = true; this.spoil((t.i & 3) + (t.j & 3) * 4, j.x, TEXT_H - j.y - j.h, j.w, j.h); }
+    if (this.inked && !this.inks.length && (most > 99 ? !this.signs.length && !this.scribe.busy : this.stamp - this.mipAt > (this.signs.length || this.scribe.busy ? 90 : 15))) { if (most > 99) { makeMips(this.r, text); trySoftening(this.r, text, [TEXT_W, TEXT_H]); } else for (const [z, [a, b, c, d]] of this.stale) softenPart(this.r, text, [TEXT_W, TEXT_H], z, [a, b, c - a, d - b]); this.stale.clear(); this.inked = false; this.mipAt = this.stamp; }
   }
+  private spoil(page: number, x: number, y: number, w: number, h: number): void { const p = this.stale.get(page); if (!p) this.stale.set(page, [x, y, x + w, y + h]); else { p[0] = Math.min(p[0], x); p[1] = Math.min(p[1], y); p[2] = Math.max(p[2], x + w); p[3] = Math.max(p[3], y + h); } }
   /** Builds a tile anew from what the source says now: for the workshop, where things change under our feet. */
   async redo(i: number, j: number): Promise<void> { const t = this.tiles.get(this.key(i, j)); await this.pool.all({ do: 'forget', i, j }); if (t) this.drop(t); }
   private drop(t: Tile): void {

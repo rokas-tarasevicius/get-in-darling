@@ -1,4 +1,4 @@
-import type { Material, Object3D, PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
+import type { Material, Matrix4, Object3D, PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { CabState, Clock, P3, SignalColour, SimWorld, WeatherState } from '../contracts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -24,12 +24,15 @@ export interface CityView {
   expect?(at: { x: number; z: number; /** Metres of streets it will wait for. */ radius: number } | null): void;
   update(f: FrameInput): void; render(): void; resize(width: number, height: number, pixelRatio: number): void;
   add(o: Object3D): void; remove(o: Object3D): void;
+  /** Makes the shaders of something that is not to be seen yet, off our thread. Resolves when it can be shown without holding a picture up. It may be in the scene already, invisible. */ prepare?(o: Object3D): Promise<void>;
   /** Give a material the city's light: street-lamp glow, wetness, snow, fog. Call once per material. */
   adopt<M extends Material>(m: M, kind: 'vehicle' | 'person' | 'prop'): M;
   /** Light arriving at a point, 0 to 1ish per channel, plus the sun's share. Used by the mirror cabin and the dashboard. */
   lightAt(x: number, y: number, z: number, out: { r: number; g: number; b: number; sun: number }): void;
   /** Vehicle lamps near the camera, refreshed every frame. The view picks the ones worth drawing. */
   setVehicleLights(l: readonly { x: number; y: number; z: number; heading: number; head: boolean; brake: boolean; main?: boolean; /** Metres across and end to end, for where the lamps sit. Without them it is a car. Something under a metre wide has one lamp in the middle. */ width?: number; length?: number }[]): void;
+  /** Where a vehicle is drawn in this picture, for each one that is, moving or not: the picture then stays sharp on it. `who` is anything that stays the same from picture to picture. */
+  carries?(who: unknown, at: Matrix4, width: number, length: number): void;
   /** What draws it all, for small extra pictures such as the back seat. Leave its state as you found it. */ readonly renderer: WebGLRenderer;
   /** A small, cheap look at the city from another camera, such as out of the rear window. Call it between `update` and `render`. */ glimpse?(camera: PerspectiveCamera, target: WebGLRenderTarget): void;
   /** The camera has jumped: do not blend the next picture with the last one. */ cut?(): void;

@@ -1,7 +1,6 @@
 // The game as Vercel serves it: the page, the program and whatever is small, about 14 MB. Everything heavy comes from the sites on GitHub Pages (`src/contracts/sites.ts`).
 // Vercel's free plan takes 100 MB at a time and pauses a site after 100 GB a month, so nothing heavy may stand there. Here is also a server that behaves like the two of them together.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { isHost } from '../src/contracts/sites.ts';
@@ -57,11 +56,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
  * Serves a release at home from two addresses, as it will be: the front here, the heavy sites wherever `published` (scripts/serve.mjs) has put them. The program holds their public address, so on its way out
  * that one is changed for the one at home; nothing else is touched. `sent` and `trip` are the ones of `published`, `line` is what it returns (one slow line for both), and the front is the site "vercel".
  */
-export async function fronted({ release, behind, port = 0, sent, trip, line = null, late = 0 }) {
+export async function fronted({ release, behind, port = 0, sent, trip, line = null, late = 0, tls = null }) {
   const made = JSON.parse(readFileSync(join(release, 'manifest.json'), 'utf8')).front; if (!made) throw new Error('This release has no front for Vercel: npm run release -- --address https://<name>.vercel.app/ --owner <login on GitHub>');
   const out = join(resolve(release), made.folder, '.vercel/output'), home = join(out, 'static'), config = JSON.parse(readFileSync(join(out, 'config.json'), 'utf8')), near = `${new URL(behind).origin}/`, moved = new Map(), swap = (t) => t.replaceAll(made.pages, near);
   const body = (file) => { let b = moved.get(file); if (!b) moved.set(file, (b = /\.(html|js|json)$/.test(file) ? Buffer.from(swap(readFileSync(file, 'utf8'))) : readFileSync(file))); return b; };
-  const server = createServer(late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); function answer(q, r) {
+  const { doors } = await import('./serve.mjs'), server = doors(tls, late ? (q, r) => void setTimeout(() => answer(q, r), late) : (q, r) => answer(q, r)); function answer(q, r) {
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (trip?.(path.slice(1), q, r, 'vercel')) return;
     const a = route(config, path, (f) => { const at = join(home, normalize(f)); return at.startsWith(home + sep) && existsSync(at) && statSync(at).isFile(); }), head = { ...a.headers, 'access-control-allow-origin': '*' }; if (head.location) head.location = swap(head.location);
     if (!a.file) { r.writeHead(a.status, head); sent?.('vercel', path.slice(1), 0, a.status); return r.end(); }
@@ -70,5 +69,5 @@ export async function fronted({ release, behind, port = 0, sent, trip, line = nu
     const zip = ZIPPED.test(at) && /gzip/.test(q.headers['accept-encoding'] ?? ''), it = zip ? gzipSync(b) : b; r.writeHead(a.status, { ...head, 'content-length': it.length, ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) }); sent?.('vercel', a.file.slice(1), it.length, a.status); if (q.method === 'HEAD' || !line) r.end(q.method === 'HEAD' ? undefined : it); else { const slow = line(); slow.pipe(r); slow.end(it); }
   }
   await new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/`, stop: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
+  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, stop: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }

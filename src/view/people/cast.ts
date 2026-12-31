@@ -437,6 +437,9 @@ export const mannequins = (body: Body): Look[] => [
   person('Mannequin in stripes', body, 30, 1.7, { clothes: 0x808080, outfit: 'stripes', props: ['spectacles', 'envelope'] }),
 ];
 
+/** In plain clothes and with lashes that move: a woman's body has some ways of being drawn that the two above have not. */
+export const plain = (body: Body): Look => person('Mannequin in plain clothes', body, 30, 1.7);
+
 export const streetBodies: Body[] = ['m7', 'f9', 'm12', 'f14', 'm4', 'bf1', 'm9', 'f3', 'm17', 'f15', 'm3', 'f8'];
 /** The front page waits for these alone, two of each. The others come behind it, and until then one of these stands in. */
 export const firstBodies: Body[] = ['m7', 'f9', 'm12', 'bf1'];
