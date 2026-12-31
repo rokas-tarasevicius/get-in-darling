@@ -1,4 +1,4 @@
-import{$ as e,$t as t,J as n,Nt as r,Q as i,Qt as a,St as o,Tt as s,Wt as c,X as ee,Y as l,Z as u,Zt as d,_n as te,_t as ne,et as re,ht as ie,o as ae,on as f,s as oe,sn as p,vn as m,vt as se,xn as ce,yn as h,yt as le}from"./city-view-DSRZ0JiE.js";import{t as ue}from"./looks-EWrbNfYt.js";var g=6,_=`
+import{$ as e,$t as t,J as n,Nt as r,Q as i,Qt as a,St as o,Tt as s,Wt as c,X as ee,Y as l,Z as u,Zt as d,_n as te,_t as ne,et as re,ht as ie,o as ae,on as f,s as oe,sn as p,vn as m,vt as se,xn as ce,yn as h,yt as le}from"./city-view-s4Vvtv1G.js";import{t as ue}from"./looks-Q_UehyNx.js";var g=6,_=`
 uniform vec3 uLamp[${g}]; uniform vec3 uLampCol;
 vec3 lightAtPoint(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<${g};i++){ vec3 d=uLamp[i]-p; float q=dot(d,d); s+=uLampCol*49./(q+.25)*smoothstep(-.35,.5,d.y/sqrt(q)); } return s; }
 `,de=`

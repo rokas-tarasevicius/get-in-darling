@@ -1,4 +1,4 @@
-import{$t as e,Dt as t,It as n,Lt as r,Wt as i,it as a,sn as o}from"./city-view-DSRZ0JiE.js";var s=class{city;geo=new r;at;box;n=0;room=0;mesh=null;mat=new o({name:`sun-patch`,vertexShader:`
+import{$t as e,Dt as t,It as n,Lt as r,Wt as i,it as a,sn as o}from"./city-view-s4Vvtv1G.js";var s=class{city;geo=new r;at;box;n=0;room=0;mesh=null;mat=new o({name:`sun-patch`,vertexShader:`
 attribute vec4 aAt; attribute vec4 aBox; uniform vec3 uSunDir; varying vec2 vP; varying vec3 vW; flat varying vec2 vD; flat varying vec3 vB;
 void main(){
   float c=cos(aAt.w), s=sin(aAt.w); vec2 far=-uSunDir.xz/max(uSunDir.y,.2)*aBox.z, d=vec2(dot(far,vec2(c,s)),dot(far,vec2(s,-c))), k=position.xy*2.; /* right and forward */
