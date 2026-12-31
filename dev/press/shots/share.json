@@ -1,0 +1,6 @@
+{
+  "name": "share",
+  "at": [395, 330, 91], "time": "11:10", "month": 6, "day": 17, "weather": "clear", "seed": 11, "crowd": 1,
+  "lead": 5, "seconds": 4, "drive": { "to": [[560, 333], [700, 333]] }, "soft": 0.1,
+  "camera": [{ "t": 0, "from": { "ahead": 8.6, "right": 1.7, "up": 0.85 }, "to": { "ahead": 0, "right": -1.0, "up": 2.5 }, "fov": 40, "focus": "cab", "open": 0.02 }]
+}

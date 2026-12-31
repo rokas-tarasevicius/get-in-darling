@@ -14,6 +14,7 @@ They are here to be read and borrowed from, not to be run with one command. They
 | `skins/` | the photograph on the wall ([how](../../docs/SKINS.md)) | `public/textures/skins` |
 | `floor/` | the photograph on the road ([how](../../docs/FLOOR.md)) | `public/textures/floor` |
 | `ground/` | kerbs, lamps, bollards, trees and markings where they really are | corrections for `tools/map` |
+| `junctions/` | what `tools/map` needs to read the 698 junctions that were written down from photographs | islands, crossings and stop lines in `public/map` |
 | `twin/` | puts the game's camera where a photograph was taken, and compares the two | a score for each of 200 places |
 
 `tools/buildings` does the same for whole buildings (`public/map/cards`).

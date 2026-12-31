@@ -1,5 +1,5 @@
 /**
- * Every way in to a station, as it stands in the street: `content/stations.json`, written by `tools/streets/stations`, drawn by `src/view/city/stations`,
+ * Every way in to a station, as it stands in the street: `content/stations.json`, read off street photographs, drawn by `src/view/city/stations`,
  * used by the crowds (`src/sim/people`) and by the map (`src/ui/map`).
  *
  * The mouth is where one steps in. `a` and `b` are its left and right foot as somebody sees them who stands before it and looks in, in world metres. Everything

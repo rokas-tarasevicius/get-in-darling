@@ -18,7 +18,7 @@ Paths without a folder in front are those of `public/`, and the published game h
 | `models/landmarks/`, `models/river/`, and in `models/vehicles/` the pictures and `cab`, `bus`, `taxi`, `taxi-old`, `cycle`, `ebike`, `moped` | Models of landmarks, boats and vehicles that we built ourselves. Exception: `models/river/bed.bin` is made from the map (below) |
 | `textures/city/` | Materials, rooms behind windows, posters and leaves. Parts of them rest on scans by others, which keep their own terms: see the credits |
 | `textures/signs/brands/`, except `photographs/` and `commons/` | Drawings and lettering of shop signs. The marks themselves belong to the businesses. No licence for them is given or implied |
-| `share.jpg`, `cab*`, and in the source the pictures in `docs/looks/`, `dev/ui/bg/` and `src/ui/` | Pictures of the game and for it |
+| `share*.jpg`, `cab*`, `press/` on the branch `site`, and in the source the pictures in `docs/looks/`, `dev/ui/bg/` and `src/ui/` | Pictures and films of the game and for it. In them are the map (© OpenStreetMap contributors) and street photographs (© Mapillary contributors, CC BY-SA 4.0) |
 
 ## Made from the map or from photographs
 

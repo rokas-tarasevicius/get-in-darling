@@ -1,4 +1,4 @@
-/** The stations' studio: one camera anywhere, and entrances that have not landed yet. Kept open by `tools/streets/stations/studio.mjs`. */
+/** The stations' studio: one camera anywhere, and entrances that have not landed yet. The station surveyors kept it open while they worked. */
 import { streets, Unpacker } from '../src/app/tiles';
 import type { WeatherPreset } from '../src/contracts';
 import type { Entrance } from '../src/contracts/stations';

@@ -17,7 +17,7 @@ The drawn front stays underneath and keeps doing what a photograph cannot: real 
 The agreement between them is `src/contracts/skins.ts`: patches in the front's own measured metres, colours of a dull dry day, one key that says for which measuring a skin was made.
 
 ## Baking
-1. **Only fronts measured by hand or by a surveyor** (`streets/read/hand`): somebody has looked at them. Busiest first.
+1. **Only fronts measured by eye** (`streets/read/hand`): an agent has looked at them. Busiest first.
 2. **A photograph is never cut.** It is laid flat on one plane and stays whole. Whole and 20 cm off beats sliced and right.
 3. **All pictures of a front first go on top of each other, then the drawing goes on them once.** What stands before the wall is somewhere else in every picture; the wall is not. That finds lamp posts, vans and people without knowing what they look like.
 4. **As strict as an eye in a passing cab:** window edges within 10 cm in the middle, 15 on big stone fronts. What must not pass: the wrong house, a picture shifted by a window, ghosts, half people, half cars, a post or a tree across the wall, sky in the wall, a hard sunny edge across the front.

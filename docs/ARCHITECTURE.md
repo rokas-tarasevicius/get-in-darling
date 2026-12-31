@@ -48,7 +48,7 @@ Metres. `x = easting - 530000`, `z = 180000 - northing` (+z is south), `y` = met
 | Texture memory | 800 MB | 250 MB |
 | Download before you can drive | 40 MB | 25 MB |
 
-Total published site under 900 MB, no file over 50 MB. Quality scales itself down before it drops frames; strong chips drop frames before the picture goes soft (`docs/RENDERER.md`, "What weaker machines give up").
+The published site stays under 1 GB packed, which is what GitHub takes, and no file is over 50 MB. Quality scales itself down before it drops frames; strong chips drop frames before the picture goes soft ([drawing the city](RENDERER.md), "What weaker machines give up").
 
 ## Sound files
 Everything in `public/audio/` ships as **Opus in WebM** (`ffmpeg -c:a libopus out.webm`). Not AAC or `.m4a`: Safari 27.0 and 27.1 refuse some valid files (WebKit 183474728, fixed in 27.2). Not Ogg: Safari only reads it from 18.4. `npm run check` enforces this.

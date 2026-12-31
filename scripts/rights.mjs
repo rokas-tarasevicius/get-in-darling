@@ -82,7 +82,7 @@ export function rights({ pub = join(root, 'public'), tools = join(root, 'tools')
   for (const f of files) {
     const base = f.split('/').at(-1), id = base.replace(/\.\w+$/, ''); let m;
     if (/^(credits|photographers)\.json$|^licences\/|^textures\/signs\/photographs\.json$|^map\/fronts\/sources\.json$|^fonts\/(OFL|signs\/LICENSES)\.txt$|LICENSE\.md$|(^|\/)LICENCE\.txt$/.test(f)) out.set(f, { licence: null, credits: [] });
-    else if (/^(cab[-\w]*\.(svg|png)|share\.jpg|fonts\/signs\/fonts\.json)$/.test(f)) ours(f);
+    else if (/^(cab[-\w]*\.(svg|png)|share[-\w]*\.jpg|fonts\/signs\/fonts\.json)$/.test(f)) ours(f);
     else if (f.startsWith('basis/')) { claim(f, 'Apache-2.0', /^Basis Universal/); notice(f, 'licences/Apache-2.0.txt'); }
     else if (f.startsWith('fonts/signs/')) { const n = signs.get(base); if (!n) fault(`${f}: not in fonts/signs/LICENSES.txt`); else claim(f, 'OFL-1.1', (c) => new RegExp(`shipped as .*${n}\\b`).test(c.name)); }
     else if (f.startsWith('fonts/')) { const n = plain.find((b) => b.files.includes(base)); if (!n) fault(`${f}: not in fonts/OFL.txt`); else claim(f, 'OFL-1.1', (c) => c.name.startsWith(n.name) && c.notice === 'fonts/OFL.txt'); }

@@ -4,7 +4,7 @@ import said from './mends.json';
 /**
  * What reviewers found who held the game against photographs of the same street from the same spot, and what neither the laser nor the map can know: trees that were
  * felled or are still thin, trees that have grown, telephone boxes, the thick green behind the railings of the squares. It is laid over every tile as it is unpacked,
- * so it outlives each new bake. Written by `tools/streets/review/mends.ts`, where the reasons are; world metres.
+ * so it outlives each new bake. Written by `mends.ts` of the street reviewers, who are not in the public source; world metres.
  */
 interface Said {
   /** Trees that are not there: x, z. */ gone: number[][];

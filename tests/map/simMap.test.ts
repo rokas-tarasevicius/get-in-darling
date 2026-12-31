@@ -11,7 +11,7 @@ const DRIVE = new Set([Surface.Road, Surface.BusLane, Surface.CycleLane, Surface
 let map: SimMap;
 beforeAll(async () => { map = await loadSimMap(fileSource()); });
 
-/** Share of `items` for which `ok` is true, with a few of the failures named so a red test says where to look. All of them go into the file BL_FAULTS names, so that two maps can be compared (tools/streets/junctions/round.py). */
+/** Share of `items` for which `ok` is true, with a few of the failures named so a red test says where to look. All of them go into the file BL_FAULTS names, so that two maps can be compared. */
 function share<T>(items: T[], ok: (t: T) => boolean, name: (t: T) => string): { value: number; bad: string[] } {
   const bad: string[] = [], tell = process.env['BL_FAULTS'], all: string[] = []; let good = 0;
   for (const t of items) if (ok(t)) good++; else { if (bad.length < 12) bad.push(name(t)); if (tell) all.push(name(t)); }

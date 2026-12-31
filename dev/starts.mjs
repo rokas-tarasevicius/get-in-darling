@@ -1,5 +1,5 @@
 // Times first visits in very different streets, each in a browser that has never been here, from a server that behaves like GitHub Pages. Fails when one takes too long.
-//   npm run release -- --out /tmp/release && node dev/starts.mjs --release /tmp/release        or, for dist/ after `npm run build`: node dev/starts.mjs
+//   npm run build && node dev/starts.mjs        what lies in dist/        --release <folder>     a release, cut up and shared out as it is published
 //   --limit 15    seconds to the first metre; a machine that is busy with other things needs more        --only front,leigh        --q high    holds the picture at one level
 //   --again 1     and a second visit, a quarter of a minute later, when everything the sites have allowed to be kept is out of date        --h1 1    over HTTP/1.1, six files at a time
 //   --cold 1      as on a computer that has never made our shaders: macOS keeps them for all programs, so on this one every start after the first is seconds too quick

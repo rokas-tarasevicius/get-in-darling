@@ -1,6 +1,6 @@
 # Landmarks
 
-The buildings people navigate by, made by hand to real dimensions. Everything else is generated.
+The buildings people navigate by. AI agents built them one by one to real dimensions, each with a script for Blender. Everything else is generated.
 
 ## Files, one set per landmark
 - `tools/assets/landmarks/<id>.py`: the Blender script that builds it. Rebuildable, no manual steps.

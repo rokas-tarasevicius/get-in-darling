@@ -3,7 +3,8 @@
 What we know is wrong, so that nobody has to find it twice. Something else is wrong? [Tell us](../../../issues/new/choose).
 
 ## Voices and words
-- Many people have no voice yet: 74 of 74 rides are spoken, and 16,594 of all 16,598 lines. A ride is spoken from beginning to end or not at all; without voices there are subtitles and moving mouths. On the radio 647 of 647 lines are spoken, and each station has only a few records, so they come round again after five to eight minutes.
+- 16,594 of 16,598 lines are spoken, and nobody has listened to all of them. Some will sound wrong: a word swallowed, a name said oddly. Tell us which. Subtitles are always there.
+- Each radio station has only a few records, so they come round again soon.
 - English regions are the weak side of the voices. Scottish, Irish and southern English are easy to tell apart, Liverpool and Yorkshire are not. Crying and very short lines come out best by luck.
 
 ## Browsers, computers and phones
@@ -28,7 +29,7 @@ What we know is wrong, so that nobody has to find it twice. Something else is wr
 - If somebody who waves from the crowd turns out to be one of the named characters, their face changes between the pavement and the back seat.
 
 ## The city
-- **Not every building is right.** Position and size come from the map and the laser survey. 20,268 fronts were measured from photographs, and 8,560 of them wear the photograph. About 4,000 buildings were looked at one by one next to photographs. All others have a made-up face. About 220 larger buildings cannot be made out in any free photograph, among them The Courthouse in Horseferry Road, the Mount Pleasant mail centre and Wellington House.
+- **Not every building is right.** Position and size come from the map and the laser survey. On the whole map 13,945 fronts were read from photographs, and 8,560 of them wear the photograph. Another 6,323 narrow corner faces carry on the wall beside them, by a rule. About 4,000 buildings were looked at one by one next to photographs. Most others have a made-up face. About 220 larger buildings cannot be made out in any free photograph, among them The Courthouse in Horseferry Road, the Mount Pleasant mail centre and Wellington House.
 - **Of the walls you drive past, 57 % are measured and 34 % wear their photograph**, counted by how much of them one sees (28 December 2026). About 4,350 measured walls stay drawn because the photograph shows something else than the drawing, a tree or hard sun stands on it, or no camera ever stood squarely before it. One wall in six was never photographed by anybody who gives pictures away: Kensington Church Street, Horseferry Road, Buckingham Gate and Acton Street are the worst.
 - **Most junctions come from the map alone.** 698 were drawn from photographs. About 1,900 others have photographs that nobody has worked through, and about 2,900 have none that shows the ground. There the kerbs, islands and stop lines may differ from the street, at Elephant and Castle and Vauxhall Cross for instance.
 - **London is a few years old in places.** The photographs come from different years. Shops may have closed, moved or changed their signs.

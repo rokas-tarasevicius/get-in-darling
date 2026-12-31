@@ -10,7 +10,7 @@ const CELL = 24, X0 = -4200, Z0 = -1100, NX = 400, NZ = 220;
 /** Middle of the river, every 40 m. */
 const line = (course.up as number[][]).filter((_, i) => i % 4 === 0);
 
-/** What the tide uncovers: foot of the walls, mud and shingle, and the legs of the bridges. Made by `tools/river/bed.py`. */
+/** What the tide uncovers: foot of the walls, mud and shingle, and the legs of the bridges. Made once from the map by a script that is not in the public source. */
 export class Bed {
   private static mask: Uint8Array | null = null;
   /** Metres to the middle of the river, roughly. */

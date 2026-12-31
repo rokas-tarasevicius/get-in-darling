@@ -4,7 +4,7 @@ import { groupOf, type Marks } from '../../contracts/kept';
  * What stays in the browser between visits. GitHub Pages lets a browser keep a file for ten minutes, and gives every file a new name tag with every version of the game: whoever
  * came back the next day asked for all of it again. So the game keeps the heavy files itself, in the browser's Cache Storage.
  *
- * Nobody can get stuck on an old version. The page always comes fresh, and brings a list with it: for every folder a mark made from what is in it (`scripts/release.mjs`). A file
+ * Nobody can get stuck on an old version. The page always comes fresh, and brings a list with it: for every folder a mark made from what is in it (`scripts/marks.mjs`). A file
  * is put away, and looked for, under its address and the mark of its folder, so one from another version is never found. And because the page and the files are published one after
  * the other, nothing is put away before the site with the files has said that it holds the same list (`kept.json`), and nothing that it sent before it did.
  *

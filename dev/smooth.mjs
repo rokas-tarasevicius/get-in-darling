@@ -1,5 +1,5 @@
 // Plays the published game from the first click on and writes down every picture that came late, with what the browser says held it up, and what the page weighs each minute.
-//   npm run release -- --out /tmp/bl-release && node dev/smooth.mjs --release /tmp/bl-release --minutes 5
+//   npm run build && node dev/smooth.mjs --minutes 5        what lies in dist/        --release <folder>     a release, cut up and shared out as it is published
 //   --minutes 60 --every 5     an hour, a line every five minutes: does the memory settle?        --q low       holds the picture at one level
 //   --late 100    milliseconds from which a picture counts as late                                 --mbit 20     a slower line
 //   --slow 3      the page's own thread is so many times slower, as on a cheap laptop
