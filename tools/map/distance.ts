@@ -28,7 +28,7 @@ import { pack, type Row } from './pack';
 const TALL = 60, /** Metres an outline may be off, and the most triangles it may have. */ OFF = .8, MOST = 900;
 /** The ones worth it: high, or by the river. The Eye has a light twin in its tile already (`build/eye.ts`). */
 const FAMOUS = 'the-shard bishopsgate-22 cheesegrater scalpel bt-tower gherkin walkie-talkie highpoint strata one-the-elephant elephant-town-centre-north elephant-town-centre-south centre-point palace-of-westminster st-pauls elizabeth-tower westminster-cathedral royal-courts london-eye senate-house st-pancras westminster-abbey metro-central-heights tower-bridge old-bailey the-monument st-martins royal-albert-hall albert-memorial county-hall trafalgar-square savoy somerset-house'.split(' ');
-/** Drawn by the set pieces of the story (`setpieces/river.ts`, `bridge.ts`), up to a distance: from here on by us. */
+/** Drawn by `landmarks.ts` (the tower) and by a set piece of the story (`setpieces/bridge.ts`), up to a distance: from here on by us. */
 const STORY: Record<string, [number, number, number]> = { 'elizabeth-tower': [955, 271.8, 359.1], 'tower-bridge': [700, 3673, -265] };
 const sites = [...city, ...elephant, ...southwest, ...stations, ...west, ...westminster], g: MeshOut[] = [], items: DistanceHead['items'] = []; let count = 0;
 const add = (m: MeshOut, item: Omit<DistanceHead['items'][number], 'first' | 'count'>): void => { items.push({ ...item, first: count, count: m.index.length }); count += m.index.length; g.push(m); };

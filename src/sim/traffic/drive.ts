@@ -570,7 +570,9 @@ export class Driver {
   // ---- Moving ----
 
   act(c: Car, dt: number): void {
+    this.shunt.rock(c, dt); if (c.two && !c.sliding) { this.shunt.riders.look(c); if (c.hop) { this.shunt.riders.move(c, dt); return; } }
     if (c.sliding) { this.shunt.slide(c, dt); c.speed = 0; c.braking = true; c.why = 'hit'; return; }
+    if (c.shock > 0 && (c.back > 0 || c.about || c.shuffle > 0)) { c.speed = c.acc = 0; c.braking = true; c.why = 'hit'; return; } // whatever they were about to do can wait
     if (c.back > 0) { this.reverse(c, dt); return; }
     if (c.about) { this.swing(c, dt); return; }
     if (c.shuffle > 0) { this.sidestep(c, dt); return; }
@@ -593,8 +595,18 @@ export class Driver {
     const down = a < -4 ? 60 : 12, up = 4; c.acc = clamp(a, c.acc - down * dt, c.acc + up * dt); if (v < 0.05 && a <= 0) c.acc = Math.min(0, c.acc);
     c.speed = Math.max(0, v + c.acc * dt); if (c.speed < 0.03 && c.acc <= 0) c.speed = 0;
     if (c.speed > 0.9) { c.peek((c.speed * c.speed) / 17); if (this.blocked(c)) { c.speed = Math.max(0.3, Math.min(c.speed, v - 8.8 * dt)); c.acc = Math.min(c.acc, -6); c.why = 'blocked'; } } // about to touch: stand on the brakes
-    if (c.speed > 0) { c.propose(dt); const o = this.blocked(c); if (o === c) c.snag += 2 * dt; if (o) { this.saves++; if (c.speed > 2) this.savesFast++; c.jam += dt; if (c.jam > 0.5 && c.speed < 0.8 && this.wriggle(c, 0.45 * dt)) { c.speed = 0.45; c.acc = 0; c.commit(dt); } else { c.speed = 0; c.acc = 0; } c.why = 'blocked'; } else { c.commit(dt); if (c.jam > 0) c.jam = Math.max(0, c.jam - dt * (c.speed > 0.4 ? 1.5 : 0.2)); } }
+    if (c.speed > 0) { c.propose(dt); const o = this.blocked(c); if (o === c) c.snag += 2 * dt; if (o && this.runsInto(c, o, v)) { /* and that is a bang */ } else if (o) { this.saves++; if (c.speed > 2) this.savesFast++; c.jam += dt; if (c.jam > 0.5 && c.speed < 0.8 && this.wriggle(c, 0.45 * dt)) { c.speed = 0.45; c.acc = 0; c.commit(dt); } else { c.speed = 0; c.acc = 0; } c.why = 'blocked'; } else { c.commit(dt); if (c.jam > 0) c.jam = Math.max(0, c.jam - dt * (c.speed > 0.4 ? 1.5 : 0.2)); } }
     c.braking = c.acc < -0.5 || (c.speed < 0.3 && c.why !== 'go');
+  }
+
+  /**
+   * Too late to stop: a car at speed does not turn to stone a hair short of the bumper in front. It runs into it, with the speed the brakes have left it.
+   * Only for the player's cab, whose own physics take it from there, and for somebody who has just been hit. In ordinary traffic nobody gets this far.
+   */
+  private runsInto(c: Car, o: Mover, v: number): boolean {
+    if (v < 1.2 || c.two || c.script) return false; const { cab } = this.sc.host, other = o as Car;
+    if (o === cab) { if (boxGap(c.x, c.z, c.heading, c.hl, c.hw, cab.x, cab.z, cab.heading, CAB_L, CAB_W) < -0.05) return false; c.speed = v; c.commit(1 / 60); return true; }
+    if (o === c || other.two || !(other.sliding || (other.shock > 0 && Math.abs(other.speed) < 0.5))) return false; c.speed = v; this.shunt.skid(c); c.shock = Math.max(c.shock, 1.2); return true;
   }
 
   /** Corner to corner with something: is there any way to turn the wheel that gets me `d` metres on, or back, without touching? Leaves the step laid out if so. */
@@ -649,7 +661,9 @@ export class Driver {
   /** Asks for a few metres of reverse. False when there is no room. */
   backUp(c: Car, metres: number, pause: number, hold = c.siren ? 0 : 2.2 + 1.5 * c.temper.courtesy): boolean {
     if (c.back > 0) return true;
-    const free = this.behind(c, metres + 0.6) - 0.6; if (free < 0.9) return false;
+    let free = this.behind(c, metres + 0.6) - 0.6; if (free < 0.9) return false;
+    // Standing askew, straight back is into whatever stands beside the road.
+    const p = c.plan[0].path; if (apart(c.heading, Math.atan2(p.dx[c.hint], -p.dz[c.hint])) > 0.35 && !this.shunt.touches(c.x, c.y, c.z, c.heading, c.hl, c.hw)) { for (let d = 0.4; d <= free + 0.2; d += 0.4) if (this.shunt.touches(c.x - Math.sin(c.heading) * d, c.y, c.z + Math.cos(c.heading) * d, c.heading, c.hl, c.hw)) { free = d - 0.6; break; } if (free < 0.9) return false; }
     c.back = Math.min(metres, free); c.backWait = pause; c.backHold = hold; c.pass = null; return true;
   }
 
@@ -686,9 +700,12 @@ export class Driver {
     if (c.retreat && this.sc.tick % 6 === 0 && !this.roadBehindClear(c)) { c.backWait = 1.2; c.speed = 0; return; }
     const clear = this.sc.tick % 4 === c.id % 4 ? this.behind(c, 2.5) : 1; if (clear < 0.35) { if (c.retreat) c.backWait = 1; else if ((c.backFor -= 0.3) > 0) c.backWait = 0.3; else c.back = 0; c.speed = 0; return; }
     c.speed = Math.max(-1.3, c.speed - 1.2 * dt); if (c.back < 0.5) c.speed = Math.max(c.speed, -0.6);
-    c.proposeBack(dt, c.speed); if (this.blocked(c) && !this.wriggle(c, c.speed * dt)) { if (c.retreat) c.backWait = 1; else if ((c.backFor -= 0.3) > 0) c.backWait = 0.3; else c.back = 0; c.speed = 0; return; }
+    c.proposeBack(dt, c.speed); if ((this.blocked(c) && !this.wriggle(c, c.speed * dt)) || this.backsInto(c)) { if (c.retreat) c.backWait = 1; else if ((c.backFor -= 0.3) > 0) c.backWait = 0.3; else c.back = 0; c.speed = 0; return; }
     c.commitBack(); c.back += c.speed * dt; if (c.back <= 0) { c.back = 0; c.speed = 0; if (c.retreat) this.rejoin(c); else c.ponder = c.backHold; c.wait = 0; }
   }
+
+  /** A rail, a post or a wall behind, however thin. */
+  private backsInto(c: Car): boolean { const a = c.body.axle; return !c.retreat && this.shunt.touches(c.nfx - Math.sin(c.nh) * a, c.y, c.nfz + Math.cos(c.nh) * a, c.nh, c.hl, c.hw) && !this.shunt.touches(c.x, c.y, c.z, c.heading, c.hl, c.hw); }
 
   /** Backing up only helps if the others then go: whoever was held up by `c` stops being polite for a few seconds. */
   private wave(c: Car, o: Car | undefined): void { if (o) o.bully = 6; for (const k of this.sc.cars) if (k !== c && k.yieldsTo === c.id && k.why === 'give way') k.bully = 6; }
@@ -752,6 +769,8 @@ export class Driver {
       if (g < -0.015 && g < boxGap(c.x, c.z, c.heading, c.hl - m, c.hw - m, o.x, o.z, o.heading, o.hl, w) - 1e-6) { c.blockedBy = o.id; c.against = o; return o; }
     }
     if ((c.astray > 0 || Math.abs(c.lat - c.aim) > 1.1) && c.snag < 5 && this.shunt.inWall(nx, c.y, nz, c.nh, c.hl, c.hw) && !this.shunt.inWall(c.x, c.y, c.z, c.heading, c.hl, c.hw)) return c;
+    // Knocked out of its lane, there may be a rail or a row of posts beside it, too thin for that.
+    if (c.astray > 0 && c.snag < 5 && this.shunt.touches(nx, c.y, nz, c.nh, c.hl, c.hw) && !this.shunt.touches(c.x, c.y, c.z, c.heading, c.hl, c.hw)) return c;
     const cab: CabState = host.cab;
     if (Math.abs(cab.y - c.y) < 2.8 && Math.abs(cab.x - nx) < c.hl + 3 && Math.abs(cab.z - nz) < c.hl + 3) { const g = boxGap(nx, nz, c.nh, c.hl, c.hw, cab.x, cab.z, cab.heading, CAB_L, CAB_W); if (g < 0.02 && g < boxGap(c.x, c.z, c.heading, c.hl, c.hw, cab.x, cab.z, cab.heading, CAB_L, CAB_W) - 1e-6) { c.against = cab; return cab; } }
     const m = roadPeds.near(nx, nz, c.hl + 0.6, this.pbuf);

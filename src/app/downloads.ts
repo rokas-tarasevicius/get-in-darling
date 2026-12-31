@@ -30,8 +30,8 @@ export const FIRST_PICTURES = new RegExp(`^(?!${SHARP_PICTURES.source.slice(1)})
 /** Our own folders. Code goes straight to the browser: it is not ours to retry. */
 const OURS = /^(map|models|textures|audio|voices)\//;
 /** Bytes of a file that turns out to be needed on the way, until it is here. */ const GUESS = 120_000;
-/** Ground, landmarks and sounds. What the first street stands on is on the list (`prepare.ts`), and the start waits for it. The rest is the city further off, and what is heard after the first click: it is asked for at the same time and may have what the line has left over, but nobody waits for it. */
-const EXTRA = /^(map|models\/landmarks|audio\/sfx)\//;
+/** Ground, landmarks, sounds and the small halves of the photographs on walls and road. What the first street stands on is on the list (`prepare.ts`), and the start waits for it. The rest is the city further off, and what is heard after the first click: it is asked for at the same time and may have what the line has left over, but nobody waits for it. */
+const EXTRA = /^(map|models\/landmarks|audio\/sfx)\/|^textures\/(skins|floor)\/.*-half\.ktx2$/;
 /** The ground and what stands on it: without them there is a hole in the city. */
 const STREETS = /^(map|models\/landmarks)\//;
 /** How often a file nobody is waiting for is tried before giving up on it. */

@@ -56,7 +56,9 @@ export function rearStreet() {
         float panes=(1.-smoothstep(.2,.48,room.x))*(1.-smoothstep(.22,.52,room.y));
         float mask=smoothstep(.12,.68,extent)*smoothstep(-.08,.01,p.y);
         c=mix(c,mix(vec3(.008,.009,.014),vec3(.16,.133,.11),day),mask);
-        c+=panes*mask*smoothstep(.34,.93,lit)*mix(amber,white,step(.85,lit))*.18;
+        c+=panes*mask*smoothstep(.34,.93,lit)*mix(amber,white,step(.85,lit))*.18*mix(1.,.3,day);
+        // By day a lamp is no brighter than the wall behind it.
+        float glim=mix(1.,.1,day);
         for(int i=0;i<9;i++){
           float fi=float(i);
           float z=fract(fi/9.+distanceM*.009+hash(fi)*.078);
@@ -65,10 +67,10 @@ export function rearStreet() {
           float sx=mod(fi,2.)<1.?-1.:1.;
           vec2 centre=vec2(sx*size*(1.42+hash(fi+4.)*1.37),.014+hash(id+5.)*.095+size*.24);
           vec3 light=mix(amber,white,step(.62,hash(id)));
-          c+=light*disc(p-centre,.012+.04*size)*(.41+.5*hash(id));
-          c+=vec3(1.,.053,.016)*disc(p-centre*vec2(.61,-.61),.011+.039*size);
-          c+=white*disc(p-centre*vec2(.78,-.43),.016+.02*size)*.41;
-          c+=amber*disc(p-centre*vec2(1.2,.31),.011+.03*size)*.26;
+          c+=glim*light*disc(p-centre,.012+.04*size)*(.41+.5*hash(id));
+          c+=glim*vec3(1.,.053,.016)*disc(p-centre*vec2(.61,-.61),.011+.039*size);
+          c+=glim*white*disc(p-centre*vec2(.78,-.43),.016+.02*size)*.41;
+          c+=glim*amber*disc(p-centre*vec2(1.2,.31),.011+.03*size)*.26;
         }
         vec2 glass=p*vec2(109.,115.);
         vec2 d=fract(glass)-.5;

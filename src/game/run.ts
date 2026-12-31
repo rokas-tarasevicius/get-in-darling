@@ -14,7 +14,7 @@ export function tonightsRun(map: SimMap, date: string): TonightsRun {
   const [y, m, d] = date.split('-').map(Number), when = new Date(Date.UTC(y, m - 1, d)), rng = createRng(hashString(`cab ${date}`));
   // Sorted by id, so the order the map lists its places in does not matter.
   const known = map.places.filter((p) => KINDS.includes(p.kind) && inside(map, p.stop.x, p.stop.z, 25)), pool = (known.length >= 6 ? known : map.places).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
-  const start = rng.pick([20 * 60 + 30, 21 * 60 + 15, 22 * 60, 23 * 60 + 40, 60]), weather = rng.pick<WeatherPreset>(['clear', 'clear', 'cloudy', 'drizzle', 'rain', 'rain', 'fog', 'windy']);
+  const start = rng.pick([20 * 60 + 30, 21 * 60 + 15, 22 * 60, 23 * 60 + 40, 60]), weather = rng.pick<WeatherPreset>(['clear', 'clear', 'cloudy', 'drizzle', 'clear', 'rain', 'fog', 'windy']);
   const far = Math.max(...pool.map((p) => crow(p.stop, pool[0].stop))), lo = Math.min(900, far * 0.35), hi = Math.min(1700, far * 1.5); // a mile or so by road: five to eight minutes for the sat-nav
   let best: TonightsRun | null = null, off = Infinity;
   for (let tries = 0; tries < 60; tries++) {

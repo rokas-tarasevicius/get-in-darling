@@ -68,6 +68,28 @@ export function touchOutline(ring: ArrayLike<number>, side: number, closed: bool
   return hit;
 }
 
+/**
+ * Two boxes that meet more or less flat push each other squarely, through the middle of where they touch. Corner by corner, which is how `touchOutline` sees it,
+ * a cab that ran dead straight into the back of a car caught it by one tail lamp and sent it spinning. Changes `out` if `ring` is a box and lies like that.
+ */
+export function squareUp(ring: ArrayLike<number>, x: number, z: number, sh: number, ch: number, out: Contact): boolean {
+  if (ring.length !== 8) return false; const ax = ring[2] - ring[0], az = ring[3] - ring[1], bx = ring[4] - ring[2], bz = ring[5] - ring[3], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la < 1.2 || lb < 1.2) return false;
+  const mx = (ring[0] + ring[4]) / 2, mz = (ring[1] + ring[5]) / 2, dx = x - mx, dz = z - mz; let depth = Infinity, nx = 0, nz = 0;
+  const axes = [sh, -ch, ch, sh, ax / la, az / la, bx / lb, bz / lb];
+  for (let i = 0; i < 8; i += 2) {
+    const ux = axes[i], uz = axes[i + 1], own = HL * Math.abs(sh * ux - ch * uz) + HW * Math.abs(ch * ux + sh * uz), its = (Math.abs(ax * ux + az * uz) + Math.abs(bx * ux + bz * uz)) / 2, off = dx * ux + dz * uz, d = own + its - Math.abs(off);
+    if (d <= 0) return false; if (d < depth - 0.002) { depth = d; nx = off < 0 ? -ux : ux; nz = off < 0 ? -uz : uz; }
+  }
+  if (depth > out.limit) return false;
+  // Every corner of either that is in the other, or a finger's breadth short of it, carries its share.
+  const near = 0.08, tx = -nz, tz = nx; let sum = 0, px = 0, pz = 0, lo = Infinity, hi = -Infinity;
+  const add = (qx: number, qz: number, room: number): void => { const w = room + near; if (w <= 0) return; sum += Math.min(w, 0.2); px += qx * Math.min(w, 0.2); pz += qz * Math.min(w, 0.2); const t = qx * tx + qz * tz; lo = Math.min(lo, t); hi = Math.max(hi, t); };
+  for (let i = 0; i < 8; i += 2) { const qx = ring[i] - x, qz = ring[i + 1] - z; add(ring[i], ring[i + 1], Math.min(HL - Math.abs(qx * sh - qz * ch), HW - Math.abs(qx * ch + qz * sh))); }
+  for (let c = 0; c < 4; c++) { const a = c < 2 ? HL : -HL, b = c & 1 ? HW : -HW, qx = x + sh * a + ch * b, qz = z - ch * a + sh * b, rx = qx - mx, rz = qz - mz; add(qx, qz, Math.min(la / 2 - Math.abs(rx * ax + rz * az) / la, lb / 2 - Math.abs(rx * bx + rz * bz) / lb)); }
+  if (sum <= 0 || hi - lo < 0.5) return false;
+  out.depth = depth; out.nx = nx; out.nz = nz; out.px = px / sum; out.pz = pz / sum; return true;
+}
+
 /** Whether any part of a closed outline lies inside the cab's box. Unlike `touchOutline` this does not care which side the cab came from. */
 export function crossesBox(ring: ArrayLike<number>, x: number, z: number, sh: number, ch: number, pad = -0.01): boolean {
   const hl = HL + pad, hw = HW + pad, n = ring.length; let a0 = (ring[n - 2] - x) * sh - (ring[n - 1] - z) * ch, b0 = (ring[n - 2] - x) * ch + (ring[n - 1] - z) * sh;

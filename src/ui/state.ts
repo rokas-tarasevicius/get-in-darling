@@ -7,6 +7,7 @@
  */
 import { signal, type Signal } from '@preact/signals';
 import type { CabInput, CabKit, Choice, Clock, Line, P2, PlaceKind, RideGoal, Route, SimMap, SimWorld, WeatherPreset, WeatherState } from '../contracts';
+import type { PictureNow } from './picture';
 import type { Settings } from './settings';
 
 export type Shift = 'day' | 'night';
@@ -31,6 +32,7 @@ export interface Goal {
   /** Something still to be done: its words stay up until it is. */ keep?: boolean;
 }
 export interface Job {
+  /** Flagged us down: not one of the fares that the shift counts. */ street?: boolean;
   /** They are still on their way to the door: no mirror and no meter yet. */ coming?: boolean;
   people: Person[]; from: string; /** As the driver knows it: "Lower Marsh, SE1", or the vague words they were given. */ to: string;
   /** They do not know the address; `to` is all we have. */ vague?: boolean; /** `to` is a stop on the way: they get out further on. */ first?: boolean;
@@ -133,6 +135,7 @@ export interface UiState {
   timeCard: Signal<TimeCard | null>; cruise: Signal<CruiseSet>; spots: Signal<Spot[]>; tonight: Signal<TonightRun | null>; result: Signal<TonightResult | null>;
   way: Signal<Way>; prompt: Signal<string>; can: Signal<Can>; cruiseEnd: Signal<CruiseEnd | null>; simMap: Signal<SimMap | null>; /** Something about the save that needs saying. */ notice: Signal<string>; caption: Signal<Caption | null>; radio: Signal<RadioShown | null>;
   saves: Signal<Save[]>; map: Signal<MapInfo>; settings: Signal<Settings>;
+  /** What is being drawn just now, for the settings. Null until there is a city. */ picture: Signal<PictureNow | null>;
   /** The city can be drawn behind the title and the calendar. Until then the interface paints its own night. */ cityReady: Signal<boolean>;
 }
 
@@ -168,9 +171,9 @@ export function createUiState(settings: Settings): UiState {
     shift: signal<ShiftInfo>({ mode: 'story', month: 1, shift: 'night', job: 1, jobs: 3, takings: 0 }),
     job: signal<Job | null>(null), meter: signal<Meter>({ state: 'for-hire', fare: 0, tariff: 1, extras: 0 }), talk: signal<Talk>(QUIET), street: signal<Street | null>(null),
     slips: signal<SlipShown[]>([]), lesson: signal<Lesson | null>(null), receipt: signal<Receipt | null>(null), hut: signal<Hut | null>(null), arch: signal<Arch | null>(null), year: signal<Year | null>(null),
-    timeCard: signal<TimeCard | null>(null), cruise: signal<CruiseSet>({ month: 6, minutes: 20 * 60 + 30, weather: 'clear', place: 'trafalgar-square', radio: true }), spots: signal<Spot[]>([]),
+    timeCard: signal<TimeCard | null>(null), cruise: signal<CruiseSet>({ month: 6, minutes: 19 * 60 + 30, weather: 'clear', place: 'westminster-bridge', radio: true }), spots: signal<Spot[]>([]),
     tonight: signal<TonightRun | null>(null), result: signal<TonightResult | null>(null), saves: signal<Save[]>([]),
     way: signal<Way>({ mode: 'satnav', route: null, along: 0, pin: null, area: null, metres: 0 }), prompt: signal(''), can: signal<Can>({ skip: false, throwOut: false }), cruiseEnd: signal<CruiseEnd | null>(null), simMap: signal<SimMap | null>(null), notice: signal(''), caption: signal<Caption | null>(null), radio: signal<RadioShown | null>(null),
-    map: signal<MapInfo>({ route: null, to: null, from: null }), settings: signal(settings), cityReady: signal(false),
+    map: signal<MapInfo>({ route: null, to: null, from: null }), settings: signal(settings), picture: signal<PictureNow | null>(null), cityReady: signal(false),
   };
 }

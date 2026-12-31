@@ -14,9 +14,10 @@ import { Pass, Stopwatch } from './gpu';
 import { Glints, LightWorld, type VehicleLight } from './lights';
 import { disposeMaterials } from './materials';
 import { Mirror, MIRROR } from './mirror';
-import { balance, Post, rt } from './post';
+import { balance, lowSun, Post, rt } from './post';
 import { LOOKS, type Look } from './quality';
 import { slimTo } from './slim';
+import { follow, steady } from './steady';
 import { SUN0, SUN1, SunShadows } from './shadows';
 import { U } from './shared';
 import { SunnyGround } from './sunny';
@@ -43,6 +44,7 @@ export class City implements CityView {
     const lights = new LightWorld(r), tiles = (this.tiles = new CityTiles(r, (this.lib = new Library(r, base, look.texture, Math.min(look.aniso, r.capabilities.getMaxAnisotropy()), look.page, look.slim, look.relief)), new Fades(), lights, { ...look.tiles }, base, source));
     this.watch = new Stopwatch(r); this.q = q; this.lights = lights; this.post = new Post({ ao: this.look.ao, taa: this.look.taa, scale: this.look.scale }); this.gl = r.getContext() as WebGL2RenderingContext; this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2');
     this.shadows = new SunShadows(this.look.shadowMap, this.look.still); this.shadows.init(r); this.scene.add(tiles.group, tiles.grounds, tiles.veil.probe, this.dome.mesh, this.glints.mesh); this.own = new Set(this.scene.children); for (const m of [this.dome.mesh, this.glints.mesh]) m.layers.enable(MIRROR); this.scene.matrixWorldAutoUpdate = false; // once per frame is enough, not once per pass
+    follow(r); { const sky = this.dome.mesh; sky.onAfterRender = (_r, _s, _c, _g, m) => { sky.onAfterRender = () => {}; steady(r, m); }; }
     this.dome.mesh.renderOrder = 10; // sky last, road before it, buildings first: what is hidden is not shaded
     this.rain = new Precip(q, { ...U, ...this.post.shared }, G_LIGHT_AT); this.rainScene.add(this.rain.group);
     tiles.onChange = () => { this.glints.setLamps(lights.all); this.post.halos.setLamps(lights.all); this.shadows.invalidate(); };
@@ -57,18 +59,19 @@ export class City implements CityView {
   get lens(): { sharp: number; blur: number } | null { return this.post.lens; }
   set lens(to: { sharp: number; blur: number } | null) { this.post.lens = to; }
   get way(): boolean { return U.uWay.value > 0; }
-  set way(on: boolean) { U.uWay.value = on ? 1 : 0; }
+  set way(on: boolean) { U.uWay.value = on ? 1 : 0; if (on) this.lib.stay(); }
   get calm(): boolean { return U.uCalm.value > 0; }
   set calm(on: boolean) { U.uCalm.value = on ? 1 : 0; }
   /** Pictures drawn so far. */ get pictures(): number { return this.frame; }
   get quality(): Quality { return this.q; }
   set quality(q: Quality) { this.q = q; this.look = LOOKS[q]; this.post.set = { ao: this.look.ao, taa: this.look.taa, scale: this.look.scale }; Object.assign(this.tiles.set, this.look.tiles); this.shadows.resize(this.look.shadowMap, this.look.still); this.shadows.init(this.renderer); this.squeeze = 1; this.resize(this.w, this.h, this.pr); }
   expect(at: { x: number; z: number; radius: number } | null): void { this.tiles.expect(at); }
+  readonly alsoWait: ((x: number, z: number) => Promise<unknown> | null)[] = [];
   /** Resolves when the streets are there and nothing in them is so soft that it shows at a glance. The rest follows within seconds. */
   async preload(x: number, z: number, radius: number): Promise<void> {
-    this.first = true; let there = false; const streets = this.tiles.preload(x, z, radius).then(() => { there = true; }); await this.lib.ready;
+    this.first = true; const others = Promise.race([Promise.allSettled(this.alsoWait.map((f) => f(x, z))), new Promise((go) => setTimeout(go, 9000))]); let there = false; const streets = this.tiles.preload(x, z, radius).then(() => { there = true; }); await this.lib.ready;
     // Pictures are sent for while the houses go up. The camera will stand somewhere behind the cab, so everything may be some metres closer than it is from here.
-    for (let last = false; !last; ) { last = there; const near = this.tiles.nearest([{ x, y: (this.tiles.height(x, z) ?? 0) + 2, z }]); for (let i = 0; i < near.length; i++) if (near[i]! < REACH) near[i]! -= 7; this.lib.look(near, this.fine() / SOFT, 512); if (last) await this.lib.sharpTo(512); else await Promise.race([streets, new Promise((go) => setTimeout(go, 90))]); } await streets;
+    for (let last = false; !last; ) { last = there; const near = this.tiles.nearest([{ x, y: (this.tiles.height(x, z) ?? 0) + 2, z }]); for (let i = 0; i < near.length; i++) if (near[i]! < REACH) near[i]! -= 7; this.lib.look(near, this.fine() / SOFT, 512); if (last) await this.lib.sharpTo(512); else await Promise.race([streets, new Promise((go) => setTimeout(go, 90))]); } await streets; await others;
   }
   /** Resolves when everything that shows from here is as sharp as this level draws it. Nothing in the game waits for it. */ get sharp(): Promise<void> { return this.lib.sharp(); }
   /** Pixels that a metre fills at a distance of one metre, as finely as walls and ground are looked up. */ private fine(): number { return this.post.size.h / (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / U.uKeen.value; }
@@ -95,7 +98,7 @@ export class City implements CityView {
     if (this.calm && f.weather.lightning > 0) f = { ...f, weather: { ...f.weather, lightning: 0 } };
     this.tiles.veil.hear(); this.input = f; this.placed = false; this.dt = f.dt; const e = this.env, w = f.weather; computeEnv(f.clock, w, e, this.dome.over); const lu = (c: Color): number => c.r * .2126 + c.g * .7152 + c.b * .0722, sunny = Math.min(1, Math.max(0, (lu(e.sun) * Math.max(0, e.sunDir.y)) / (lu(e.skyUp) + 1e-6) / 4)), x = e.exposure * (1 + 1.5 * e.lamps * e.night) * (1 - .22 * sunny) * (1.12 + (.3 + .42 * (1 - sunny)) * (1 - e.night) * (1 - e.lamps)), dim = 1 - .45 * e.night; this.gain = 1 + (x / e.exposure - 1) * (1 - e.lamps) * (1 - e.night);
     const set = (c: { value: Color }, a: Color): void => { c.value.copy(a).multiplyScalar(x); }; U.uSunDir.value.copy(e.sunDir); set(U.uSun, e.sun); set(U.uAmbUp, e.skyUp); set(U.uAmbSide, e.skySide); set(U.uAmbSun, e.skySun); set(U.uHaze, e.haze); { const t = Math.min(1, Math.max(0, (e.fog - .004) / .012)), l = lu(U.uHaze.value); this.dome.mist = 1 - t * (1 - Math.min(1, .95 / Math.max(l, .01))) * (1 - e.night); U.uHaze.value.multiplyScalar(dim * this.dome.mist); /* fog by day is as grey as the street in it, and not white */ } // full sun leaves the shade only a fifth of the light, and the eye takes some of the blue out of it
-    for (const c of [U.uAmbUp.value, U.uAmbSide.value]) { const l = lu(c), k = 1 - .12 * sunny, q = .2 * sunny + .05; c.setRGB((c.r + (l - c.r) * q) * k, (c.g + (l - c.g) * q) * k, (c.b + (l - c.b) * q) * k); }
+    const low = lowSun(e) * (1 - e.lamps); for (const c of [U.uAmbUp.value, U.uAmbSide.value]) { const l = lu(c), k = 1 - .12 * sunny, q = .2 * sunny + .05 + .3 * low; c.setRGB((c.r + (l - c.r) * q) * k, (c.g + (l - c.g) * q) * k, (c.b + (l - c.b) * q) * k); }
     U.uTime.value = f.time % 3600; U.uHour.value = e.hour; U.uLampsOn.value = Math.max(e.lamps, e.night * .9, w.cloud * .35 * (1 - e.night)); U.uLampK.value = e.lamps * x; /* rooms and signs are far brighter than walls at dusk, and only level off at night when the eye has opened up */ U.uEmitK.value = Math.min(x * 2.6, Math.max(2.1, x * .95)); U.uRoomK.value = Math.min(x * 4.6, Math.max(2.5, x * 1.15)); U.uSpillK.value = Math.min(x * 3, Math.max(2.9, x * 1.35)); U.uFloodK.value = e.lamps * x * .62;
     U.uWet.value = w.wet; U.uPuddle.value = w.puddles; U.uRain.value = w.rain; U.uSnow.value = w.snowCover; U.uWind.value = w.wind; U.uMonth.value = f.clock.month + (f.clock.day - 1) / 31; const m = f.clock.month - 1; U.uLeaf.value = LEAF[m] + (LEAF[(m + 1) % 12] - LEAF[m]) * ((f.clock.day - 1) / 31) * .5; U.uFallen.value = w.leaves; U.uFog.value = e.fog; this.wet = Math.max(w.wet, w.puddles); balance(e, this.v); U.uWhite.value.setRGB(1 / this.v.x, 1 / this.v.y, 1 / this.v.z);
     U.uCab.value.set(f.focus.x, f.focus.y + 1, f.focus.z); const p = f.focus, y = this.tiles.height(p.x, p.z) ?? p.y; // a plane through the road near the cab, for the mirror

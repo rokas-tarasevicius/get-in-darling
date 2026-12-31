@@ -13,15 +13,18 @@ import { palette } from './landmark-paint';
 import type { View } from './tiles';
 
 /** `clear`: outlines in world metres ([x, z]) inside which the model brings its own railings, garden walls and statues. */
-export interface LandmarkSite { id: string; tiles: Record<string, number[]>; clear?: number[][][]; /** No tree inside `clear` either. */ trees?: true; /** Tiles with a piece of `clear` in them and none of the buildings. */ beside?: string[] }
+export interface LandmarkSite { id: string; /** Seen from right across the river, with its carving: its closest level shows from as far as `TileSettings.grand` says. */ grand?: true; tiles: Record<string, number[]>; clear?: number[][][]; /** No tree inside `clear` either. */ trees?: true; /** Tiles with a piece of `clear` in them and none of the buildings. */ beside?: string[] }
 export const sites = Object.values(import.meta.glob<LandmarkSite[]>('./sites/*.ts', { eager: true, import: 'default' })).flat();
 declare const __PLAIN__: boolean | undefined;
 /** Published in two halves, what is seen from far off and what is only drawn close by (`tools/assets/landmarks/halves.mjs`): `PLAIN=1`, which `npm run release` sets. */
 const HALVES = typeof __PLAIN__ !== 'undefined' && __PLAIN__, FIRST = HALVES ? '-far.glb' : '.glb';
 /** Metres from its edge at which a landmark shows its closest level, at which that is sent for, and to which it matters for the first picture. */
 const CLOSE = 62, SEND = 150;
-/** The files of the landmarks that these tiles (`i_j`) cannot be built without. */
-export const landmarkFiles = (tiles: ReadonlySet<string>): string[] => sites.filter((s) => [...Object.keys(s.tiles), ...(s.beside ?? [])].some((k) => tiles.has(k))).flatMap(({ id }) => [`models/landmarks/${id}.json`, `models/landmarks/${id}${FIRST}`]);
+/** Belongs to no tile, because one sees it for a kilometre along the river and Whitehall: [metres at which it is sent for, metres at which it goes, x, z]. Beyond that there is the outline in `distance.ts`. */
+const ALONE: Record<string, [number, number, number, number]> = { 'elizabeth-tower': [960, 1140, 271.8, 359.1] };
+const GRAND = new Set([...Object.keys(ALONE), ...sites.filter((s) => s.grand).map((s) => s.id)]);
+/** The files of the landmarks that these tiles (`i_j`) cannot be built without, and of the one that is seen from them all. */
+export const landmarkFiles = (tiles: ReadonlySet<string>): string[] => [...sites.filter((s) => [...Object.keys(s.tiles), ...(s.beside ?? [])].some((k) => tiles.has(k))), ...Object.entries(ALONE).filter(([, [from, , x, z]]) => [...tiles].some((k) => { const [i, j] = k.split('_').map(Number); return Math.hypot(i! * 256 + 128 - x, j! * 256 + 128 - z) < from; })).map(([id]) => ({ id }))].flatMap(({ id }) => [`models/landmarks/${id}.json`, `models/landmarks/${id}${FIRST}`]);
 interface TileRef { i: number; j: number; state: string; flat: boolean }
 interface Details {
   id: string;
@@ -33,14 +36,14 @@ interface Model {
   group: Group; levels: Object3D[]; radius: number; info: Details; /** Its closest level: here, not asked for, on its way, or it did not come and is asked for again after this time. */ near: 'here' | 'away' | 'coming' | number; /** Where each of the shared materials is, by its layer. */ clad: { layer: number; box: Box3 }[];
   moving: { node: Object3D; rest: Quaternion; hours: number; globe: boolean }[];
 }
-interface Entry { users: Set<TileRef>; ready: Promise<Model | null>; model?: Model }
+interface Entry { users: Set<TileRef>; ready: Promise<Model | null>; model?: Model; /** It did not come: asked for again after this time. */ again?: number }
 
 /** What is behind the glass of a landmark by day, by its material: pictures of `rooms.json`. Windows: a solicitor's, a meeting room. Shopfronts: a bank's hall, a hotel's. */
 const BEHIND: Record<string, [number, number]> = { 'glass-window': [13, 12], 'glass-shop': [30, 31] };
 
 // Compare to the kit in linear light. Divide by the mean so the texture adds variation once.
-const MAX_BEAMS = 32;
-function surface(info: Details) {
+const MAX_BEAMS = 44;
+function surface(info: Details, dials: { value: number }) {
   // Static floodlights are evaluated at vertices, in local metres. This costs no extra passes.
   const lamps = Array.from({ length: MAX_BEAMS }, () => new Vector4());
   const beams = lamps.map(() => new Vector4()), colours = lamps.map(() => new Color());
@@ -60,19 +63,19 @@ function surface(info: Details) {
     const screen = m.name === 'screen' && info.id === 'piccadilly-circus';
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, {
-        lmLayer: { value: l }, lmGlow: { value: glow }, lmRooms: { value: BEHIND[m.name] ?? [0, 0] }, lmCount: { value: lights.length },
+        lmLayer: { value: l }, lmGlow: { value: glow }, lmRooms: { value: BEHIND[m.name] ?? [0, 0] }, lmCount: { value: lights.length }, lmDials: dials,
         lmLamps: { value: lamps }, lmBeams: { value: beams }, lmColours: { value: colours },
       });
       const vary = 'varying vec2 lmUV; varying vec3 lmLight;';
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         ${vary}
-        uniform int lmCount;
+        uniform int lmCount; uniform float uLampsOn;
         uniform vec4 lmLamps[${MAX_BEAMS}], lmBeams[${MAX_BEAMS}];
         uniform vec3 lmColours[${MAX_BEAMS}];`).replace('#include <uv_vertex>', `#include <uv_vertex>
         lmUV = uv; lmLight = vec3(0.);
         vec3 lmPosition=(modelMatrix*vec4(position,1.)).xyz;
         vec3 lmNormal=mat3(modelMatrix)*normal;
-        for(int i=0;i<lmCount;i++) {
+        if(uLampsOn>0.) for(int i=0;i<lmCount;i++) {
           vec3 d=lmPosition-lmLamps[i].xyz;
           float r2=dot(d,d)+.001;
           vec3 ray=d*inversesqrt(r2);
@@ -82,7 +85,7 @@ function surface(info: Details) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         ${vary}
         uniform highp sampler2DArray tAlb, tNrh;
-        uniform float uKeen;
+        uniform float uKeen, lmDials;
         uniform int lmLayer, lmGlow;
         uniform vec4 uLayer[${Object.keys(LAYER).length}];
         uniform float uLampsOn, uEmitK, uRoomK, uRoomLeast[${ROOMS}], lmRooms[2];
@@ -97,12 +100,16 @@ function surface(info: Details) {
           if(lmLayer>=${LAYER['brick-stock']} && lmLayer<=${LAYER['brick-modern']}) lmAt=courses(lmAt,.37);
           diffuseColor.rgb*=textureGrad(tAlb,vec3(lmAt,float(lmLayer)),lmGX,lmGY).rgb;
         }
+        ${m.name === 'stone-granite' ? `{ // granite that stands in the Thames: soot down to the top of the tide, weed below it
+          float tide=vCityW.y+1.1*(textureLod(tAlb,vec3(lmUV*.043,float(lmLayer)),3.).g-.3)+.35*sin(lmUV.x*.9)*sin(lmUV.x*.37+1.);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.55,.47),smoothstep(4.95,4.3,vCityW.y)); diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.56,.36),smoothstep(3.7,2.9,tide)); }` : ''}
         if(lmGlow!=1) diffuseColor.rgb*=vColor.rgb;
         diffuseColor.rgb*=.09+.91*vColor.a;
         vec3 warm=vec3(1.,.59,.254);
-        vec3 light=warm*(lmGlow==2 ? .115 : lmGlow==3 ? 2.2 : 0.);
+        vec3 light=lmGlow==2 ? warm*.115 : lmGlow==3 ? vec3(1.,.63,.33)*2.3*lmDials : vec3(0.); // opal glass with white lamps behind it: the film makes a warm white of this
+        if(lmGlow==3) diffuseColor.rgb*=.12+.88*max(lmDials,1.-uLampsOn);
         if(lmGlow==1 && vColor.r<.34)
-          light=mix(warm,vec3(.78,.78,.67),step(.24,vColor.r))*(.085+.46*vColor.r);
+          light=mix(warm,vec3(1.,.63,.31),step(.24,vColor.r))*(.085+.46*vColor.r)*(.5+.85*smoothstep(.1,.9,fract(lmUV.y/3.9))); // brighter towards the lamps on the ceiling
         if(lmGlow==5) {
           vec2 bay=floor(lmUV/vec2(4.5,3.6))+7.;
           float lit=fract(sin(dot(bay,vec2(127.1,311.7)))*43758.5453);
@@ -123,7 +130,7 @@ function surface(info: Details) {
           float lamps=smoothstep(.12,.02,abs(at.y-.9))*smoothstep(.34,.12,abs(fract(lmUV.x/1.23)-.5));
           light=mix(light,vec3(.115,.082,.05),step(.55,r))*((.4+1.1*r)*(.5+.8*at.y)*(1.-.72*thing)+3.*lamps);
         }
-        totalEmissiveRadiance+=(diffuseColor.rgb*lmLight+light)*uLampsOn*uEmitK;
+        totalEmissiveRadiance+=(diffuseColor.rgb*lmLight*vec3(1.08,.93,.70)+light)*uLampsOn*uEmitK;
         // A tinted screen shines in its colour. White ones stay dark: the models give them their own pictures.
         if(lmGlow==4 && min(vColor.r,min(vColor.g,vColor.b))<.9) { diffuseColor.rgb=vColor.rgb; totalEmissiveRadiance+=vColor.rgb*.9*uEmitK; }
         `);
@@ -153,7 +160,7 @@ function surface(info: Details) {
         #include <opaque_fragment>`);
     };
     adoptMaterial(m, 'prop');
-    m.customProgramCacheKey = () => screen ? 'landmark-piccadilly' : 'landmark-street';
+    m.customProgramCacheKey = () => screen ? 'landmark-piccadilly' : m.name === 'stone-granite' ? 'landmark-granite' : 'landmark-street';
   };
 }
 
@@ -166,7 +173,18 @@ function release(group: Group) {
  * Keep the plain skyline outside the lit tiles, and the normal building on a failed request. */
 export class Landmarks {
   private entries = new Map<string, Entry>();
-  constructor(private parent: Group, private base: string) {}
+  /** Brightness of the great clock's faces, and the minute it stopped at: the last night of the year has a use for both. */ readonly clock: { dials: { value: number }; stopped?: number } = { dials: { value: 1 } };
+  /** `set.grand`, `set.landmark`: metres from its edge up to which one of the grand ones shows its closest level, and any of them its middle one. */
+  constructor(private parent: Group, private base: string, private set: { readonly grand: number; readonly landmark: number } = { grand: CLOSE, landmark: 174 }) {}
+  private close(id: string): number { return GRAND.has(id) ? Math.max(CLOSE, this.set.grand) : CLOSE; }
+  /** Those that belong to no tile are sent for by distance. */
+  private alone(x: number, z: number): void {
+    for (const [id, [from, , X, Z]] of Object.entries(ALONE)) {
+      const e = this.entries.get(id); if (e ? !e.again || performance.now() < e.again : Math.hypot(X - x, Z - z) > from) continue;
+      const entry: Entry = { users: new Set([{ i: 0, j: 0, state: 'ready', flat: false }]), ready: this.load(id).catch((error) => { console.warn('No model for now: ' + id, String(error)); entry.again = performance.now() + 20000; return null; }) }; this.entries.set(id, entry);
+      void entry.ready.then((model) => { if (model) { this.parent.add(model.group); entry.model = model; } });
+    }
+  }
 
   private async load(id: string): Promise<Model> {
     const url = this.base + 'models/landmarks/' + id;
@@ -185,7 +203,7 @@ export class Landmarks {
     return { group, levels, moving: this.moving(group, info), clad: this.clad(levels[HALVES ? 1 : 0]), radius: info.radius, info, near: HALVES ? 'away' : 'here' };
   }
   private paint(group: Object3D, info: Details): void {
-    const paint = surface(info), seen = new Set<MeshStandardMaterial>();
+    const paint = surface(info, info.id in ALONE ? this.clock.dials : { value: 1 }), seen = new Set<MeshStandardMaterial>();
     group.traverse(o => {
       if (!(o instanceof Mesh)) return;
       o.layers.enableAll(); o.castShadow = o.receiveShadow = true;
@@ -215,7 +233,7 @@ export class Landmarks {
   }
   /** How many landmarks here still lack the level that a picture from this point shows. Sends for them. */
   lacking(x: number, z: number): number {
-    let n = 0; for (const [id, { model }] of this.entries) { if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= CLOSE) continue; n++; if (model.near === 'away') void this.bringNear(id, model, true); } return n;
+    this.alone(x, z); let n = 0; for (const [id, { model, again }] of this.entries) { if (!model && id in ALONE && !again) n++; if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= this.close(id)) continue; if (id in ALONE || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius < CLOSE) n++; /* the Palace from across the river may sharpen a second later */ if (model.near === 'away') void this.bringNear(id, model, true); } return n;
   }
 
   async prepare(t: TileRef): Promise<number[]> {
@@ -253,19 +271,20 @@ export class Landmarks {
   }
 
   show(view: View, x: number, z: number, hour: number) {
+    if (view === 'main') this.alone(x, z);
     for (const [id, { model }] of this.entries) {
       if (!model) continue;
       const { group, radius, levels, moving } = model;
-      group.visible = view !== 'sun2' && this.active(id);
+      const far = Math.hypot(group.position.x - x, group.position.z - z), d = far - radius, alone = ALONE[id], close = this.close(id);
+      group.visible = alone ? far < alone[1] : view !== 'sun2' && this.active(id);
       if (!group.visible) continue;
-      const d = Math.hypot(group.position.x - x, group.position.z - z) - radius;
-      if (d < SEND && (model.near === 'away' || (typeof model.near === 'number' && performance.now() > model.near))) void this.bringNear(id, model, false);
-      const level = d < CLOSE && view === 'main' && model.near === 'here' ? 0 : d < 174 ? 1 : 2;
+      if (d < Math.max(SEND, close + 60) && (model.near === 'away' || (typeof model.near === 'number' && performance.now() > model.near))) void this.bringNear(id, model, false);
+      const level = d < close && view === 'main' && model.near === 'here' ? 0 : d < (view === 'main' ? Math.max(close, this.set.landmark, GRAND.has(id) ? 340 : 0) : view === 'sun2' ? 0 : 174) ? 1 : 2, at = alone && this.clock.stopped !== undefined ? this.clock.stopped / 60 : hour;
       levels.forEach((o, i) => o.visible = i === level);
       for (const { node, rest, hours, globe } of moving) {
         node.quaternion.copy(rest);
         if (globe) node.rotateY(-2 * Math.PI * U.uTime.value / 60);
-        else node.rotateZ(-2 * Math.PI * hour / hours);
+        else node.rotateZ(-2 * Math.PI * at / hours);
         node.updateMatrixWorld(true);
       }
     }

@@ -1,8 +1,9 @@
 /** A form, filled in with a biro: the answer you want has a ring round it, and a scale has a cross on it. */
-import type { JSX, TargetedPointerEvent } from 'preact';
+import { Fragment, type JSX, type TargetedPointerEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useUi, type Core } from '../core';
 import { Back, FullScreen, Press, Scope, nameOfKey } from '../parts';
+import { HELD_BACK, heldBack, nowWords } from '../picture';
 import { ACTION_NAMES, DEFAULTS, padName, rebind, refused, unbind, type Action, type Settings as S } from '../settings';
 
 type Key<T> = { [K in keyof S]: S[K] extends T ? K : never }[keyof S];
@@ -12,6 +13,18 @@ type Row =
   | { kind: 'level'; key: Key<number>; label: string; note?: string; low: string; high: string; only?: 'touch' | 'hands' };
 
 export const SECTIONS: { id: string; title: string; rows: Row[] }[] = [
+  { id: 'picture', title: 'Picture', rows: [
+    { kind: 'pick', key: 'quality', label: 'Quality', options: [['auto', 'Work it out'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']] },
+    { kind: 'pick', key: 'favour', label: 'Put first', note: 'For when there is not enough of both.', options: [['sharp', 'A sharp picture'], ['smooth', 'A smooth drive']] },
+    { kind: 'pick', key: 'view', label: 'Where you sit', options: [['chase', 'Behind'], ['bonnet', 'Bonnet'], ['seat', 'Driver’s seat'], ['cinematic', 'At the pictures']] },
+    { kind: 'pick', key: 'hud', label: 'On the windscreen', options: [['full', 'Everything'], ['less', 'What matters now'], ['none', 'Only the talking']] },
+    { kind: 'pick', key: 'scale', label: 'Size of everything', options: [[0.88, 'Smaller'], [1, 'Usual'], [1.15, 'Bigger'], [1.3, 'Biggest']] },
+    { kind: 'yes', key: 'reducedMotion', label: 'Reduce motion', note: 'Still camera, no blinking or shutter flashes.' },
+    { kind: 'level', key: 'shake', label: 'Shake the view', low: 'Still', high: 'Shaken' },
+    { kind: 'yes', key: 'flashes', label: 'Lightning and camera flashes' },
+    { kind: 'pick', key: 'colours', label: 'Colours', options: [['standard', 'Usual'], ['safe', 'Colour-blind safe']] },
+    { kind: 'yes', key: 'frameRate', label: 'Show frames per second' },
+  ] },
   { id: 'words', title: 'Talk', rows: [
     { kind: 'pick', key: 'textSize', label: 'Size of the words', options: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Huge']] },
     { kind: 'level', key: 'backing', label: 'Dark behind the words', low: 'None', high: 'Solid' },
@@ -29,17 +42,6 @@ export const SECTIONS: { id: string; title: string; rows: Row[] }[] = [
     { kind: 'level', key: 'braking', label: 'Brake for me', low: 'Never', high: 'Always' },
     { kind: 'level', key: 'lane', label: 'Keep me in lane', low: 'Never', high: 'Always' },
     { kind: 'yes', key: 'lessons', label: 'Tips for new drivers' },
-  ] },
-  { id: 'picture', title: 'Picture', rows: [
-    { kind: 'pick', key: 'quality', label: 'Quality', options: [['auto', 'Work it out'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']] },
-    { kind: 'pick', key: 'view', label: 'Where you sit', options: [['chase', 'Behind'], ['bonnet', 'Bonnet'], ['seat', 'Driver’s seat'], ['cinematic', 'At the pictures']] },
-    { kind: 'pick', key: 'hud', label: 'On the windscreen', options: [['full', 'Everything'], ['less', 'What matters now'], ['none', 'Only the talking']] },
-    { kind: 'pick', key: 'scale', label: 'Size of everything', options: [[0.88, 'Smaller'], [1, 'Usual'], [1.15, 'Bigger'], [1.3, 'Biggest']] },
-    { kind: 'yes', key: 'reducedMotion', label: 'Reduce motion', note: 'Still camera, no blinking or shutter flashes.' },
-    { kind: 'level', key: 'shake', label: 'Shake the view', low: 'Still', high: 'Shaken' },
-    { kind: 'yes', key: 'flashes', label: 'Lightning and camera flashes' },
-    { kind: 'pick', key: 'colours', label: 'Colours', options: [['standard', 'Usual'], ['safe', 'Colour-blind safe']] },
-    { kind: 'yes', key: 'frameRate', label: 'Show frames per second' },
   ] },
   { id: 'sound', title: 'Sound', rows: [
     { kind: 'level', key: 'master', label: 'Everything', low: 'Off', high: 'Full' }, { kind: 'level', key: 'voices', label: 'People', low: 'Off', high: 'Full' }, { kind: 'level', key: 'engine', label: 'The cab', low: 'Off', high: 'Full' },
@@ -68,12 +70,17 @@ export function Settings(): JSX.Element {
       <header class="form-head"><div><small>Form 321/B. Use a biro</small><h1>How you like your cab</h1></div><span class="form-box">Office<br />use only</span></header>
       <nav class="form-tabs" role="tablist" aria-label="Parts of the form">{SECTIONS.map((x, i) => <Press key={x.id} role="tab" aria-selected={i === at} class={i === at ? 'on' : ''} onPress={() => setAt(i)}><i aria-hidden="true">{String.fromCharCode(65 + i)}</i>{x.title}</Press>)}</nav>
       <div class="form-page" ref={page} role="tabpanel" aria-label={section.title}>
-        {section.rows.filter(r => !(s.reducedMotion && (r.key === 'shake' || r.key === 'flashes')) && (!r.only || (r.only === 'touch') === touch)).map((r) => <Line key={r.key} row={r} s={s} set={set} />)}
+        {section.rows.filter(r => !(s.reducedMotion && (r.key === 'shake' || r.key === 'flashes')) && (!r.only || (r.only === 'touch') === touch) && (r.key !== 'favour' || s.quality === 'auto')).map((r) => <Fragment key={r.key}><Line row={r} s={r.key === 'favour' && s.favour === 'auto' ? { ...s, favour: ui.state.picture.value?.suits ?? 'smooth' } : s} set={set} />{r.key === (s.quality === 'auto' ? 'favour' : 'quality') && <Now />}</Fragment>)}
         {section.id === 'controls' && !touch && <Remap ui={ui} s={s} set={set} />}
         {section.id === 'picture' && <FullScreen class="form-word form-more" />}
         <div class="form-foot"><Press class="form-word" onPress={() => { const d = structuredClone(DEFAULTS), patch: Partial<S> = {}; for (const r of section.rows) (patch as Record<string, unknown>)[r.key] = d[r.key]; if (section.id === 'controls') { patch.keys = d.keys; patch.pads = d.pads; } set(patch); }}>Put this page back how it was</Press></div>
       </div>
     </div></Scope>;
+}
+
+/** What is being drawn at this moment, and why that may be less than usual. */
+function Now(): JSX.Element | null {
+  const p = useUi().state.picture.value; if (!p) return null; return <p class="now"><b>{nowWords(p)}</b>{heldBack(p) && <small>{HELD_BACK}</small>}</p>;
 }
 
 /** The ring a pen leaves. Never quite closes. */

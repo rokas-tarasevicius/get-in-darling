@@ -78,7 +78,7 @@ export class Row {
 export class Library {
   rooms: RoomInfo[] = []; print: PrintIndex = { size: 2048, regions: {} }; /** Resolves when `rooms` and `print` are known, long before the pictures are there. */ readonly index: Promise<void>; /** Resolves when every picture is in its place, small. */ readonly ready: Promise<void>;
   private readonly alb: PackedStack; private readonly nrm: PackedStack; private readonly inside: PackedStack; private readonly text: DataArrayTexture; private readonly own: Texture[] = []; private gone = false; private readonly walls: Row; private readonly within: Row; private readonly metres: number[] = []; private readonly by: Unpacker;
-  private flying = 0; private sheetCalls = 0; private hurry = false; private began = 0; private looks = 0; private sheet: 'small' | 'wanted' | 'coming' | 'large' = 'small'; private readonly spare: boolean; private filled = false; /** Nobody can drive yet: what is asked for now is waited for. */ private first = true;
+  private flying = 0; private sheetCalls = 0; private hurry = false; private began = 0; /** Nothing moves: then more of them may come at a time. */ private still = false; private looks = 0; private sheet: 'small' | 'wanted' | 'coming' | 'large' = 'small'; private readonly spare: boolean; private filled = false; /** Nobody can drive yet: what is asked for now is waited for. */ private first = true;
   constructor(private readonly r: WebGLRenderer, private readonly base: string, /** Pixels across a wall or a stretch of road, at the most. */ private readonly size: number, private readonly aniso: number, /** Height of a page of lettering. */ readonly page = 2048, /** Rooms no larger than 512, print and screens at half size: for phones. */ private readonly half = false, /** Pixels across a material's relief, at the most. */ relief = size) {
     const n = LAYERS.length; this.alb = new PackedStack(r, size, n, { srgb: true, aniso }); this.nrm = new PackedStack(r, Math.min(size, relief), n, { aniso }); this.inside = new PackedStack(r, half ? 512 : 1024, ROOMS, { srgb: true, aniso: 4, once: true }); this.text = emptyArray(2048, page, 16, { red: true, aniso: 4 });
     r.initTexture(this.text); U.tAlb.value = this.alb.texture; U.tNrh.value = this.nrm.texture; U.tRooms.value = this.inside.texture; U.tText.value = this.text; this.spare = !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -107,18 +107,19 @@ export class Library {
    * one metre. Decides what is worth fetching. `cap`: nothing sharper than this for now. `speed`: metres a second.
    */
   look(near: Float32Array, pixels: number, cap = Infinity, speed = 0): void {
-    if (!this.filled || this.gone) return; this.looks++; if (cap === Infinity) { this.began ||= performance.now(); this.first = false; } const top = this.spare ? Math.min(512, cap) : cap, calls = this.hurry || cap < Infinity ? {} : CALLS, slow = 1 / (1 + speed / RUSH), wide = (d: number, m: number): number => (d >= REACH ? 0 : (m * pixels) / Math.max(.6, d)), /** At speed 512 still comes in time, and only what is finer waits. */ calm = (w: number): number => (w * slow > 512 ? w * slow : Math.min(w, 512));
+    if (!this.filled || this.gone) return; this.looks++; this.still = speed < 1; if (cap === Infinity) { this.began ||= performance.now(); this.first = false; } const top = this.spare ? Math.min(512, cap) : cap, calls = this.hurry || cap < Infinity ? {} : CALLS, slow = 1 / (1 + speed / RUSH), wide = (d: number, m: number): number => (d >= REACH ? 0 : (m * pixels) / Math.max(.6, d)), /** At speed 512 still comes in time, and only what is finer waits. */ calm = (w: number): number => (w * slow > 512 ? w * slow : Math.min(w, 512));
     LAYERS.forEach((name, i) => this.walls.look(i, calm(wide(near[i]!, this.metres[i]!) * (TAR.has(name) ? CLOSER : 1)), top, calls)); this.rooms.forEach((_, i) => this.within.look(i, calm(wide(near[ROOM + i]! + 1, WIDE)), top, calls)); 
     if (this.sheet === 'small' && this.size > 1024 && cap > 1024 && !this.spare) { this.sheetCalls = wide(near[PRINT]!, 1) * slow > PRINTED * .95 ? this.sheetCalls + 1 : 0; if (this.sheetCalls >= (this.hurry ? 1 : SHEET_CALLS)) this.sheet = 'wanted'; } this.pump();
   }
   /** Every frame. */ fade(dt: number): void { if (!this.filled) return; this.walls.fade(dt, this.hurry); this.within.fade(dt, this.hurry); }
+  /** Somebody drives, and no longer only looks at the front page. */ stay(): void { this.began = -Infinity; }
   /** The sharpest size is worth its bytes only for somebody who stays. */ private get limit(): number { return this.hurry || performance.now() - this.began > STAY * 1000 ? Infinity : 1024; }
   /** Sends for what looks worst, a few at a time and never two in one picture while somebody is driving. */
   private pump(): void {
     if (this.gone || !this.filled) return; const { limit, first, hurry } = this; for (;;) {
       const a = this.walls.next(limit), b = this.within.next(limit), row = b && (!a || b.need > a.need) ? this.within : this.walls, j = row === this.within ? b : a;
       if (!j) { if (this.sheet === 'wanted' && limit > 1024 && this.flying < 2) { this.sheet = 'coming'; this.flying++; void this.fine().finally(() => { this.flying--; this.pump(); }); } return; }
-      if (this.flying >= (first || hurry ? 8 : j.size <= 512 ? 5 : 2)) return; this.flying++; row.take(j.i); void this.bring(row, j.i, j.size).then((here) => { if (!this.gone) row.got(j.i, j.size, here, nextPicture); }).finally(() => { this.flying--; this.pump(); });
+      if (this.flying >= (first || hurry ? 8 : j.size <= 512 ? 5 : this.still ? 4 : 2)) return; this.flying++; row.take(j.i); void this.bring(row, j.i, j.size).then((here) => { if (!this.gone) row.got(j.i, j.size, here, nextPicture); }).finally(() => { this.flying--; this.pump(); });
     }
   }
   private async bring(row: Row, i: number, size: number): Promise<boolean> {

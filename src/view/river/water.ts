@@ -38,12 +38,12 @@ Water river(vec3 P, vec2 s, float rest, float foam){
   vec3 toCam=uCam-P; float dist=length(toCam); vec3 V=toCam/dist, N=normalize(vec3(-s.x,1.,-s.y)); float near=smoothstep(430.,330.,length(P.xz-uCam.xz)); /* the light maps cover the streets round the cab */
   vec4 vis=mix(vec4(0.,.93,0.,.93),skyVis(P+vec3(0.,.6,0.),vec3(0.,1.,0.)),near); float big=texture(tMacro,(P.xz-uDrift)*.0041+.2).g;
   vec3 I=skyLight(N,vis)+uAmbUp*.03; float nl=max(dot(N,uSunDir),0.), sh=nl>0.?mix(1.,sunShadow(P,vec3(0.,1.,0.)),near):0.; vec3 sun=uSun*nl*sh;
-  vec3 silt=mix(vec3(.058,.046,.029),vec3(.082,.066,.042),big)*(1.+.9*clamp(dot(s,normalize(uCam.xz-P.xz+1e-4)),-.4,.6)); /* a wave that leans towards you shows more of the river, one that leans away more of the sky */
+  vec3 silt=mix(vec3(.041,.045,.030),vec3(.060,.063,.043),big)*(1.+.9*clamp(dot(s,normalize(uCam.xz-P.xz+1e-4)),-.4,.6)); /* a wave that leans towards you shows more of the river, one that leans away more of the sky */
   Lit l; l.d=l.s=l.a=vec3(0.); float sig=.05+rest*.85+.05*uRain; if(near>.01) l=streetLamps(P,N,V,sqrt(sig)*.62,6);
   vec3 under=silt*(I+sun+(l.d+l.a*.05)*near);
-  float nv=max(dot(N,V),.02), F=.02+.98*pow(1.-nv,5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5)); vec3 R=reflect(-V,N); R.y=max(abs(R.y),.035);
-  float h=1.02-vis.a, soft=.06+sig*.5; vec3 bank=uAmbSide*vis.a*.40+uSun*.02+(shopGlow(P+R*8.)*.5*near+vec3(1.,.72,.44)*uLampK*.0016)*exp(-R.y*2.5), sky=skyApprox(R), refl=mix(bank,sky,smoothstep(h-soft,h+soft,R.y));
-  vec3 H=normalize(uSunDir+V); vec3 spec=l.s*.55*near+uSun*sh*ggx(max(dot(N,H),0.),.05+sig*.55)*.022*smoothstep(-.01,.05,uSunDir.y);
+  float nv=max(dot(N,V),.02), F=min(.9,.02+1.28*pow(1.-nv,5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5))); vec3 R=reflect(-V,N); R.y=max(abs(R.y),.035)+rest*.55; /* what leans away shows the sky higher up, where it is blue */
+  float h=1.02-vis.a, soft=.06+sig*.5; vec3 bank=uAmbSide*vis.a*.40+uSun*vec3(.014,.016,.016)+(shopGlow(P+R*8.)*.5*near+vec3(1.,.72,.44)*uLampK*.0016)*exp(-R.y*2.5), sky=skyApprox(R), refl=mix(bank,sky,smoothstep(h-soft,h+soft,R.y));
+  vec3 H=normalize(uSunDir+V); vec3 spec=l.s*.55*near+uSun*sh*ggx(max(dot(N,H),0.),.05+sig*.45)*.032*smoothstep(-.01,.05,uSunDir.y);
   vec3 c=under*(1.-F)+refl*F+spec, w=vec3(.62,.60,.55)*(I+sun+l.d*near); c=mix(c,w,foam); return Water(c,.35);
 }`;
 const uniforms = (more: Record<string, IUniform> = {}): Record<string, IUniform> => ({ tSea: { value: (sea ??= waves()) }, ...(U as unknown as Record<string, IUniform>), ...(skyUniforms as unknown as Record<string, IUniform>), ...RIVER, ...more });

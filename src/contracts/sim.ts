@@ -70,6 +70,8 @@ export interface CabTuning { power: number; grip: number; brakes: number; suspen
 export type VehicleKind = 'car' | 'suv' | 'van' | 'luton' | 'lorry' | 'bus' | 'cab' | 'cycle' | 'ebike' | 'moped' | 'police' | 'ambulance' | 'fire' | 'bin-lorry';
 export interface Vehicle extends P3 { id: number; kind: VehicleKind; heading: Heading; pitch: number; speed: number; steer: number; length: number; width: number; colour: number; variant: number; braking: boolean; indicator: -1 | 0 | 1 | 2; siren: boolean; /** Bus route number or livery text. */ label: string; edge: number; lane: number; /** Cabs: somebody is in the back, or the driver has had enough for tonight. The light on the roof is off. */ occupied: boolean }
 
+export interface Vehicle { /** Leaning over, radians, the same way round as `CabState.roll`: rocking after a knock, or a rider hopping aside. */ roll?: number }
+
 export type PedAnim = 'idle' | 'walk' | 'run' | 'hail' | 'phone' | 'talk' | 'drunk' | 'sit' | 'smoke' | 'dance' | 'wait' | 'enter' | 'exit' | 'fall' | 'umbrella'
   /** Jumping clear of a vehicle, then telling the driver about it. */ | 'dive' | 'fist';
 export interface Ped extends P3 { underTen?: boolean; id: number; heading: Heading; speed: number; anim: PedAnim; /** Seed for a random look, or a character id. */ look: number; character: string; phase: number; hailing: boolean; }

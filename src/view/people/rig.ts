@@ -8,6 +8,14 @@ const dir = new Vector3(),
   rest = new Vector3();
 const rotation = new Quaternion(),
   straight = new Quaternion();
+/** Fingers mostly stay as they are from one body to the next, and every turn costs three.js six sines: only what changes is turned. */
+const curl = (o: Object3D, z: number): void => {
+  if (o.rotation.z !== z) o.rotation.z = z;
+};
+const level = (o: Object3D): void => {
+  const q = o.quaternion;
+  if (q.w !== 1 || q.x !== 0 || q.y !== 0 || q.z !== 0) q.identity();
+};
 export type Gesture = 'liner' | 'smoke' | 'phone' | 'hold' | 'umbrella' | 'hail' | 'talk' | 'lap' | 'relax';
 
 /** All baked joints have parallel rest axes. +Z faces the driver in cabin space. */
@@ -52,7 +60,7 @@ export class Rig {
         dir.set(-sign * 0.4, 0.89, -0.21).normalize()
       );
       hand.quaternion.premultiply(rotation.invert());
-    } else hand.quaternion.identity();
+    } else level(hand);
   }
 
   /** Reach for a point shared between independently moving rigs. Resolve in
@@ -125,11 +133,11 @@ export class Rig {
     const grip = ['phone', 'hold', 'smoke', 'liner', 'umbrella'].includes(action);
     for (let i = 1; i <= 4; i++) {
       const finger = side + 'Finger' + i;
-      j[finger].rotation.z = -sign * (grip ? 0.62 + i * 0.034 : 0.025 * i + lift * i * 0.045);
-      j[finger + '1'].rotation.z = -sign * (grip ? 0.97 - i * 0.034 : 0.12 + lift * 0.065 * i);
+      curl(j[finger], -sign * (grip ? 0.62 + i * 0.034 : 0.025 * i + lift * i * 0.045));
+      curl(j[finger + '1'], -sign * (grip ? 0.97 - i * 0.034 : 0.12 + lift * 0.065 * i));
     }
-    j[side + 'Finger0'].quaternion.identity();
-    j[side + 'Finger01'].quaternion.identity();
+    level(j[side + 'Finger0']);
+    level(j[side + 'Finger01']);
     if (action === 'liner') {
       // Bring the pads of thumb and index together in wrist space.
       const thumb = j[side + 'Finger0'],

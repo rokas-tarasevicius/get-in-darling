@@ -33,7 +33,7 @@ export const ACTION_NAMES: Record<Action, string> = {
 };
 
 export interface Settings {
-  quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra'; view: 'chase' | 'bonnet' | 'seat' | 'cinematic';
+  quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra'; /** What goes first while the game picks the level. `auto`: whatever suits the machine. */ favour: 'auto' | 'sharp' | 'smooth'; view: 'chase' | 'bonnet' | 'seat' | 'cinematic';
   /** 0 to 1. */ shake: number; flashes: boolean; reducedMotion: boolean; frameRate: boolean; hud: 'full' | 'less' | 'none'; /** Bigger or smaller everything, 0.8 to 1.4. */ scale: number;
   master: number; voices: number; engine: number; city: number; radio: number; mono: boolean; quiet: boolean;
   textSize: 's' | 'm' | 'l' | 'xl'; /** Darkness behind subtitles, 0 to 1. */ backing: number; names: boolean; sounds: boolean;
@@ -45,7 +45,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  quality: 'auto', view: 'chase', shake: 0.6, flashes: true, reducedMotion: false, frameRate: false, hud: 'full', scale: 1,
+  quality: 'auto', favour: 'auto', view: 'chase', shake: 0.6, flashes: true, reducedMotion: false, frameRate: false, hud: 'full', scale: 1,
   master: 0.8, voices: 1, engine: 0.7, city: 0.8, radio: 0.6, mono: false, quiet: false,
   textSize: 'm', backing: 0.68, names: true, sounds: true, answerTime: 'normal', holdAnswers: false, swearing: true,
   nav: 'satnav', mapTurns: true, steering: 0.7, stability: 0.7, braking: 0, lane: 0, colours: 'standard', lessons: true,
@@ -54,7 +54,7 @@ export const DEFAULTS: Settings = {
 
 /** The only words each of these can be. Anything else is damage, or from another version of the game. */
 const WORDS: Partial<Record<keyof Settings, readonly string[]>> = {
-  quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['chase', 'bonnet', 'seat', 'cinematic'], hud: ['full', 'less', 'none'], textSize: ['s', 'm', 'l', 'xl'],
+  quality: ['auto', 'low', 'medium', 'high', 'ultra'], favour: ['auto', 'sharp', 'smooth'], view: ['chase', 'bonnet', 'seat', 'cinematic'], hud: ['full', 'less', 'none'], textSize: ['s', 'm', 'l', 'xl'],
   answerTime: ['normal', 'long', 'forever'], nav: ['satnav', 'knowledge'], colours: ['standard', 'safe'], thumbs: ['two', 'left', 'right'],
 };
 export const SETTINGS_KEY = `${SLUG}.settings`;

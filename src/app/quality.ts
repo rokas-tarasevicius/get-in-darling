@@ -1,4 +1,4 @@
-/** Picks how good the picture is on the first visit, and then keeps it smooth: it gives up sharpness before it gives up frames. */
+/** Picks how good the picture is on the first visit, and then keeps it even: ordinary machines give up sharpness before they give up frames, strong ones the other way round. */
 import type { Quality } from '../view/contracts';
 import { SLUG } from '../contracts/name';
 
@@ -25,12 +25,18 @@ export function firstLevel({ gpu, touchOnly, pocket, cores, memory = 8 }: Machin
  * much slower would sit through some twenty jerky seconds before the governor had found the level below by itself. It climbs again when there turns out to be room.
  */
 const SLOW: Record<Quality, number> = { low: Infinity, medium: 26, high: 18, ultra: 6 };
+/** The same for `ultra` where sharpness goes first: at its floor (`FLOOR`) it asks for little more than `high` does. */
+const SLOW_SHARP = 14;
+/** What the player would rather keep when there is not enough for both. */
+export type Favour = 'sharp' | 'smooth';
+/** What suits a machine whose owner has not said. Safari calls every chip of Apple's the same, so one that is timed as fast as an M3 Pro counts as strong as well. */
+export const favourOf = (hoped: Quality, pace: number | null): Favour => (hoped === 'ultra' || (hoped === 'high' && pace !== null && pace <= 5) ? 'sharp' : 'smooth');
 /**
  * Where to begin. A chip that is slower today than its name says, because it is an old one, saves power or somebody else is using it, starts one step down; `hoped` lets it climb when there is room.
  * What the last visit ended on counts too, but never for more than one step: the lowest level comes without the photographs on the houses, and one bad evening is no reason to lose them.
  */
-export function beginAt(hoped: Quality, pace: number | null, last: Quality | null = null): Quality {
-  const at = (q: Quality): number => ORDER.indexOf(q), first = at((pace !== null && pace > SLOW[hoped] ? below(hoped) : null) ?? hoped); return ORDER[last ? Math.min(first, Math.max(at(last), at(hoped) - 1)) : first];
+export function beginAt(hoped: Quality, pace: number | null, last: Quality | null = null, favour: Favour = 'smooth'): Quality {
+  const at = (q: Quality): number => ORDER.indexOf(q), first = at((pace !== null && pace > (favour === 'sharp' && hoped === 'ultra' ? SLOW_SHARP : SLOW[hoped]) ? below(hoped) : null) ?? hoped); return ORDER[last ? Math.min(first, Math.max(at(last), at(hoped) - 1)) : first];
 }
 export function describeMachine(gpu: string): Machine {
   const fine = matchMedia('(any-pointer: fine)').matches, coarse = matchMedia('(pointer: coarse)').matches;
@@ -59,6 +65,13 @@ export interface Cost { /** Since the one before. */ gap: number; /** On this th
 export interface Settings { /** Size of the picture, 1 is all of it. */ scale: number; /** Draw on every nth refresh of the screen. */ every: number; /** How busy the streets are, 1 is normal. */ crowd: number; level: Quality }
 
 const SMALLEST = 0.62, QUIETEST = 0.45;
+/**
+ * How small the picture may get where sharpness goes first, found by looking at the same moving street side by side (Trafalgar Square, two pixels to the point). `ultra` at 0.7 shades 2.7 million
+ * pixels, and only somebody who compares sees that it is not 5.6; `high` at 0.62 shades 0.85 million, and double yellow lines turn into a row of dots.
+ */
+const FLOOR: Record<Quality, number> = { low: 0.8, medium: 0.85, high: 0.85, ultra: 0.7 };
+/** Share of pictures that come late from which an even forty or thirty a second looks better than sixty with holes in it. */
+const HOLES = 0.15;
 /** Pictures looked at before anything is decided, and how many are let go after a change, while shaders and buffers settle. */
 const WINDOW = 45, SETTLE = 12;
 /** Windows for which a chip timed by hand is believed. */
@@ -78,11 +91,12 @@ const middle = (all: number[], at = 0.5): number => { const s = [...all].sort((a
 /**
  * Watches what pictures cost and changes one thing at a time, small steps down quickly and back up slowly. In this order: a fast screen
  * goes to every other refresh, the picture gets less sharp, the streets get quieter, the level drops, and only then the frame rate. A strong chip
- * draws less often before it loses a level: see `give`.
+ * draws less often before it loses a level: see `give`. Where sharpness goes first (`favour`) the picture only shrinks as far as `FLOOR`; `ultra` then becomes `high`, after that there are fewer pictures, an even
+ * forty or thirty a second, and only when that is not enough either does it get softer than the floor.
  * It goes by what a typical picture costs, not by the worst: another program busy on the same chip makes some of ours late, and drawing less would not help.
  */
 export class Governor {
-  readonly now: Settings; private readonly seen: Cost[] = []; private buried = 0; /** It came to the lowest level because this thread was behind. That may have been somebody else's work, and passes: it may try to come back four times as soon, as long as the thread keeps up. */ private fell = false; private skip = 0; private strain = 0; private room = 0; private busy = 0;
+  readonly now: Settings; private readonly seen: Cost[] = []; private buried = 0; /** It came to the lowest level because this thread was behind. That may have been somebody else's work, and passes: it may try to come back four times as soon, as long as the thread keeps up. */ private fell = false; private skip = 0; private strain = 0; /** Windows in a row in which there was time for more people. */ private quiet = 0; private room = 0; private busy = 0;
   /** Windows in which one refresh less would have done, how many of them it takes, and how many have gone by since we last drew more often. */ private ease = 0; private patience = PATIENCE; private held = Infinity; /** Windows in a row that came nearer to one refresh more than to what a picture has now, and those that were hopeless at the slowest rhythm. */ private drag = 0; private lost = 0;
   /** Sharpness that turned out to be too much, and when we may try it again. */ private ceiling = { scale: 1.01, wait: 0 }; /** Levels given up, how long there has been room for more, how long that has to last, and the one that was tried again last. */ private readonly given: Quality[] = []; private calm = 0; private trust = CALM; private tried: Quality | null = null; private rate = 0;
   /**
@@ -90,7 +104,7 @@ export class Governor {
    * looked good for: an earlier visit that ended lower, on a busy evening perhaps, does not hold it down for ever.
    */
   private readonly strong: boolean;
-  constructor(level: Quality, private readonly refresh: () => number, private fixed = false, hoped = level, /** Its chip was timed as `QUICK`. */ private readonly quick = false) { this.strong = hoped === 'ultra'; this.now = { scale: 1, every: 1, crowd: 1, level }; this.given.push(...ORDER.slice(ORDER.indexOf(level) + 1, ORDER.indexOf(hoped) + 1).reverse()); }
+  constructor(level: Quality, private readonly refresh: () => number, private fixed = false, hoped = level, /** Its chip was timed as `QUICK`. */ private readonly quick = false, private favour: Favour = 'smooth') { this.strong = hoped === 'ultra'; this.now = { scale: !fixed && favour === 'sharp' && level === 'ultra' ? 0.85 : 1, every: 1, crowd: 1, level }; this.given.push(...ORDER.slice(ORDER.indexOf(level) + 1, ORDER.indexOf(hoped) + 1).reverse()); }
   /**
    * Where the chip has no clock (Safari, and Firefox as it comes) and pictures come late, it is timed by hand for one window: see `GpuTimer.probe`. That holds the thread up,
    * so the answer is kept until something changes. Guessing instead blamed the chip for whatever else the machine was doing, down to the lowest level on a fast one.
@@ -98,6 +112,12 @@ export class Governor {
   private chip: number | null = null; private age = 0; private deaf = false; asking = false;
   /** Milliseconds one picture may take. */
   get budget(): number { return this.refresh() * this.now.every; }
+
+  private get sharp(): boolean { return this.favour === 'sharp'; }
+  /** Even thirty a second is too much at the floor: then it may get softer after all, until there is room again. */ private loose = false;
+  private get floor(): number { return this.sharp && !this.loose ? FLOOR[this.now.level] : SMALLEST; }
+  /** The player would rather have the one than the other. A picture that is softer than it may be now gets its sharpness back at once. */
+  prefer(favour: Favour): Partial<Settings> | null { if (favour === this.favour) return null; this.favour = favour; this.loose = false; this.ceiling = { scale: 1.01, wait: 0 }; this.patience = PATIENCE; if (this.fixed) return null; this.strain = this.ease = 0; return this.now.scale < this.floor ? this.set({ scale: this.floor }) : null; }
 
   /** Forget what was seen: the page was away. */
   pardon(): void { this.settle(); this.watched = this.worked = this.drawn = 0; }
@@ -121,7 +141,7 @@ export class Governor {
    * A level that was given up may be tried again when there has been room to spare for a while. Ask whenever a hitch does not matter: behind the curtain, in a pause, at a red light.
    * If it turns out to be too much after all, the next try has to wait twice as long.
    */
-  retry(): Partial<Settings> | null { const back = this.given.at(-1); if (this.fixed || !back || this.calm < (this.fell ? this.trust / 4 : this.trust) || (back === 'ultra' && this.budget > 18)) return null; this.given.pop(); this.calm = 0; this.tried = back; return this.set({ level: back, scale: 0.85 }); }
+  retry(): Partial<Settings> | null { const back = this.given.at(-1); if (this.fixed || !back || this.calm < (this.fell ? this.trust / 4 : this.trust) || (back === 'ultra' && this.budget > 18 && !this.sharp)) return null; this.given.pop(); this.calm = 0; this.tried = back; this.loose = false; return this.set({ level: back, scale: this.sharp ? FLOOR[back] : 0.85 }); }
   /** One level down, if there is one. */
   private drop(more: Partial<Settings>): Partial<Settings> | null { const { level } = this.now, less = below(level); if (!less) return null; this.fell = false; this.given.push(level); if (this.tried === level) this.trust = Math.min(CALM * 8, this.trust * 2); return this.set({ level: less, ...more }); }
   /** What a picture costs now, when it was last looked at. */ private cost = 0;
@@ -135,6 +155,12 @@ export class Governor {
    * else, or kept slow to save power, and that passes: it draws less often, and keeps its fine textures and the rest until even that has been hopeless for a good while.
    */
   private give(more: Partial<Settings>): Partial<Settings> | null {
+    if (this.sharp) {
+      if (this.now.level === 'ultra' && this.held >= 4) return this.drop({ scale: 1 });
+      const fewer = this.slower(); if (fewer) return fewer;
+      if (!this.loose && this.now.scale > SMALLEST) { this.loose = true; return this.set({ scale: Math.max(SMALLEST, this.now.scale * 0.88) }); }
+      return !this.strong || this.lost >= 12 ? this.drop({ scale: 1 }) : null;
+    }
     if (!this.strong || this.now.level === 'ultra') return this.drop(more) ?? this.slower(more); return (this.drag >= 3 ? this.slower() : null) ?? (this.lost >= 12 ? this.drop(more) : null);
   }
 
@@ -148,43 +174,48 @@ export class Governor {
     const said = this.chip ?? (known.length > 8 ? middle(known) : this.deaf && late > 0.12 && cpu < budget * 0.7 ? budget * (1 + late) : late < 0.03 ? budget * 0.6 : budget * 0.8),
       // The chip's own clock is not to be taken at its word. One that saves power slows down when it has time, and works on two pictures at once: an M3 Pro says 14 to 21 ms for a picture at sixty a second and 24 to 39
       // for the same one at thirty, and every one of them is there when it should be. That is what counts: as long as none is late there is nothing to give up. (Below sixty a second one or two do not matter.)
-      gpu = late < (budget > 17 ? 0.04 : 0.01) ? Math.min(said, budget * 0.85) : said, load = gpu / budget, work = cpu / budget, cost = (this.cost = Math.max(cpu, gpu));
+      gpu = late < (budget > 17 || this.sharp ? 0.04 : 0.01) ? Math.min(said, budget * 0.85) : said, load = gpu / budget, work = cpu / budget, cost = (this.cost = Math.max(cpu, gpu));
     // Another screen, or this one has changed its pace: find out afresh what it takes.
     const other = this.rate > 0 && Math.abs(refresh / this.rate - 1) > 0.4; this.rate = refresh; if (other && now.every > 1) { this.patience = PATIENCE; return this.set({ every: 1 }); }
     if (this.ceiling.wait > 0) this.ceiling.wait--; else this.ceiling.scale = 1.01;
     // Far too much for the very best picture: on to the next level at once, and not through all the soft sizes of this one first. A strong chip that saves power begins here, and nobody should have to watch that for ten seconds.
-    if (!this.fixed && now.level === 'ultra' && gpu > 27) { this.room = this.calm = 0; return this.drop({ scale: 0.8, every: Math.max(now.every, refresh < 12 ? 2 : 1) }); }
+    if (!this.fixed && now.level === 'ultra' && gpu > 27 && this.sharp && budget < 25 && now.scale > this.floor) { this.room = this.calm = 0; return this.set({ scale: this.floor, every: Math.max(now.every, refresh < 12 ? 2 : 1) }); }
+    if (!this.fixed && now.level === 'ultra' && gpu > 27 && !this.sharp) { this.room = this.calm = 0; return this.drop({ scale: 0.8, every: Math.max(now.every, refresh < 12 ? 2 : 1) }); }
     // One refresh less at a time, as soon as a picture fits into what is left. A fast screen gets every single one only if there is plenty in hand: half as often and even looks better than nearly always.
     // What a slowed-down chip takes now does not say what it would take then, and whoever waits for that stays slow for good. Where it copes with the rhythm it has, we simply try the faster one after a while,
     // and wait twice as long after each time that it was too much.
     this.held++; this.drag = cost > budget + refresh / 2 ? this.drag + 1 : 0; this.lost = budget >= 30 && cost > budget * 1.3 ? this.lost + 1 : 0;
-    if (now.every > 1) { const less = now.every - 1; this.ease = cost < refresh * less * (less > 1 ? 0.78 : refresh < 12 ? 0.5 : 0.62) ? this.ease + 1 : load < 0.9 && !(less === 1 && refresh < 12) ? this.ease + 1 / 3 : 0; if (this.ease >= this.patience) { this.held = 0; return this.set({ every: less }); } }
+    if (now.every > 1) { const less = now.every - 1; this.ease = cost < refresh * less * (less > 1 ? 0.78 : refresh < 12 ? 0.5 : 0.62) ? this.ease + 1 : load < 0.9 && !(less === 1 && refresh < 12) ? this.ease + 1 / 3 : 0; if (this.ease >= this.patience) { this.held = 0; /* Back to sixty from forty or thirty: as small as it may be, or the first seconds would be a stutter. */ const small = this.sharp && !this.fixed && budget > 20 && refresh * less < 26 && now.scale > this.floor; return this.set({ every: less, ...(small ? { scale: this.floor } : {}) }); } }
     else if (refresh < 12 && (cost > refresh * 0.82 || (late > 0.2 && cost > refresh * 0.6))) return this.slower();
     if (this.fixed) return refresh < 12 && this.drag >= 3 ? this.slower() : null;
     // This thread is hopelessly behind, whatever the chip can do. Only the lowest level has much less for it to do (two thirds, measured).
     this.buried = cpu > BURIED ? this.buried + 1 : 0; if (this.buried >= 2 && now.level !== 'low') return this.sink(true);
     if (this.fell && cpu > BURIED * 0.65) this.calm = 0;
-    this.busy = work > 0.78 ? this.busy + 1 : 0; if (this.busy >= 2 && now.crowd > QUIETEST) { this.busy = 0; return this.set({ crowd: Math.max(QUIETEST, now.crowd * 0.82) }); }
+    // A chip that is full makes this thread wait as well, and that is nobody's fault in the street: where sharpness goes first people are only sent home when pictures come late, and most of them stay unless it is far too much.
+    const least = this.sharp && work < 1.1 ? 0.7 : QUIETEST; this.busy = work > 0.78 && (!this.sharp || late > 0.04) ? this.busy + 1 : 0; if (this.busy >= 2 && now.crowd > least) { this.busy = 0; return this.set({ crowd: Math.max(least, now.crowd * 0.82) }); }
+    this.quiet = this.sharp && now.crowd < 1 && work < 0.65 && late < 0.04 ? this.quiet + 1 : 0; if (this.quiet >= 14) { this.quiet = 0; return this.set({ crowd: Math.min(1, now.crowd * 1.12) }); }
     // Quiet streets were not enough for this thread: a lower level has fewer things to draw, whatever the chip thinks of it.
     if (this.busy >= 4 && work > 1) { this.calm = 0; const g = this.give({ crowd: 0.7 }); if (g) return g; }
     if (load > 0.9 || (late > 0.15 && load > 0.66)) {
       this.room = this.calm = 0;
-      if (now.scale > SMALLEST) { this.ceiling = { scale: now.scale * 0.985, wait: 40 }; return this.set({ scale: Math.max(SMALLEST, now.scale * Math.max(0.84, Math.min(0.96, Math.sqrt(0.82 / Math.max(load, 0.82))))) }); }
-      return ++this.strain >= 3 ? this.give({ scale: 0.8 }) : null;
+      if (now.scale > this.floor + 1e-6) { this.ceiling = { scale: now.scale * 0.985, wait: 40 }; return this.set({ scale: Math.max(this.floor, now.scale * Math.max(this.sharp ? 0.6 : 0.84, Math.min(0.96, Math.sqrt(0.82 / Math.max(load, 0.82))))) }); }
+      // At the floor a picture that is late now and then is worth more than one that is soft, or only half as many of them.
+      if (this.sharp && late <= HOLES) { this.strain = 0; return null; }
+      return ++this.strain >= (!this.sharp ? 3 : this.held < 4 ? 1 /* a try at sixty that failed is over at once */ : now.level === 'ultra' || late > 0.4 ? 3 : 6 /* half as many pictures is a lot to give up for a bad moment */) ? this.give({ scale: 0.8 }) : null;
     }
     this.strain = 0; const even = late < 0.1;
     // The same trick again: a lazy chip never looks as if there were a lot of room. A picture so soft that it shows is made sharper where there might be some, and a small picture of the next level takes about as long as a big one of this.
-    this.room = load < 0.68 ? this.room + 1 : even && load < 0.8 && now.scale < 0.8 ? this.room + 1 / 3 : 0;
+    this.room = load < 0.68 ? this.room + 1 : (even && load < 0.8 && now.scale < 0.8) || (this.sharp && budget > 25 && late < 0.02 && now.scale < 1) /* thirty even ones a second: then as sharp as they may be */ ? this.room + 1 / 3 : 0;
     if (even && (now.scale >= (now.level === 'high' ? 0.99 : 0.8) || (this.strong && now.level !== 'high'))) this.calm += load < 0.6 && now.scale >= 0.99 ? 1 : 1 / 4;
-    if (this.room > 6) { this.room = 0; const up = Math.min(1, now.scale * (load < 0.5 ? 1.1 : 1.05)); if (up > now.scale && up < this.ceiling.scale) return this.set({ scale: up }); if (now.crowd < 1 && work < 0.5) return this.set({ crowd: Math.min(1, now.crowd * 1.12) }); }
+    if (this.room > 6) { this.room = 0; const up = Math.min(1, now.scale * (load < 0.5 ? 1.1 : 1.05)); if (up > now.scale && up < this.ceiling.scale) { if (up >= FLOOR[now.level]) this.loose = false; return this.set({ scale: up }); } if (now.crowd < 1 && work < 0.5) return this.set({ crowd: Math.min(1, now.crowd * 1.12) }); }
     return null;
   }
   /** The player has picked a level in the settings, and then it stays, or leaves it to us again (null): then we begin with what the machine looks good for. */
   choose(level: Quality | null, hoped: Quality): Partial<Settings> | null {
-    this.fixed = level !== null; const to = level ?? hoped; this.given.length = this.buried = 0; this.fell = false; this.calm = 0; this.trust = CALM; this.tried = null; this.held = Infinity; this.patience = PATIENCE; this.ceiling = { scale: 1.01, wait: 0 };
-    return to === this.now.level && this.now.scale === 1 ? null : this.set({ level: to, scale: 1, crowd: 1 });
+    this.fixed = level !== null; const to = level ?? hoped; this.given.length = this.buried = 0; this.fell = this.loose = false; this.calm = 0; this.trust = CALM; this.tried = null; this.held = Infinity; this.patience = PATIENCE; this.ceiling = { scale: 1.01, wait: 0 };
+    const scale = level === null && this.sharp && to === 'ultra' ? 0.85 : 1; return to === this.now.level && this.now.scale === scale ? null : this.set({ level: to, scale, crowd: 1 });
   }
-  private set(s: Partial<Settings>): Partial<Settings> { Object.assign(this.now, s); this.chip = null; this.asking = false; if (s.every || s.level) this.strain = this.busy = this.ease = this.drag = this.lost = 0; this.settle(); return s; }
+  private set(s: Partial<Settings>): Partial<Settings> { if (s.level) this.loose = false; Object.assign(this.now, s); this.chip = null; this.asking = false; if (s.every || s.level) this.strain = this.busy = this.ease = this.drag = this.lost = 0; this.settle(); return s; }
 }
 
 /** Times the graphics chip: with its own clock where the browser allows it, and otherwise by hand, when asked. */

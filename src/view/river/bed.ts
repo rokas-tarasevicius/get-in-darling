@@ -23,22 +23,24 @@ export class Bed {
   /** Beach and masonry. */
   static materials(): ShaderMaterial[] { const none = { value: null }; return [cityMaterial('ground', none), cityMaterial('prop', none)]; }
   private constructor(readonly water: Float32Array, readonly tris: Uint32Array, private readonly mats: readonly ShaderMaterial[]) { this.group.name = 'river-bed'; }
-  /** In small steps: all at once it would hold the game up as the cab comes near the river. */
-  private async grow(sections: Float32Array): Promise<void> {
+  /** In small steps: all at once it would hold the game up as the cab comes near the river. `near` is told when the banks round `at` are there. */
+  private async grow(sections: Float32Array, at?: { x: number; z: number }, near?: () => void): Promise<void> {
+    const close = (i: number): boolean => !!at && Math.hypot(sections[i] - at.x, sections[i + 1] - at.z) < 700; if (at) { await this.build(sections, new Turn(12), close); near?.(); }
     const { water, tris } = this, turn = new Turn(), mask = new Uint8Array(NX * NZ);
     for (let t = 0; t < tris.length; t += 3) { if (turn.over()) await turn.next(); const p = [0, 1, 2].map((k) => tris[t + k] * 3), x = p.map((k) => water[k]), z = p.map((k) => water[k + 2]); for (let a = Math.floor((Math.min(...x) - X0) / CELL); a <= (Math.max(...x) - X0) / CELL; a++) for (let b = Math.floor((Math.min(...z) - Z0) / CELL); b <= (Math.max(...z) - Z0) / CELL; b++) { if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; const u = (a + 0.5) * CELL + X0, v = (b + 0.5) * CELL + Z0, s = (i: number, j: number): number => (x[j] - x[i]) * (v - z[i]) - (z[j] - z[i]) * (u - x[i]), q = [s(0, 1), s(1, 2), s(2, 0)]; if (q.every((w) => w >= 0) || q.every((w) => w <= 0)) mask[b * NX + a] = 1; } }
-    Bed.mask = mask; await this.build(sections, turn); await turn.next(); this.legs(); let run = 0; const rnd = (n: number): number => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
+    Bed.mask = mask; await this.build(sections, turn, (i) => !close(i)); await turn.next(); this.legs(); let run = 0; const rnd = (n: number): number => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
     for (let i = 7; i + 6 < sections.length; i += 7) { const [x, z, nx, nz] = sections.subarray(i, i + 4); run += Math.min(30, Math.hypot(x - sections[i - 7], z - sections[i - 6])); if (run < 17) continue; run = 0; const a = rnd(i), b = rnd(i + 1), c = rnd(i + 2), in_ = 14 + 26 * b, k = 0.35 + 2.2 * c ** 3, hue = a < 0.52 ? [1, 0.62, 0.3] : a < 0.8 ? [1, 0.86, 0.68] : a < 0.88 ? [0.75, 0.9, 1] : a < 0.94 ? [1, 0.16, 0.1] : [0.3, 0.45, 1]; this.shine.push({ x: x - nx * in_, y: 9 + 22 * rnd(i + 3), z: z - nz * in_, r: hue[0] * k, g: hue[1] * k, b: hue[2] * k }); }
   }
-  static async load(url: string, mats = Bed.materials()): Promise<Bed> {
-    const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); const b = await r.arrayBuffer(), [nv, nt, ns] = new Uint32Array(b, 0, 3), xz = new Float32Array(b, 12, nv * 2), tris = new Uint32Array(b, 12 + nv * 8, nt * 3), water = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { water[i * 3] = xz[i * 2]; water[i * 3 + 2] = xz[i * 2 + 1]; }
-    const bed = new Bed(water, tris.slice(), mats); await bed.grow(new Float32Array(b, 12 + nv * 8 + nt * 12, ns * 7)); return bed;
+  /** With `at` it is there as soon as the banks round that point are, and the rest of the river follows. */
+  static async load(url: string, mats = Bed.materials(), at?: { x: number; z: number }): Promise<Bed> {
+    const r = await fetch(url, at ? { priority: 'high' } : {}); /* behind the streets that are fetched ahead it would wait for eight seconds */ if (!r.ok) throw new Error(String(r.status)); const b = await r.arrayBuffer(), [nv, nt, ns] = new Uint32Array(b, 0, 3), xz = new Float32Array(b, 12, nv * 2), tris = new Uint32Array(b, 12 + nv * 8, nt * 3), water = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { water[i * 3] = xz[i * 2]; water[i * 3 + 2] = xz[i * 2 + 1]; }
+    const bed = new Bed(water, tris.slice(), mats); const rows = new Float32Array(b, 12 + nv * 8 + nt * 12, ns * 7); if (at) await new Promise<void>((near, failed) => { bed.grow(rows, at, near).catch(failed); }); else await bed.grow(rows); return bed;
   }
   /** Cross-sections along the banks: x, z, the way to the river, width of the beach, its height at the wall, and whether the next one belongs to it. */
-  private async build(s: Float32Array, turn: Turn): Promise<void> {
+  private async build(s: Float32Array, turn: Turn, which: (i: number) => boolean): Promise<void> {
     const cells = new Map<string, [Geo, Geo]>(), at = (x: number, z: number): [Geo, Geo] => { const k = `${Math.floor(x / 512)}_${Math.floor(z / 512)}`; let c = cells.get(k); if (!c) cells.set(k, (c = [new Geo(1024), new Geo(512)])); return c; };
     for (let i = 0; i + 13 < s.length; i += 7) {
-      if (turn.over()) await turn.next(); if (!s[i + 6]) continue; const a = s.subarray(i, i + 7), b = s.subarray(i + 7, i + 14), [g, w] = at(a[0], a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue;
+      if (!s[i + 6] || !which(i)) continue; if (turn.over()) await turn.next(); const a = s.subarray(i, i + 7), b = s.subarray(i + 7, i + 14), [g, w] = at(a[0], a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue;
       const point = (q: Float32Array, k: number): [number, number, number] => { const W = q[4], bump = 0.12 * Math.sin(q[0] * 0.7 + k * 2.1) + 0.1 * Math.sin(q[1] * 0.43 + k), [d, y] = k === 0 ? [0, q[5]] : k === 1 ? [W * 0.3, q[5] + (-2.5 - q[5]) * 0.24 + bump] : k === 2 ? [W * 0.65, q[5] + (-2.5 - q[5]) * 0.62 + bump] : k === 3 ? [W, -2.5] : [W + 5, -5.5]; return [q[0] + q[2] * d, y, q[1] + q[3] * d]; };
       // the wall below the masonry that the map knows
       w.layer('stone-ashlar', { tint: [0.13, 0.15, 0.075], dirt: 1 }); { const nx = a[2], nz = a[3], v = [w.v(a[0], 1.25, a[1], nx, 0, nz, 0, 1.25, 0.8), w.v(b[0], 1.25, b[1], nx, 0, nz, L, 1.25, 0.8), w.v(b[0], b[5] - 0.6, b[1], nx, 0, nz, L, b[5] - 0.6, 0.5), w.v(a[0], a[5] - 0.6, a[1], nx, 0, nz, 0, a[5] - 0.6, 0.5)]; const out = (b[1] - a[1]) * nx - (b[0] - a[0]) * nz > 0; if (out) { w.tri(v[0], v[1], v[2]); w.tri(v[0], v[2], v[3]); } else { w.tri(v[0], v[2], v[1]); w.tri(v[0], v[3], v[2]); } }

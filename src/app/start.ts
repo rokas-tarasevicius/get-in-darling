@@ -4,7 +4,7 @@ import { mountUi, type Settings, type UiActions } from '../ui';
 import type { Quality } from '../view/contracts';
 import { Downloads, type Progress, type Wanted, EVERYWHERE, FIRST_PICTURES, SHARP_PICTURES } from './downloads';
 import { openHooks } from './hooks-open';
-import { QUICK, beginAt, describeMachine, firstLevel, watchForFalls } from './quality';
+import { QUICK, beginAt, describeMachine, favourOf, firstLevel, watchForFalls } from './quality';
 import { readWishes } from './query';
 import { note, openStorage } from './storage';
 import { dialling, lineBack } from './line-back';
@@ -13,7 +13,7 @@ import { lookUnderTheBonnet } from './support';
 import { CARDS, clear, inTrouble, trouble } from './trouble';
 import { SLUG } from '../contracts/name';
 
-const BASE = new URL(import.meta.env.BASE_URL, document.baseURI).href, /* A new name whenever the levels mean something else, so that nobody is kept on what an old one ended with. */ LEVEL = `${SLUG}.level.3`;
+const BASE = new URL(import.meta.env.BASE_URL, document.baseURI).href, /* A new name whenever the levels mean something else, so that nobody is kept on what an old one ended with. */ LEVEL = `${SLUG}.level.4`;
 const pick = (test: RegExp): Wanted[] => Object.entries(sizes).filter(([path]) => test.test(path)).map(([path, bytes]) => ({ path, bytes }));
 /** Who goes first while the front page is up: the map, the first streets with the landmarks in them, what they are made of, and then everybody in them. */
 const ORDER = [/^map\/(manifest|sim)/, /^(map\/tiles|models\/landmarks)\//, /^(textures\/|models\/vehicles\/(cab-|surface))/, /./];
@@ -62,10 +62,10 @@ export async function start(q: URLSearchParams): Promise<void> {
 
   const reload = (): void => { note.leave('carry-on', '1'); location.reload(); };
   try {
-    const { prepare } = await import('./prepare'), hoped = firstLevel(machine);
+    const { prepare } = await import('./prepare'), hoped = firstLevel(machine), suits = favourOf(hoped, pace), { favour } = settings.peek();
     session = await prepare({
       ui, canvas, curtain, storage, downloads, wishes, hooks, base: BASE, files: (path) => { const f = files[path]; delete files[path]; return f ?? get(`map/${path}`); }, pick, doneMap, doneCab, say, chip,
-      quality: wishes.quality ?? chosen(settings.peek()) ?? beginAt(hoped, pace, remembered(chip)), hoped, quick: pace !== null && pace <= QUICK, fixed: !!wishes.quality || settings.peek().quality !== 'auto', asked: settings.peek().quality, onLevel: (q) => remember(chip, q), reload: () => { try { session?.game.save(); } catch { /* Then the last one will have to do. */ } reload(); },
+      quality: wishes.quality ?? chosen(settings.peek()) ?? beginAt(hoped, pace, remembered(chip), favour === 'auto' ? suits : favour), hoped, suits, quick: pace !== null && pace <= QUICK, fixed: !!wishes.quality || settings.peek().quality !== 'auto', asked: settings.peek().quality, onLevel: (q) => remember(chip, q), reload: () => { try { session?.game.save(); } catch { /* Then the last one will have to do. */ } reload(); },
     });
   } catch (e) {
     console.error(e); if (/creating WebGL/i.test(String(e))) { trouble(CARDS.engine('WebGL 2, though the browser had it a moment ago')); return; } // that is not the line

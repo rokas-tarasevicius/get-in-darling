@@ -18,6 +18,8 @@ export interface CityView {
   /** The camera follows the cab: people and umbrellas right before it, or between it and the cab, fade out. Not where a scene has placed the camera. */ way?: boolean;
   /** Resolves when every tile within `radius` metres is on screen at full detail. */
   preload(x: number, z: number, radius: number): Promise<void>;
+  /** What else has to be in the first picture of a place, by those who bring it: `preload` asks each of them, and waits a few seconds at the most. */
+  readonly alsoWait?: ((x: number, z: number) => Promise<unknown> | null)[];
   /** The next `preload` will be here: whatever can be fetched and built without showing is made ready meanwhile. Null: it will not be after all. */
   expect?(at: { x: number; z: number; /** Metres of streets it will wait for. */ radius: number } | null): void;
   update(f: FrameInput): void; render(): void; resize(width: number, height: number, pixelRatio: number): void;

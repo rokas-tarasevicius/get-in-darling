@@ -97,7 +97,7 @@ export class LightWorld {
  * so far lamps do not flicker and their streaks in the wet road stay steady.
  */
 export class Glints {
-  readonly mesh: Mesh; private a: InstancedBufferAttribute; private c: InstancedBufferAttribute; private g: InstancedBufferGeometry; private fixed = 0; private cap: number;
+  readonly mesh: Mesh; private a: InstancedBufferAttribute; private c: InstancedBufferAttribute; private g: InstancedBufferGeometry; private fixed = 0; /** The street lamps have changed and are not on the chip yet. */ private moved = false; private cap: number;
   constructor(cap = 3072) {
     this.cap = cap; const g = (this.g = new InstancedBufferGeometry()), q = new BufferGeometry(); void q;
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -114,12 +114,14 @@ export class Glints {
   dispose(): void { this.g.dispose(); (this.mesh.material as ShaderMaterial).dispose(); }
   setLamps(l: readonly LampRec[]): void {
     let n = 0; for (const x of l) { if (x.size <= 0 || n >= this.cap - 256) continue; const m = Math.max(x.r, x.g, x.b, 1e-3); this.a.setXYZW(n, x.x, x.y - .05, x.z, x.size); this.c.setXYZW(n, (x.r / m) * 26, (x.g / m) * 26, (x.b / m) * 26, 0); n++; }
-    this.fixed = n; this.g.instanceCount = n; this.a.needsUpdate = this.c.needsUpdate = true;
+    this.fixed = n; this.g.instanceCount = n; this.moved = true;
   }
   setVehicles(l: readonly VehicleLight[]): void {
     let n = this.fixed; const put = (x: number, y: number, z: number, s: number, r: number, g: number, b: number, way: number): void => { if (n < this.cap) { this.a.setXYZW(n, x, y, z, s); this.c.setXYZW(n, r, g, b, 1 + ((way % 6.28319) + 6.28319) % 6.28319); n++; } };
     for (const v of l) { const sx = Math.sin(v.heading), sz = -Math.cos(v.heading), rx = -sz, rz = sx, half = (v.length ?? 4.4) / 2 + .04, w = lampsApart(v); for (const e of w ? [-1, 1] : [0]) { if (v.head) put(v.x + sx * half + rx * w * e, v.y + .72, v.z + sz * half + rz * w * e, .07, 22, 17.5, 13.4, v.heading); if (v.brake) put(v.x - sx * half + rx * (w + .04) * e, v.y + .88, v.z - sz * half + rz * (w + .04) * e, .075, 9, .34, .16, v.heading + Math.PI); } }
-    if (n !== this.g.instanceCount || n > this.fixed) { this.g.instanceCount = n; this.a.clearUpdateRanges(); this.c.clearUpdateRanges(); this.a.addUpdateRange(this.fixed * 4, (n - this.fixed) * 4); this.c.addUpdateRange(this.fixed * 4, (n - this.fixed) * 4); this.a.needsUpdate = this.c.needsUpdate = true; }
+    // The vehicles stand behind the lamps in one list. When a new street has brought lamps, all of it has to go: with the vehicles alone, headlamps and brake lights of a moment ago stay in the
+    // places that are lamps now, and hang over the road, white and red, until the next street comes.
+    const from = this.moved ? 0 : this.fixed; if (n !== this.g.instanceCount || n > from) { this.g.instanceCount = n; for (const b of [this.a, this.c]) { b.clearUpdateRanges(); b.addUpdateRange(from * 4, (n - from) * 4); b.needsUpdate = true; } this.moved = false; }
   }
 }
 export type { PerspectiveCamera };

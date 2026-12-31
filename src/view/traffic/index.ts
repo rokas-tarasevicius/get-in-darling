@@ -38,6 +38,9 @@ export class TrafficView implements SimView {
   private frame = 0;
   private contacts: Contacts;
   private parked: Parked;
+  /** Whose crashes shake the parked cars. */
+  private heard?: SimWorld;
+  private off?: () => void;
   private disposed = false;
   private loading?: Promise<void>;
   /** Kinds whose closest shape has been sent for. */
@@ -82,6 +85,7 @@ export class TrafficView implements SimView {
 
   update(sim: SimWorld, alpha: number, f: FrameInput) {
     if (this.disposed) return;
+    if (this.heard !== sim) { this.off?.(); this.heard = sim; this.off = sim.on?.('collision', e => { if (e.with === 'solid') this.parked.hit(e.x,e.z,sim.cab.x,sim.cab.z,e.impulse); }); }
     const {camera,quality} = this.city;
     camera.updateWorldMatrix(true,false);
     this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -147,7 +151,7 @@ export class TrafficView implements SimView {
         blind.matrixWorldNeedsUpdate = true;
       }
     }
-    this.parked.draw(sim.map,this.frustum,limit,this.batches,this.contacts,sim.streets?.active,this.close);
+    this.parked.draw(sim.map,this.frustum,limit,this.batches,this.contacts,sim.streets?.active,this.close,f.dt);
     this.contacts.finish();
     for (let i=busCount; i<this.blinds.length; i++) this.blinds[i].visible = false;
     for (const [id,track] of this.tracks) if (track.touched !== this.frame) this.tracks.delete(id);
@@ -157,6 +161,7 @@ export class TrafficView implements SimView {
 
   dispose() {
     this.disposed = true;
+    this.off?.();
     this.parked.dispose();
     this.contacts.dispose();
     for (const batch of this.batches.values()) batch.dispose();

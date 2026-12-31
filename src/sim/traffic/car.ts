@@ -2,6 +2,7 @@ import { wrapAngle, type Vehicle, type VehicleKind } from '../../contracts';
 import { clamp, pathPoint } from './geom';
 import { BIG, PRIVILEGED, TWO_WHEELS, bodyOf, type Body, type Temper } from './kinds';
 import type { Seg } from './net';
+import type { Hop } from './rider';
 
 /** A stop at the kerb: a bus stop, a fare, a delivery. */
 export interface Halt { seg: Seg; /** Where the front bumper stops. */ s: number; /** Seconds to stay once stopped. */ stay: number; kind: 'bus' | 'pickup' | 'dropoff' | 'delivery' | 'think' | 'rank'; /** Person or bus stop it is for. */ ref: number; stopped: boolean; /** Seconds it has stood there. */ stood?: number; /** Seconds of shuffling about a few metres short of it. */ tried?: number }
@@ -40,7 +41,7 @@ export class Car implements Vehicle {
   /** Seconds spent wanting to get round something with traffic coming the other way, and the driver this one is waving through. */ begging = 0; waves = 0; wavesFor = 0;
   /** Two-wheelers: the line through the traffic, and seconds to stick with it. */ line = 0; filterFor = 0; /** Seconds of keeping well over for someone, and to which side. */ shy2 = 0; shySide: -1 | 1 = -1; /** Seconds since an emergency vehicle was stuck right behind. */ shoved = 99; /** Seconds of creeping forward at somebody who will not get out of the road. */ edging = 0; /** Seconds of waiting for people on foot. Creeping an inch does not wipe it out, getting going does. */ held = 0;
   /** Metres still to reverse, and the pause before it. */ back = 0; backWait = 0; /** Seconds it will wait for the one behind to make room before giving up on that. */ backFor = 0; /** Seconds to hold afterwards so that someone else can go. */ backHold = 0; /** Seconds of pushing against something, and the side to lean to afterwards. */ jam = 0; dodge = 0; dodgeFor = 0; /** A rider walking the bike sideways out of the way: seconds left and direction. */ shuffle = 0; shuffleX = 0; shuffleZ = 0;
-  /** Knocked about: velocity over the ground, spin, and seconds of shock left. */ kx = 0; kz = 0; spin = 0; shock = 0; sliding = false; /** Seconds of finding its way back to its lane, and how cross the driver is. */ astray = 0; temperUp = 0;
+  /** Knocked about: velocity over the ground, spin, and seconds of shock left. */ kx = 0; kz = 0; spin = 0; shock = 0; sliding = false; /** Leaning over, radians, as `CabState.roll`, and the body rocking on its springs after a knock: how fast it rolls, how far it nods and how fast. */ roll = 0; rollV = 0; nod = 0; nodV = 0; /** Metres it stands above or below its lane: up on a kerb, or still where it slid to. */ lift = 0; /** On two wheels, getting out of the way. */ hop: Hop | null = null; /** Seconds of finding its way back to its lane, and how cross the driver is. */ astray = 0; temperUp = 0;
   /** Holding still for a moment after a manoeuvre. */ ponder = 0; /** Asked to go no faster than this for a moment, by a siren or a raised hand. */ slow = 99; slowFor = 0;
   /** Seconds before it may hoot again, seconds of patience used up, times it has hooted at this one, and how hard it just had to brake for somebody. */ hornRest = 0; fuse = 0; hoots = 0;
   /** Personal habit of position in the lane, and of stopping short of a line. */ habit = 0; shy = 0.5;
@@ -116,8 +117,8 @@ export class Car implements Vehicle {
     this.nfx = this.fx + Math.sin(a) * ds; this.nfz = this.fz - Math.cos(a) * ds; this.nh = wrapAngle(this.heading + (Math.sin(this.steer) * ds) / wb);
   }
   commitBack(): void {
-    const p = this.plan[0].path; this.fx = this.nfx; this.fz = this.nfz; this.heading = this.nh;
-    this.s = p.project(this.fx, this.fz, this.s, 1, 0.5, this.hint); this.hint = p.seg(this.s, this.hint); this.lat = p.lateral(this.fx, this.fz, this.s, this.hint); this.settle();
+    const p = this.plan[0].path, x = this.fx, z = this.fz; this.fx = this.nfx; this.fz = this.nfz; this.heading = this.nh;
+    this.s = p.project(this.fx, this.fz, this.s, 1, 0.5, this.hint); this.hint = p.seg(this.s, this.hint); this.lat = p.lateral(this.fx, this.fz, this.s, this.hint); this.stand(Math.hypot(this.fx - x, this.fz - z)); this.settle();
   }
 
   /** Works out how far along the plan the front axle is, moving on to the next piece at the end of this one. */
@@ -131,9 +132,19 @@ export class Car implements Vehicle {
     }
     if (this.tail && this.tailAt + this.s + this.nose - this.length > this.tail.len + 0.3) this.tail = null;
     this.hint = p.seg(this.s, this.hint); this.lat = p.lateral(this.fx, this.fz, this.s, this.hint);
-    const i = this.hint, l = p.s[i + 1] - p.s[i], f = clamp((this.s - p.s[i]) / l, 0, 1), y = p.y[i] + (p.y[i + 1] - p.y[i]) * f;
-    const slope = Math.atan2(p.y[i + 1] - p.y[i], l); this.pitch += (slope - this.pitch) * Math.min(1, ds / this.body.wheelbase);
-    this.y = y - Math.sin(this.pitch) * this.body.axle;
+    this.stand(ds);
+  }
+
+  /** Knocked so far off its lane that the lane does not know how high the ground is there. */
+  get offLane(): boolean { return this.lift !== 0 && Math.abs(this.lat) > 1.5; }
+  /** The height of the road where it is on its lane. */
+  laneY(): number { const p = this.plan[0].path, i = this.hint, l = p.s[i + 1] - p.s[i], f = clamp((this.s - p.s[i]) / l, 0, 1); return p.y[i] + (p.y[i + 1] - p.y[i]) * f - Math.sin(this.pitch) * this.body.axle; }
+  /** Height and slope after rolling `ds` metres. What is left of having stood higher or lower than the lane goes within a few metres, once it is back on it. */
+  private stand(ds: number): void {
+    const p = this.plan[0].path, i = this.hint, l = p.s[i + 1] - p.s[i], f = clamp((this.s - p.s[i]) / l, 0, 1), y = p.y[i] + (p.y[i + 1] - p.y[i]) * f;
+    const slope = Math.atan2(p.y[i + 1] - p.y[i], l); this.pitch += (slope - this.pitch) * Math.min(1, Math.abs(ds) / this.body.wheelbase);
+    if (this.offLane) return; // `Shunt.ground` sees to it
+    this.lift = Math.abs(this.lift) < 0.002 ? 0 : this.lift * Math.exp(-Math.abs(ds) / 1.2); this.y = y - Math.sin(this.pitch) * this.body.axle + this.lift;
   }
 
   /** How many metres sooner than usual to begin the corner ahead. */ early = 0;

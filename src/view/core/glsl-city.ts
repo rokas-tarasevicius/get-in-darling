@@ -235,7 +235,7 @@ void main(){
   if(dc.r+dc.g+dc.b>0.||metal>0.){
     vec3 sky=(skyLight(N,vis)+streetBounce(N,vis,vSunny,1.))*ao;
     Lit s=streetLamps(vW,N,V,rough,hq?8:4); vec3 sp=vec3(0.), dd=s.d;
-    if(hq) vehicleLamps(vW,N,V,rough,dd,sp);
+    if(hq){ vec3 dv=vec3(0.), sv=vec3(0.); vehicleLamps(vW,N,V,rough,dv,sv); dd+=dv/(1.+.35*lum(dv)); sp+=sv/(1.+.8*lum(sv)); } // a black bollard right before a headlamp stays black
     vec3 spill=shopSpill(vW,Ng,above(vW));
     vec3 soft=(s.a*.075+shopGlow(vW)*.13)*ao;
     vec3 I=sky+soft; dif=dc*(I+dd+spill*ao);

@@ -3,6 +3,7 @@ import { F, type Geo } from '../kit/geo';
 import { hyp } from '../kit/rng';
 import type { Lod } from './parts';
 import { area2, cap, skirt } from './building';
+import { cardOf } from './card';
 
 type P = [number, number];
 /** Buildings over a street or a passage: every side ends in the air. They have an underside and no foundations, and it is dark and dry below them. */
@@ -37,8 +38,8 @@ export function underside(g: Geo, lod: Lod, b: Building, ox: number, oz: number)
   for (const [s, u, v] of at) g.box(s - 3.35, -.34, u + .03, s - 3, .01, v - .03, F.all & ~F.py); g.pop(); g.ao = 1;
   for (const l of strips(b)) { g.push(); g.wall(l.x - ox - l.tx * 1.4, y, l.z - oz - l.tz * 1.4, l.tx, l.tz); g.layer('metal-paint', { tint: [.5, .5, .5], dirt: .4 }); g.box(0, -.12, -.11, 2.8, .01, .11, F.all & ~F.py & ~F.ny); g.emit([1, .97, .88], 5, 'always'); g.box(.04, -.13, -.09, 2.76, -.1, .09, F.ny); g.pop(); }
 }
-/** A deck with streets of its own on top, not a house: less than a storey thick. */
+/** A deck with streets of its own on top, not a house: less than a storey thick. An attic that a card puts on a building is as low, and keeps its windows and its roof. */
 export function deck(g: Geo, b: Building, ox: number, oz: number): boolean {
-  const H = b.eaves - b.base; if (H > 2.4) return false; const [ring, ...holes] = rings(b, ox, oz); if (!ring || ring.length < 3) return true;
+  const H = b.eaves - b.base; if (H > 2.4 || cardOf(b)?.look) return false; const [ring, ...holes] = rings(b, ox, oz); if (!ring || ring.length < 3) return true;
   g.ao = 1; g.layer('concrete', { tint: [.95, .93, .88], dirt: .6 }); skirt(g, ring, b.base, ring, b.eaves); for (const h of holes) skirt(g, h, b.base, h, b.eaves); g.layer('paving', { dirt: .5 }); cap(g, ring, b.eaves, holes); return true;
 }

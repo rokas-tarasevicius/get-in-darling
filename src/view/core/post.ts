@@ -55,14 +55,14 @@ vec3 dec(vec3 c){ vec3 r=vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z); r=max(r,vec3(0.)
 vec4 hist(vec2 uv){ vec2 s=uv*uOut, c=floor(s-.5)+.5, f=s-c; vec2 w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w12=w1+w2; vec2 a=(c-1.)/uOut, b=(c+w2/w12)/uOut, e=(c+2.)/uOut;
   vec4 r=texture(tH,vec2(b.x,a.y))*(w12.x*w0.y)+texture(tH,vec2(a.x,b.y))*(w0.x*w12.y)+texture(tH,b)*(w12.x*w12.y)+texture(tH,vec2(e.x,b.y))*(w3.x*w12.y)+texture(tH,vec2(b.x,e.y))*(w12.x*w3.y); float w=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; return r/w; }
 void main(){
-  vec2 p=vUv*uRes, base=floor(p-uJ)+.5; vec3 sum=vec3(0.), m1=vec3(0.), m2=vec3(0.), mn=vec3(1e9), mx=vec3(-1e9); float ws=0., zc=1., dyn=0.; vec2 zu=vUv;
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 q=base+vec2(x,y); vec2 uv=q/uRes; vec4 c=texture(tC,uv); vec3 e=enc(c.rgb); vec2 d=q+uJ-p; float w=exp(-dot(d,d)*2.1); sum+=e*w; ws+=w; m1+=e; m2+=e*e; mn=min(mn,e); mx=max(mx,e); if(x==0||y==0){ float z=texture(tDepth,uv).r; if(z<zc){ zc=z; zu=uv; } } dyn=max(dyn,c.a); }
-  vec3 cur=sum/max(ws,1e-4); m1/=9.; m2/=9.; vec3 sg=sqrt(max(m2-m1*m1,0.));
+  vec2 p=vUv*uRes, base=floor(p-uJ)+.5; vec3 sum=vec3(0.), m1=vec3(0.), m2=vec3(0.), mn=vec3(1e9), mx=vec3(-1e9); float ws=0., ks=0., zc=1., dyn=0.; vec2 zu=vUv; /* the box for the old picture goes by distance: one that is the same all over a small pixel draws everything that moves in blocks */
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 q=base+vec2(x,y); vec2 uv=q/uRes; vec4 c=texture(tC,uv); vec3 e=enc(c.rgb); vec2 d=q+uJ-p; float w=exp(-dot(d,d)*2.1); sum+=e*w; ws+=w; float k=sqrt(w); ks+=k; m1+=e*k; m2+=e*e*k; mn=min(mn,e); mx=max(mx,e); if(x==0||y==0){ float z=texture(tDepth,uv).r; if(z<zc){ zc=z; zu=uv; } } dyn=max(dyn,c.a); }
+  vec3 cur=sum/max(ws,1e-4); m1/=ks; m2/=ks; vec3 sg=sqrt(max(m2-m1*m1,0.));
   vec3 P=fromCam(vUv,zc); vec4 Q=vec4(P,1.); if(dyn>.5&&distance(P+uCam,uCabP)<4.2){ Q=uCabPrev*(uCabNow*vec4(P+uCam,1.)); Q.xyz-=uCam; dyn=0.; }
   vec4 pp=uPrev*Q; vec2 pv=pp.xy/pp.w*.5+.5; bool off=pv.x<0.||pv.y<0.||pv.x>1.||pv.y>1.||uReset>.5;
   vec4 h=hist(pv); vec3 he=enc(max(h.rgb,vec3(0.))); float n=h.a; vec2 mv=(pv-vUv)*uOut; float sp=length(mv);
-  float g=mix(1.6,1.05,min(sp*.08,1.)); vec3 lo=max(m1-sg*g,mn), hi=min(m1+sg*g,mx); vec3 cc=(lo+hi)*.5, ex=(hi-lo)*.5+1e-4, dv=he-cc; float t=max(max(abs(dv.x)/ex.x,abs(dv.y)/ex.y),abs(dv.z)/ex.z); vec3 hc=t>1.?cc+dv/t:he;
-  if(off){ n=0.; } n=min(n,t>1.?mix(24.,7.,min((t-1.)*.6,1.)):40.); float a=max(1./(n+1.),mix(.04,.075,min(sp*.05,1.))); if(dyn>.5) a=max(a,.35); a=clamp(a*mix(.55,1.,min(ws,1.)),.02,1.); if(off) a=1.;
+  float g=mix(1.7,1.2,min(sp*.08,1.)); vec3 lo=m1-sg*g, hi=m1+sg*g; vec3 cc=(lo+hi)*.5, ex=(hi-lo)*.5+1e-4, dv=he-cc; float t=max(max(abs(dv.x)/ex.x,abs(dv.y)/ex.y),abs(dv.z)/ex.z); vec3 hc=t>1.?cc+dv/t:he;
+  if(off){ n=0.; } n=min(n,t>1.?mix(24.,7.,min((t-1.)*.6,1.)):40.); float a=max(1./(n+1.),mix(.04,.075,min(sp*.05,1.))); if(dyn>.5) a=max(a,.35); a=clamp(a*mix(.55,1.,min(ws,1.)),.02,1.); if(off) a=1.; cur=mix(cur,m1,clamp(uOut.x/uRes.x*1.5-1.65,0.,1.)*(1.-smoothstep(2.,9.,n)*(dyn>.5?.4:1.))); /* a fresh pixel has no others to make up for it: smooth, not square */
   o=vec4(dec(mix(hc,cur,a)),n+1.); }`;
 
 /** A quarter of the size in one go. Single bright pixels are held back, or they would flicker as they come and go. The GPU makes the smaller copies. */
@@ -98,8 +98,10 @@ void main(){
   c*=uWB*(1.-r2*.62); c=uNight<.004?daylight(c):uNight>.996?film(c):mix(daylight(c),film(c),uNight); float l=lum(c); c*=mix(uShadowTint,uLightTint,smoothstep(.0,.55,l));
   c=pow(clamp(c,0.,1.),vec3(1.)); float g=n21(gl_FragCoord.xy+fract(uFrame*.137)*431.)+n21(gl_FragCoord.xy*1.31+fract(uFrame*.291)*217.)-1.; c+=g*(.012+.020*uNight)*(1.-l*.75); o=vec4(c,1.); }`;
 
-/** Colour balance of the film: white LED street light comes out white, warm lamps warm and sodium orange. By day it is set for open sky, a little cooler than the sun. */
-export function balance(env: LightEnv, out: Vector3): Vector3 { const w = env.lamps * (.55 + .45 * env.night), d = 1 - env.lamps; return out.set(1 - .34 * w - .05 * d, 1 + .025 * w, 1 + .74 * w + .055 * d); }
+/** 1 when the sun stands low and shines, 0 when it is high or behind cloud. The minutes round sunset count too: the ground then has only the blue sky above. */
+export function lowSun(env: LightEnv): number { const y = env.sunDir.y, t = Math.min(1, Math.max(0, (.42 - y) / .3)), s = env.sun.r * .3 + env.sun.g * .6 + env.sun.b * .1, a = env.skyUp.r * .2 + env.skyUp.g * .7 + env.skyUp.b * .1; const dusk = Math.min(1, Math.max(0, (.09 - y) / .09)) * Math.min(1, Math.max(0, (y + .12) / .08)); return t * t * (3 - 2 * t) * Math.max(Math.min(1, s / (a + 1e-6) / 3), .75 * dusk); }
+/** Colour balance of the film: white LED street light comes out white, warm lamps warm and sodium orange. By day it is set for open sky, a little cooler than the sun; under a low sun, whose shade gets nothing but blue sky, for the shade, or every road would be violet. */
+export function balance(env: LightEnv, out: Vector3): Vector3 { const w = env.lamps * (.55 + .45 * env.night), d = 1 - env.lamps, low = d * lowSun(env); return out.set(1 - .34 * w - .05 * d + .09 * low, 1 + .025 * w + .015 * low, 1 + .74 * w + .055 * d - .15 * low); }
 export interface PostSettings { ao: boolean; taa: boolean; /** Render size as a share of the output. */ scale: number }
 
 /** From the raw HDR picture to the screen. */

@@ -2,7 +2,8 @@
 
 **Target:** you glance at it and think it is a photo of London at night in the rain, then a bus goes past. Real materials, real light, no plastic, no neon cyberpunk, no toy town.
 
-- **Night and wet are the signature.** Sodium and LED street light, brake lights smeared on black tarmac, lit windows with rooms behind them, steam, breath, the orange TAXI light.
+- **Sunshine comes first.** A new visitor meets London dry and bright: the front page, the first drive, the first Cruise. Rain, fog and night come later and where a story wants them.
+- **Night and wet are the signature of the evening.** Sodium and LED street light, brake lights smeared on black tarmac, lit windows with rooms behind them, steam, breath, the orange TAXI light.
 - **Day is soft.** London light is low, grey-gold, diffuse. Brick is brown-yellow and sooty, stone is Portland cream with black streaks, stucco is off-white, never pure.
 - Avoid: flat untextured boxes, repeated identical windows, saturated colours, everything equally clean, missing kerbs, floating props, visible tile seams, empty streets.
 

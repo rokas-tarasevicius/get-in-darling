@@ -1,7 +1,7 @@
 import type { TileSource } from '../city/source';
 import type { CityView, Quality } from '../contracts';
 import { City } from './city-view';
-export { shortSighted } from './quality';
+export { LOOKS, fineCanvas, shortSighted } from './quality';
 
 export type { TileSource };
 let waiting: { canvas: HTMLCanvasElement; quality: Quality; city: City; give(s: TileSource): void } | null = null;

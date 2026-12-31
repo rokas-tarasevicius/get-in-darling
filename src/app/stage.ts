@@ -7,7 +7,7 @@ import { StreetView } from '../view/city/setpieces';
 import { applyCamera, createCameraRig, type CameraLook, type CameraMode, type CameraPose, type CameraRig } from '../view/camera';
 import type { Direction } from '../view/cabin';
 import type { CityView, FrameInput, Quality } from '../view/contracts';
-import { createCityView } from '../view/core';
+import { LOOKS, createCityView } from '../view/core';
 import { PeopleView } from '../view/people';
 import { RiverView } from '../view/river';
 import { TrafficView } from '../view/traffic';
@@ -16,8 +16,6 @@ import { GpuTimer } from './quality';
 import { chipOf } from './support';
 import { streets, Unpacker } from './tiles';
 
-/** Sharpest picture each level is worth, in pixels per CSS pixel. */
-const SHARP: Record<Quality, number> = { low: 1, medium: 1.25, high: 1.5, ultra: 2 };
 /** Metres around the cab that are there before the player sees anything: houses with all their details, and streets at all. */
 export const READY: Record<Quality, { houses: number; streets: number }> = { low: { houses: 24, streets: 120 }, medium: { houses: 40, streets: 190 }, high: { houses: 55, streets: 208 }, ultra: { houses: 70, streets: 226 } };
 
@@ -25,7 +23,7 @@ export interface StageOptions { canvas: HTMLCanvasElement; map: SimMap; manifest
 /** The world at the moment of one picture. */
 export interface Moment {
   world: SimWorld; /** The cab smoothed between ticks. */ cab: CabState; /** How far this picture is from the last tick to the next. */ alpha: number; dt: number; look: CameraLook;
-  /** Another camera than the player's own, for the front page. */ pose?: CameraPose | null;
+  /** Another camera than the player's own, for the front page. */ pose?: CameraPose | null; /** Something between the player's camera and another one, for the first seconds. */ over?: ((own: CameraPose, cab: CabState, dt: number) => CameraPose) | null;
 }
 /** What is in the picture besides the street. */
 export interface Extras { /** Where the mirror hangs on the screen, or null while it is out of sight. */ glass: Glass | null; /** Who is in the back, and how they are feeling. */ people: readonly string[]; direction: Direction; /** On the meter, in pence. */ fare: number | 'free' }
@@ -58,13 +56,13 @@ export class Stage {
   async ahead(): Promise<void> { void this.people.rest(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }
 
   /** Size of the page, and how much of the sharpness we can afford. */
-  fit(scale = this.scale): void { this.scale = scale; this.view = { width: Math.max(1, innerWidth), height: Math.max(1, innerHeight) }; this.city.resize(this.view.width, this.view.height, Math.min(devicePixelRatio || 1, SHARP[this.quality]) * scale); }
+  fit(scale = this.scale): void { this.scale = scale; this.view = { width: Math.max(1, innerWidth), height: Math.max(1, innerHeight) }; this.city.resize(this.view.width, this.view.height, Math.min(devicePixelRatio || 1, LOOKS[this.quality].maxRatio) * scale); }
   setMode(mode: CameraMode): void { this.rig.mode = mode; }
   /** The cab was put somewhere else: no swinging across London. */
   cut(cab: CabState): void { this.rig.cut(cab); this.city.cut?.(); }
 
   /** Points the camera. After this the markers can be placed. */
-  aim({ cab, dt, look, pose }: Moment): void { const own = this.rig.update(cab, dt, look, this.view.width / this.view.height); applyCamera(pose ?? own, this.camera); this.city.lens = pose?.lens ?? null; this.city.way = !pose; this.camera.updateMatrixWorld(); }
+  aim({ cab, dt, look, pose, over }: Moment): void { const own = this.rig.update(cab, dt, look, this.view.width / this.view.height); applyCamera(pose ?? over?.(own, cab, dt) ?? own, this.camera); this.city.lens = pose?.lens ?? null; this.city.way = !pose; this.camera.updateMatrixWorld(); }
   /** Everything that moves goes where it is now. */
   private place({ world, cab, alpha, dt, pose }: Moment): void {
     const { frame: f } = this; this.time += dt; Object.assign(f, { dt, time: this.time, clock: world.clock, weather: world.weather, cab, signal: world.signal }); f.focus.x = cab.x; f.focus.y = cab.y; f.focus.z = cab.z;

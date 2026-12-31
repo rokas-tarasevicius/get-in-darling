@@ -55,6 +55,7 @@ Comfort (`cab.comfort`) is what the passenger would say about the last minute: 1
 - `npm run dev`, then `/dev/drive.html` for the test map or `/dev/drive.html?map=real&at=soho-square` for the West End. O is the autopilot, T the weather, G upgrades, F the help, C the camera.
 - `node dev/drive/film.mjs savoy,handbrake@bonnet,compton --q map=real` films manoeuvres with scripted keys in Chrome and puts the frames on one sheet in `/tmp/bl-film`.
 - `node dev/drive/film.mjs go:ritz@chase@rain,tour:savoy:big-ben --game "time=23:40&month=11&q=medium"` films the real game the same way: `go` holds W at a place, `tour` has the bot drive from one place to another.
+- `node tools/run.mjs dev/crash/numbers.ts` drives the cab into parked and moving cars, buses, riders, posts, rails and shops at 10 to 45 mph and prints what came of it; `--only head-on --mph 30 --trace` follows one. `node dev/crash/strips.mjs --only head-on --mph 30` is the same crash in pictures, every tenth of a second. `node tools/run.mjs dev/crash/chaos.ts` is a dreadful driver in full traffic, looking for anything odd.
 - `npm run soak` drives a thousand random minutes looking for trouble. `npm run check` does a shorter version.
 
 ## Rules that are easy to break
@@ -63,4 +64,6 @@ Comfort (`cab.comfort`) is what the passenger would say about the last minute: 1
 - A street is never closed. If the map has a building or wall standing across a lane, the cab drives through it along that lane (`archway` in `cab.ts`), and only there. `tests/sim/streets.test.ts` lists what is left on the real map.
 - There is always a way out: 1 s of pushing against something, forwards, backwards or both in turn, and the cab is eased free, the shortest way to where it can drive off along the street (`ease.ts`). 4 s of it puts it on the nearest free piece of road (`rescued`), and further off (25 m, 50 m, at the most 75 m) if that did not help: if it is stuck again within a minute and a half and less than 8 m from where it was put down. The one exception is the edge of the map, where the cab just stands: it can turn round there.
 - A Savoy turn may be done in several goes. For 12 s, and within 15 m of where the button was let go, the next go finishes the same turn, and it counts once when the cab has turned round. A Savoy turn gets 3 s and 8 s.
+- Shut in by traffic, the cab leans on whoever stands against its bumper until they give (`lean`). Only when nobody can budge after 11 s does it squeeze past, at a crawl.
+- Two boxes that meet flat push through the middle of where they touch (`squareUp`), or a straight shunt spins both. Other vehicles take it from there in `src/sim/traffic/shunt.ts`. Riders on two wheels are never touched: they hop aside (`src/sim/traffic/rider.ts`), as people on foot do.
 - Nothing in here may depend on the frame rate, the wall clock or `Math.random()`.

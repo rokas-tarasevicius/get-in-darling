@@ -1,7 +1,7 @@
 import { cabKit, NO_INPUT, Surface, forwardX, forwardZ, wrapAngle, type CabAssists, type CabInput, type CabState, type CabTuning, type GroundHit, type SimMap, type Solid, type TrafficSystem, type Vehicle, type WeatherState } from '../../contracts';
 import type { EventQueue } from '../events';
 import { brakeHelp, laneHelp, pickup, type Moving } from './assist';
-import { crossesBox, crossings, insideRing, newContact, touchOutline, windingOf } from './collide';
+import { crossesBox, crossings, insideRing, newContact, squareUp, touchOutline, windingOf } from './collide';
 import { MapEdge } from './edge';
 import { clearToJump, launchSpeed } from './jump';
 import { Comfort } from './comfort';
@@ -220,7 +220,7 @@ export class Cab {
     const h = dt / SUB, sh0 = Math.sin(this.h), ch0 = Math.cos(this.h), vx0 = this.vx, vz0 = this.vz, vy0 = this.vy, seat0 = this.vy - SEAT * this.vp;
     this.feelRoad(); this.controls(dt, input, this.vx * sh0 - this.vz * ch0, this.vx * ch0 + this.vz * sh0); this.lookAround(dt);
     if (this.easing) this.vx = this.vz = this.w = 0; // it is carried, see `shift`
-    for (let i = 0; i < SUB; i++) this.substep(h);
+    this.dipped = this.leant = 0; for (let i = 0; i < SUB; i++) this.substep(h);
     for (const b of this.bangs.values()) this.report(b.impulse, b.what, b.id, b.x, b.z); this.bangs.clear();
     this.unjam(dt, asked);
     const k = this.sound; if (Number.isFinite(this.x + this.z + this.h + this.vx + this.vz + this.w + this.y + this.vy + this.p + this.vp + this.r + this.vr + this.kappa + this.steer + this.thr + this.brk) && Math.abs(this.y) < 1e4) { k.x = this.x; k.z = this.z; k.h = this.h; k.y = this.y; } else { this.charge = good(this.charge); this.spinAngle.fill(0); this.set(k.x, k.z, k.h, this.env.map.ground(k.x, k.z, k.y, this.hit).y); }
@@ -233,7 +233,7 @@ export class Cab {
     }
     const open = s.doorsOpen > 0.02; if (this.doorsWereOpen && !open) { s.comfort = 1; this.comfort.reset(); } this.doorsWereOpen = open; // whoever has just got in was not there for the last minute
     this.comfort.score = good(s.comfort);
-    s.comfort = this.comfort.step(dt, s.gLong, s.gLat, (this.vy - SEAT * this.vp - seat0) / (G * dt), (this.vy - vy0) / (G * dt), this.knocked, s.slip, s.savoy, Math.abs(s.speed) > 1); this.knocked = 0;
+    s.comfort = this.comfort.step(dt, s.gLong, s.gLat, (this.vy - SEAT * (this.vp - this.dipped) - seat0) / (G * dt), (this.vy - vy0) / (G * dt), this.knocked, s.slip, s.savoy, Math.abs(s.speed) > 1); this.knocked = 0;
   }
   private flight = 0; private doorsWereOpen = false;
 
@@ -287,6 +287,7 @@ export class Cab {
       }
     }
     const edge = input.reverse || input.savoy ? 0 : this.limit.brake(this.x, this.y, this.z, this.h, u, steer); if (edge > 0) { thr = 0; brk = Math.max(brk, edge); this.atLimit(); }
+    if (this.ghost > 0 && speed > 1.6) { thr = 0; brk = Math.max(brk, 0.3); }
     if (dir * u < -0.8) { brk = Math.max(brk, thr); thr = 0; } else this.gear = dir; // asked to go the other way: stop first
     // How far the back has stepped out, and steering into it.
     const back = Math.atan2(v + this.w * CAB.rear, Math.max(speed, 1.5)), out = Math.abs(back) > 0.08 ? back - Math.sign(back) * 0.08 : 0;
@@ -449,6 +450,7 @@ export class Cab {
       // Walls win over cars: another vehicle may overlap for a moment, a building never.
       if (!any && round < 6) for (const o of this.others) if (touchOutline(o.ring, 1, true, this.x, this.z, sh, ch, c)) { other = o; any = true; }
       if (!any) { solved = true; break; }
+      const box = other?.ring ?? (solid?.kind === 'parked' ? solid.ring : null); if (box) squareUp(box, this.x, this.z, sh, ch, c);
       this.bounce(solid, other);
       // Push where it touches, so walls turn the cab as well as move it: that is what straightens it up in an alley.
       const arm = (c.px - this.x) * c.nz - (c.pz - this.z) * c.nx, give = (c.depth + 0.0006) / (1 / M + (arm * arm) / IZ);
@@ -477,9 +479,12 @@ export class Cab {
     // Paint is slippery enough to slide on: walls take speed off you, they do not hold you.
     const tx = -nz, tz = nx, vt = rvx * tx + rvz * tz, rt = rx * tz - rz * tx, jt = clamp(-vt / (1 / M + (rt * rt) / IZ + m2), -0.1 * j, 0.1 * j), jx = nx * j + tx * jt, jz = nz * j + tz * jt;
     this.vx += jx / M; this.vz += jz / M; this.w += (rx * jz - rz * jx) / IZ;
+    // The bumpers are lower than most of the weight: a shunt dips the nose, a blow from behind lifts it, and one from the side leans the cab over it.
+    const sh = Math.sin(this.h), ch = Math.cos(this.h), dip = clamp(((jx * sh - jz * ch) / M) * 0.055, -0.5 - this.dipped, 0.5 - this.dipped), lean = clamp(((jx * ch + jz * sh) / M) * -0.045, -0.4 - this.leant, 0.4 - this.leant); this.vp += dip; this.vr += lean; this.dipped += dip; this.leant += lean;
     if (other) { other.vx -= jx / other.mass; other.vz -= jz / other.mass; this.env.traffic().knock(other.v.id, -jx, -jz, px, pz); }
     const what = other ? 'vehicle' : 'solid', id = other ? other.v.id : solid ? solid.id : -1, key = what + id, b = this.bangs.get(key); if (b) b.impulse += j; else this.bangs.set(key, { impulse: j, what, id, x: px, z: pz });
   }
+  /** What crashes have added to its pitching and rolling this tick, which is not a bump in the road. */ private dipped = 0; private leant = 0;
   /** Everything hit this tick, with its whole impulse. */ private readonly bangs = new Map<string, { impulse: number; what: 'solid' | 'vehicle'; id: number; x: number; z: number }>();
   /** One bang per bang: a scrape along a wall is not a hundred crashes. */
   private report(impulse: number, what: 'solid' | 'vehicle', id: number, x: number, z: number): void {
@@ -494,7 +499,7 @@ export class Cab {
    * where it can drive off by itself. If that is not to be had, or did not help, then after four seconds it is put on the road. Boxed in by traffic: squeeze past.
    */
   private unjam(dt: number, input: CabInput): void {
-    const pushes = input.throttle > 0.3 && input.brake < 0.3 && !input.handbrake, { map } = this.env; this.ghost = Math.max(0, this.ghost - dt);
+    const pushes = input.throttle > 0.3 && input.brake < 0.3 && !input.handbrake, { map } = this.env; if (this.ghost > 0 && (this.ghost -= dt) <= 0) { this.ghost = 0; if (this.squeezed < 8 && this.traffic(8).some((v) => crossesBox(boxOf(v), this.x, this.z, Math.sin(this.h), Math.cos(this.h)))) { this.ghost = 0.1; this.squeezed += 0.1; } }
     // Between one press and the next, and while the pedal that stops the cab is about to send it the other way, it is still trying.
     this.idle = pushes || input.savoy ? 0 : this.idle + dt; this.ahead = pushes && !input.reverse ? 0 : this.ahead + dt; const trying = this.idle < 0.8 && !input.handbrake; if (this.easing) { this.shift(dt, trying, pushes ? (input.reverse ? -1 : 1) : 0); return; }
     if (!this.held || Math.hypot(this.x - this.heldX, this.z - this.heldZ) > 4) { this.held = 0; this.heldX = this.x; this.heldZ = this.z; }
@@ -502,13 +507,21 @@ export class Cab {
     if (this.ticks - this.limited < 5 && this.ticks - this.touched > 90) { this.jam = 0; return; } // held at the edge of the map: it only has to turn round
     if (!trying) { this.jam = Math.max(0, this.jam - dt * 0.15); this.held = Math.max(0, this.held - dt * 0.15); return; }
     const against = this.ticks - this.touched < 90, gear = this.ahead < 1.5 ? 1 : -1, slow = input.savoy ? 3 : 1; this.jam += dt; if (against) this.held += dt; const lost = against && this.held > (input.savoy ? 8 : 4.5); if (this.jam < slow && !lost) return;
-    if (!against && this.ticks - this.nudged < 90) { if (this.jam > 6 && this.boxedIn()) this.ghost = 2.5; return; }
+    if (!against && this.ticks - this.nudged < 90) { // shut in by traffic: lean on whoever is in the way, bumper to bumper, and only if nobody can budge squeeze past at a crawl
+      if (this.jam > 5 && this.ticks % 24 === 0 && this.boxedIn()) { if (this.jam > 11) { this.ghost = 2; this.squeezed = 0; } else this.lean(gear); } return;
+    }
     if (!against && (this.env.assists.braking > 0 || this.jam < 12 || (input.throttle < 0.9 && !input.savoy))) return; // nothing in the way: held by the brakes, or not enough throttle for the hill
     if (against && !lost) { if (this.ticks % 30 === 0 && Math.hypot(this.vx, this.vz) < 0.7 && !(gear < 0 && this.jam < 2 && this.canGo(1))) { this.easing = this.wayFree(gear); this.easeGear = gear; this.pace = this.flip = 0; } return; } // backwards up to a wall is how one turns round, so that gets another second
     if (this.ticks % 30) return; const to = this.rescueSpot(); if (!to) return;
     const r = this.lastRescue; r.times = this.inVain() + 1; r.tick = this.ticks;
     this.set(to.x, to.z, to.h, map.ground(to.x, to.z, to.y, this.hit).y); r.x = this.x; r.z = this.z; this.env.events.emit('rescued', { x: this.x, z: this.z });
   }
+  /** Shifts whoever stands right against that end of the cab by a hand or two. */
+  private lean(way: number): void {
+    const t = this.env.traffic(), sh = Math.sin(this.h), ch = Math.cos(this.h), x = this.x + sh * 0.4 * way, z = this.z - ch * 0.4 * way;
+    for (const v of this.traffic(16)) if (crossesBox(boxOf(v), x, z, sh, ch)) { const j = t.mass(v.id) * 2.3 * way; t.knock(v.id, sh * j, -ch * j, v.x, v.z); }
+  }
+  /** Seconds past its time that squeezing by has taken: nobody stops half way through somebody. */ private squeezed = 0;
   /** Two metres of room that way. */
   private canGo(way: number): boolean { return [0.7, 1.4, 2.1].every((d) => this.clear(this.x + Math.sin(this.h) * d * way, this.z - Math.cos(this.h) * d * way, this.h, 0.02)); }
   private wayFree(gear: 1 | -1): Stand[] | null {

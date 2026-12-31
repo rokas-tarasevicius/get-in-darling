@@ -25,13 +25,21 @@ export class Router {
 
   private net(p: Profile): Net {
     const have = this.nets[p]; if (have) return have;
-    const { edges, lanes } = this.g, n = edges.length * 2, best: Map<number, LaneLink>[] = Array.from({ length: n }, () => new Map()), time = new Float32Array(n);
+    const { edges, lanes } = this.g, n = edges.length * 2, time = new Float32Array(n);
     const price = (l: LaneLink): number => TURN_S[l.turn] + (l.signal >= 0 ? SIGNAL_S : l.yieldTo.length ? YIELD_S : 0), dislike = (l: LaneLink): number => { const a = edges[lanes[l.from].edge].cls, b = edges[lanes[l.to].edge].cls; return MAIN.has(a) ? (MAIN.has(b) ? 0 : DISLIKE.leaveMain) : l.turn === 'uturn' ? DISLIKE.turnRound : 0; };
     for (const e of edges) { const s = e.length / (e.limitMph * 0.44704 * PACE[e.cls]) * (this.g.local[e.id] ? (p === 'cab' ? 1.5 : 3) : 1); time[2 * e.id] = time[2 * e.id + 1] = s; }
-    for (const l of lanes) { const s = 2 * l.edge + (l.dir === 1 ? 0 : 1); for (const k of l.links) { if (!k[p]) continue; const t = lanes[k.to], u = 2 * t.edge + (t.dir === 1 ? 0 : 1), b = best[s].get(u); if (!b || price(k) < price(b)) best[s].set(u, k); } }
-    const head = new Int32Array(n + 1); best.forEach((m, i) => { head[i + 1] = head[i] + m.size; });
-    const to = new Int32Array(head[n]), via = new Int32Array(head[n]), cost = new Float32Array(head[n]), extra = new Float32Array(head[n]); let i = 0;
-    for (const m of best) for (const [u, k] of m) { to[i] = u; via[i] = k.id; extra[i] = dislike(k); cost[i] = price(k) + extra[i++]; }
+    // For every state the best link to each of the states after it, as lists that run through three flat arrays: this is made in the middle of a drive, and a map for each of all the edges took ten times as long.
+    let most = 0; for (const l of lanes) most += l.links.length; const begin = new Int32Array(n).fill(-1), last = new Int32Array(n), after = new Int32Array(most).fill(-1), onto = new Int32Array(most), best: LaneLink[] = [];
+    for (const l of lanes) {
+      const s = 2 * l.edge + (l.dir === 1 ? 0 : 1);
+      for (const k of l.links) {
+        if (!k[p]) continue; const t = lanes[k.to], u = 2 * t.edge + (t.dir === 1 ? 0 : 1); let j = begin[s]; while (j >= 0 && onto[j] !== u) j = after[j];
+        if (j >= 0) { if (price(k) < price(best[j])) best[j] = k; continue; }
+        j = best.push(k) - 1; onto[j] = u; if (begin[s] < 0) begin[s] = j; else after[last[s]] = j; last[s] = j;
+      }
+    }
+    const head = new Int32Array(n + 1), size = best.length, to = new Int32Array(size), via = new Int32Array(size), cost = new Float32Array(size), extra = new Float32Array(size); let i = 0;
+    for (let s = 0; s < n; s++) { for (let j = begin[s]; j >= 0; j = after[j]) { const k = best[j]; to[i] = onto[j]; via[i] = k.id; extra[i] = dislike(k); cost[i] = price(k) + extra[i++]; } head[s + 1] = i; }
     return (this.nets[p] = { head, to, via, cost, dislike: extra, time });
   }
 

@@ -31,8 +31,11 @@ export function bringOver(find: () => (Box & Pick<Storage, 'key' | 'length'>) | 
   return moved;
 }
 
-/** Where the cab was last seen, `[x, z]`, so that its streets can be fetched first next time. */
+/** Where the cab was last seen, `[x, z, in the rain]`, so that its streets can be fetched first next time. */
 export const WHERE = `${SLUG}.where`;
+
+/** It was raining when we last saw the cab: then there are drops on the glass while the street arrives. */
+export function leftInRain(): boolean { try { return (JSON.parse(localStorage.getItem(WHERE) ?? '[]') as number[])[2] === 1; } catch { return false; } }
 
 /** A small note to ourselves for after a reload. */
 export const note = {

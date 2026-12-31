@@ -1,9 +1,9 @@
 import type { LandmarkSite } from '../landmarks';
 
 /** Baked building parts inside the surveyed footprints, including individual
- * structural members of the wheel. Elizabeth Tower has its own story clock. */
+ * structural members of the wheel. The Elizabeth Tower stands by itself (`ALONE` in `landmarks.ts`). */
 export default [
-  { id: 'palace-of-westminster', tiles: {
+  { id: 'palace-of-westminster', grand: true, tiles: {
     '0_1': [
       15475567, 54000942, 54000943, 54000944, 54000945, 54000946, 54000947, 60887579, 60887580, 61049315,
       61049326, 61049327, 61049328, 61049329, 61049330, 61049331, 61049332, 61049333, 61049334, 61057245,

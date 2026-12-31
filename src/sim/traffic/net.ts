@@ -423,9 +423,10 @@ export class Net {
 
 /** Stretch of `p` over which a car's front corners come within `TOUCH` metres of the middle of `q`, or null. */
 const touch = (p: Path, q: Path, reach = TOUCH): [number, number] | null => {
-  let lo = Infinity, hi = -Infinity;
+  let lo = Infinity, hi = -Infinity; const { box } = q, far = reach + HALF + 0.01; // a corner further than this from all of the other path cannot touch it
   for (let s = 0; ; s += 0.6) {
     const end = s >= p.len, at = end ? p.len : s, i = p.seg(at), x = p.x[i] + p.dx[i] * (at - p.s[i]), z = p.z[i] + p.dz[i] * (at - p.s[i]);
+    if (x < box[0] - far || x > box[1] + far || z < box[2] - far || z > box[3] + far) { if (end) break; continue; }
     let near = Infinity, y = 0;
     for (const side of [-HALF, 0, HALF]) for (let k = 0; k < q.n - 1; k++) {
       const cx = x - p.dz[i] * side, cz = z + p.dx[i] * side, l = q.s[k + 1] - q.s[k], t = Math.max(0, Math.min(l, (cx - q.x[k]) * q.dx[k] + (cz - q.z[k]) * q.dz[k])), d = Math.hypot(cx - q.x[k] - q.dx[k] * t, cz - q.z[k] - q.dz[k] * t);

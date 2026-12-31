@@ -22,13 +22,20 @@ import { subImage } from '../core/gpu';
 import type { Look } from './cast';
 import type { Lease } from './models';
 import { umbrella } from './props';
+import { Joints } from './joints';
 import { Rig } from './rig';
 
 export const crowdReady = MeshoptSimplifier.ready;
 type City = Pick<CityView, 'adopt'>;
 type Batch = InstancedMesh<BufferGeometry, MeshStandardMaterial>;
-const colour = new Color(),
-  poseMatrix = new Matrix4();
+const poseMatrix = new Matrix4();
+/** There are a few dozen colours of coat and skin, and turning one into light takes a power of each part. */
+const dyes = new Map<number, Color>();
+const dye = (hex: number | string): Color => {
+  let c = dyes.get(hex as number);
+  if (!c) dyes.set(hex as number, (c = new Color(hex)));
+  return c;
+};
 
 /** One row per instance, four texels per joint. Local joint transforms precede
  * the instance transform; leave the city's lighting chunks intact. */
@@ -91,21 +98,28 @@ function makeBatch(geo: BufferGeometry, m: MeshStandardMaterial, capacity: numbe
 
 function upload(batch: Batch, count: number) {
   batch.count = count;
+  batch.visible = count > 0;
   if (!count) return;
-  batch.instanceMatrix.needsUpdate = true;
-  if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+  for (const a of [batch.instanceMatrix, batch.instanceColor]) if (a) {
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, count * a.itemSize);
+    a.needsUpdate = true;
+  }
 }
 
 /** Grow in pages so a busy crossing never drops a pedestrian. No Object3D per extra. */
 class Page {
   private readonly bones: Float32Array;
+  /** Numbers for one body. */
+  private readonly row: number;
   private readonly palette: DataTexture;
   private readonly batches: Batch[] = [];
   count = 0;
   static capacity = 64;
   constructor(group: Group, city: City, parts: SkinnedMesh[], far: boolean) {
     const joints = parts[0].skeleton.bones.length;
-    this.bones = new Float32Array(joints * 16 * Page.capacity);
+    this.row = joints * 16;
+    this.bones = new Float32Array(this.row * Page.capacity);
     this.palette = new DataTexture(this.bones, 4 * joints, Page.capacity, RGBAFormat, FloatType);
     this.palette.needsUpdate = true;
     for (const part of parts) {
@@ -113,17 +127,19 @@ class Page {
       const mat = city.adopt((part.material as MeshStandardMaterial).clone(), 'person');
       paletteSkin(mat, this.palette, far);
       const batch = makeBatch(reduce(part, far), mat, Page.capacity);
+      // They all stand in the same place, whatever part of them it is: worked out once, sent once.
+      if (this.batches.length) batch.instanceMatrix = this.batches[0].instanceMatrix;
       this.batches.push(batch);
       group.add(batch);
     }
   }
-  put(matrices: Float32Array, transform: Matrix4, look: Look) {
+  put(joints: Joints, transform: Matrix4, look: Look) {
     const i = this.count++;
-    this.bones.set(matrices, matrices.length * i);
+    joints.write(this.bones, this.row * i);
+    this.batches[0].setMatrixAt(i, transform);
     for (const b of this.batches) {
-      b.setMatrixAt(i, transform);
-      if (b.material.name === 'body') b.setColorAt(i, colour.set(look.clothes ?? 0xffffff));
-      if (b.material.name === 'head') b.setColorAt(i, colour.set(look.skin ?? 0xffffff));
+      if (b.material.name === 'body') b.setColorAt(i, dye(look.clothes ?? 0xffffff));
+      if (b.material.name === 'head') b.setColorAt(i, dye(look.skin ?? 0xffffff));
     }
   }
   /** Only the rows of whoever is here go to the graphics chip (whole tables of all bodies would be 3 MB for every picture), and now: in the middle of a picture it would
@@ -149,6 +165,7 @@ class Page {
 
 export class CrowdModel {
   private readonly rig: Rig;
+  private readonly joints: Joints;
   private readonly parts: SkinnedMesh[] = [];
   private readonly pages: Page[][] = [[], []];
   readonly height: number;
@@ -163,6 +180,7 @@ export class CrowdModel {
     actor.traverse((o) => {
       if (o instanceof SkinnedMesh) this.parts.push(o);
     });
+    this.joints = new Joints(this.parts[0].skeleton);
     for (const lod of [0, 1]) this.pages[lod].push(new Page(group, city, this.parts, lod === 1));
   }
   put(
@@ -180,7 +198,7 @@ export class CrowdModel {
     let page = pages.find((p) => p.count < Page.capacity);
     if (!page) pages.push((page = new Page(this.group, this.city, this.parts, far)));
     this.rig.pose(anim, t, phase, transition, undefined, still);
-    const { Head, Spine2, Pelvis } = this.rig.joint;
+    const { Head, Spine2 } = this.rig.joint;
     Head.scale.x =
       (look.face === 'broad' ? 1.09 : look.face === 'long' ? 0.91 : look.face === 'fine' ? 0.94 : 1) /
       Math.sqrt(look.build ?? 1);
@@ -189,14 +207,8 @@ export class CrowdModel {
     Head.scale.z = 1;
     Head.scale.multiplyScalar(size);
     Spine2.rotation.x += Math.max(0, look.age - 47) * 0.003;
-    Pelvis.updateMatrixWorld(true);
-    const skel = this.parts[0].skeleton;
-    skel.update();
-    page.put(skel.boneMatrices!, transform, look);
-    if (anim === 'umbrella') {
-      poseMatrix.identity().copyPosition(this.rig.joint.RHand.matrixWorld);
-      rain.put(poseMatrix.premultiply(transform));
-    }
+    page.put(this.joints, transform, look);
+    if (anim === 'umbrella') rain.put(this.joints.place(this.rig.joint.RHand, poseMatrix).premultiply(transform));
   }
   flush(r: WebGLRenderer) {
     for (const lod of this.pages) for (const p of lod) p.flush(r);

@@ -9,17 +9,17 @@ export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 
 type Row = [day: number, start: string, weather: WeatherPreset, about: string];
 const YEAR: Record<Half, Row>[] = [
-  { day: [8, '08:10', 'drizzle', 'Kipper season. Nobody is going anywhere, and it is raining on all of them.'], night: [8, '19:00', 'rain', 'Your first night with the badge. Cold rain, no work, and a light that goes green for nobody.'] },
+  { day: [8, '08:10', 'clear', 'Kipper season. Blue sky, two degrees, and nobody going anywhere under it.'], night: [8, '19:00', 'clear', 'Your first night with the badge. Cold and clear, no work, and a light that goes green for nobody.'] },
   { day: [14, '06:40', 'fog', 'Valentine’s Day, on a Sunday, in fog. Everyone is either late or lying.'], night: [13, '19:20', 'fog', 'The night before Valentine’s. You cannot see the end of the bonnet.'] },
   { day: [5, '09:40', 'windy', 'Two days till Mother’s Day. Flowers going sideways down every street.'], night: [27, '22:10', 'windy', 'The clocks go forward tonight. The whole West End is holding on to its hat.'] },
-  { day: [25, '10:40', 'drizzle', 'Marathon Sunday. Half the roads are shut and the other half are limping.'], night: [25, '19:00', 'drizzle', 'The last of the runners are coming home.'] },
+  { day: [25, '10:40', 'clear', 'Marathon Sunday. Half the roads are shut and the other half are limping.'], night: [25, '19:00', 'clear', 'The last of the runners are coming home.'] },
   { day: [22, '09:00', 'clear', 'Flower Show week. Chelsea has run out of room and taste.'], night: [28, '19:50', 'clear', 'The first warm night. Nobody has gone home.'] },
   { day: [26, '11:00', 'clear', 'Pride. Glitter in the air vents until September.'], night: [26, '19:20', 'clear', 'Pride, after dark. It does not really get dark.'] },
   { day: [16, '12:10', 'heat', 'No Tube, thirty-four degrees. Everybody wants you and nobody likes it.'], night: [16, '20:50', 'heat', 'Still no Tube, still thirty degrees. There is a storm coming up the river.'] },
-  { day: [30, '08:00', 'cloudy', 'Carnival weekend. The rest of London has gone to Cornwall.'], night: [30, '18:40', 'cloudy', 'Carnival, Monday night. You can hear it from here.'] },
+  { day: [30, '08:00', 'clear', 'Carnival weekend. The rest of London has gone to Cornwall.'], night: [30, '18:40', 'cloudy', 'Carnival, Monday night. You can hear it from here.'] },
   { day: [26, '09:40', 'clear', 'Low gold sun, new shoes, everyone pretending to be busy. Fashion Week.'], night: [17, '19:30', 'clear', 'Fashion Week parties. Somebody has worn a chair.'] },
   { day: [31, '08:00', 'fog', 'Fog, wet leaves, half-term. Small ghosts already out.'], night: [30, '21:00', 'fog', 'Halloween Saturday. It is getting hard to tell who is in costume.'] },
-  { day: [5, '10:10', 'rain', 'Bonfire Night, in the rain. The smoke got here first.'], night: [5, '17:50', 'rain', 'Remember, remember. Hard rain and gunpowder.'] },
+  { day: [5, '10:10', 'clear', 'Bonfire Night. Low sun, one shower, and the smoke got here first.'], night: [5, '17:50', 'rain', 'Remember, remember. Hard rain and gunpowder.'] },
   { day: [31, '10:50', 'snow', 'Snow, lights, last Friday of the year. God help us all.'], night: [31, '18:40', 'snow', 'New Year’s Eve. The snow has stopped everything else.'] },
 ];
 export const toMinutes = (hhmm: string): number => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -61,12 +61,19 @@ export function hutClock(c: Chapter, time = SITTINGS[c.month]): Partial<Clock> |
   // A scene at breakfast on the 31st precedes either shift. Midnight belongs to the first.
   return clockAt({ ...date, half: minutes < 360 ? 'night' : 'day' }, minutes);
 }
+/** When the sky turns, in minutes of the shift, in order. It rains where somebody says so, and seldom anywhere else. */
 const CHANGES: { month: number; half: Half; after: number; weather: WeatherPreset }[] = [
+  // "Turned out wet", says Mr Prewitt at midnight, and Imogen puts her foot in it at two.
+  { month: 1, half: 'night', after: 1370, weather: 'rain' }, { month: 1, half: 'night', after: 1500, weather: 'drizzle' },
+  // April showers.
+  { month: 4, half: 'day', after: 860, weather: 'drizzle' }, { month: 4, half: 'day', after: 925, weather: 'clear' },
+  { month: 4, half: 'night', after: 1380, weather: 'drizzle' }, { month: 4, half: 'night', after: 1455, weather: 'clear' },
   { month: 7, half: 'night', after: 1500, weather: 'storm' },
-  { month: 12, half: 'night', after: 1530, weather: 'cloudy' },
-  { month: 12, half: 'day', after: 1530, weather: 'cloudy' },
+  // Gerald runs through it, back to his vote.
+  { month: 11, half: 'day', after: 820, weather: 'rain' }, { month: 11, half: 'day', after: 930, weather: 'cloudy' },
+  { month: 12, half: 'night', after: 1530, weather: 'cloudy' }, { month: 12, half: 'day', after: 1530, weather: 'cloudy' },
 ];
 export function forecast(c: Chapter, minute: number): WeatherPreset {
-  return CHANGES.find((w) => w.month === c.month && w.half === c.half && minute >= w.after)?.weather ?? c.weather;
+  return CHANGES.findLast((w) => w.month === c.month && w.half === c.half && minute >= w.after)?.weather ?? c.weather;
 }
 export const nextChapter = (month: number): number | null => (month >= 12 ? null : month + 1);

@@ -62,7 +62,7 @@ class Traffic implements Streets, Scene {
     this.sirens.tick(dt); this.ranks.tick(dt); if (host.cab.horn && this.tick % 30 === 0) this.hooted();
     this.index(); this.pedestrians(); if (this.tick & 1) this.register(); if (this.tick % 3 === 0) driver.tryBend();
     for (let i = 0; i < cars.length; i++) { const c = cars[i]; if ((this.tick + c.phase) % THINK === 0 || c.age === 0) { driver.think(c); this.kerb.plan(c); hoot(this, c); } }
-    for (let i = 0; i < cars.length; i++) { const c = cars[i]; driver.act(c, dt); this.mind(c, dt); }
+    for (let i = 0; i < cars.length; i++) { const c = cars[i]; driver.act(c, dt); driver.shunt.footing(c, dt); this.mind(c, dt); if (c.two) driver.shunt.riders.settle(c); }
     if (this.tick % 30 === 7) this.knots.untie();
     this.index();
   }

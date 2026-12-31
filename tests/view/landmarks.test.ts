@@ -59,6 +59,20 @@ test('Palace Theatre replaces the block only after both files load, changes leve
   }
 });
 
+test('the great clock belongs to no tile, comes by distance, shows its carving from the bridge and stops when the story says so', async () => {
+  const parent = new Group(), street = new Landmarks(parent, '', { grand: 340, landmark: 340 }), shown = (o: { children: { visible: boolean; name: string }[] }): string[] => o.children.filter(l => l.visible).map(l => l.name);
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public/' + url)));
+  try {
+    expect(landmarkFiles(new Set(['2_1']))).toContain('models/landmarks/elizabeth-tower.glb'); expect(landmarkFiles(new Set(['-9_-9'])).join()).not.toContain('elizabeth-tower');
+    street.show('main', 1400, 343, 15); expect(parent.children).toHaveLength(0);
+    expect(street.lacking(560, 343)).toBe(1); await vi.waitFor(() => expect(parent.children).toHaveLength(1)); expect(street.lacking(560, 343)).toBe(0);
+    const tower = parent.getObjectByName('elizabeth-tower')!, hand = tower.getObjectByName('minute-e')!;
+    street.show('main', 560, 343, 15); expect(shown(tower)).toEqual(['lod0']); street.show('sun2', 560, 343, 15); expect(shown(tower)).toEqual(['lod2']); street.show('main', 900, 343, 15); expect(shown(tower)).toEqual(['lod2']);
+    const full = hand.quaternion.clone(); street.show('main', 560, 343, 15.5); expect(hand.quaternion.angleTo(full)).toBeCloseTo(Math.PI, 2); street.clock.stopped = 15 * 60; street.show('main', 560, 343, 15.5); expect(hand.quaternion.angleTo(full)).toBeCloseTo(0, 2);
+    street.show('main', 1500, 343, 15); expect(tower.visible).toBe(false);
+  } finally { vi.unstubAllGlobals(); }
+});
+
 test('the Eye turns once per half hour at all levels and stays up across its tile boundary', async () => {
   const parent = new Group(), street = new Landmarks(parent, '');
   const north = { i: 2, j: -1, state: 'ready', flat: false }, south = { ...north, j: 0 };

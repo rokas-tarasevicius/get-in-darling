@@ -47,7 +47,7 @@ Metres. `x = easting - 530000`, `z = 180000 - northing` (+z is south), `y` = met
 | Texture memory | 800 MB | 250 MB |
 | Download before you can drive | 40 MB | 25 MB |
 
-Total published site under 900 MB, no file over 50 MB. Quality scales itself down before it drops frames.
+Total published site under 900 MB, no file over 50 MB. Quality scales itself down before it drops frames; strong chips drop frames before the picture goes soft (`docs/RENDERER.md`, "What weaker machines give up").
 
 ## Sound files
 Everything in `public/audio/` ships as **Opus in WebM** (`ffmpeg -c:a libopus out.webm`). Not AAC or `.m4a`: Safari 27.0 and 27.1 refuse some valid files (WebKit 183474728, fixed in 27.2). Not Ogg: Safari only reads it from 18.4. `npm run check` enforces this.
@@ -57,6 +57,7 @@ Everything in `public/audio/` ships as **Opus in WebM** (`ffmpeg -c:a libopus ou
 
 - `npm run check`: types, the rule between sim and view, and the tests.
 - `npm run shot -- --at soho --time 23:40 --weather rain --out /tmp/x.png`: real GPU screenshot in system Chrome.
+- `node dev/press.mjs dev/press/shots/westminster.json --out /tmp/press`: a film (or, with `--still 0,4`, stills) drawn frame by frame at more than `ultra`, with any camera, a real lens, motion blur and the game's own sound. Run it without a file to read how.
 - `npm run bot -- --shift jan-night`: headless playthrough in Node.
 
 

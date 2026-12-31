@@ -101,7 +101,8 @@ void main(){
   if(tar){
     int Q=paint||print?${LAYER.asphalt}:L; vec4 lp=uLayer[Q]; float q=float(Q); ground(P*lp.x,q,.55,lp.y,a,n);
     if(dist<18.){ float k=smoothstep(18.,5.,dist); vec2 ex=Dx*lp.x*1.8, ey=Dy*lp.x*1.8; held(lp.y,ex,ey); vec4 d=textureGrad(tNrh,vec3(P*lp.x*2.7+.37,q),ex,ey); n.rg=mix(n.rg,vec2(.5),.40*k)+(d.ra-.5)*1.15*k; }
-    if(seen) stone=lum(a)/broad(P*lp.x,q); /* the photograph has blotches of its own */
+    float wide=broad(P*lp.x,q); if(seen) stone=lum(a)/wide; /* the photograph has blotches of its own */
+    a*=mix(1.,clamp(lum(textureLod(tAlb,vec3(.5,.5,q),uAvg).rgb)/wide,.6,1.7),.8*sat(1.-uWet*1.5)); /* and so has the picture of tarmac: seen from above a dry road would look like marble */
     vec2 wx=Dx*lp.x*.12, wy=Dy*lp.x*.12; held(lp.y,wx,wy); un=(textureGrad(tNrh,vec3(P*lp.x*.12+.7,q),wx,wy).ra*2.-1.)*.05; nx=n.rg*2.-1.;
     /* dry tarmac is a pale grey, a quarter as bright as white paint beside it: three times what the wet, black road of the texture shows, and far more even */
     a=mix(vec3(.060,.0585,.057),a,mix(.9,1.,uWet)); float pale=mix(L==${LAYER['asphalt-old']}?1.2:2.15,1.,sat(uWet*1.15));

@@ -12,24 +12,24 @@ Feel: the French *Taxi* films (fast, funny, outrageous) but pure London. Funny f
 3. **Driving feels great.** Heavy, quick, precise. The tiny turning circle is your superpower.
 
 ## You
-Just a cab driver. No name, no backstory; passengers call you driver, mate, guv, love, darling. You speak only through choices, never voiced. First ride is your first night with the badge.
+Just a cab driver. No name, no backstory; passengers call you driver, mate, guv, love, darling. You speak only through choices, never voiced. It begins on the morning you get the badge: on Westminster Bridge, facing Big Ben, in the sun. The first street fare is there; then it is evening, and the first booking.
 
 ## One year, twelve months
 Each month is one chapter. You pick **day** or **night**; each has its own passengers, so a second playthrough is a different game. A chapter is one shift of 15 to 25 real minutes: 3 story fares, optional street hails between them, then the tea hut.
 
 | Month | Weather and look | London that month |
 |---|---|---|
-| Jan | cold rain | kipper season, no work |
+| Jan | cold and clear, rain after eleven at night | kipper season, no work |
 | Feb | fog | Valentine's |
 | Mar | wind, bright showers | Mother's Day, theatre openings |
-| Apr | April showers, blossom | Marathon weekend |
+| Apr | sun, one shower a shift, blossom | Marathon weekend |
 | May | clear, green | Chelsea Flower Show |
 | Jun | long golden evenings | Pride |
 | Jul | heatwave, thunderstorm | tube strike in a heatwave |
-| Aug | hazy, half-empty | Carnival weekend |
+| Aug | sun by day, cloud at night, half-empty | Carnival weekend |
 | Sep | low gold sun | Fashion Week, back to work |
 | Oct | fog, leaves | Halloween |
-| Nov | hard rain, bonfire smoke | Bonfire Night |
+| Nov | low sun and a shower by day, hard rain at night, bonfire smoke | Bonfire Night |
 | Dec | snow, Christmas lights | office parties, New Year's Eve finale |
 
 ## The shift loop

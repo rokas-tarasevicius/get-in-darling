@@ -10,9 +10,9 @@ export function options(argv = process.argv.slice(2)) {
   const o = {}; for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? '1' : argv[++i];
   return o;
 }
-/** Vite's own server on a free port. Resolves to its address and a way to stop it. */
-export async function devServer() {
-  const server = await createServer({ server: { host: '127.0.0.1', port: 20000 + process.pid % 20000 }, logLevel: 'error' });
+/** Vite's own server on a free port. Resolves to its address and a way to stop it. `still`: files that change meanwhile do not reload the page, for work that takes minutes. */
+export async function devServer({ still = false } = {}) {
+  const server = await createServer({ server: { host: '127.0.0.1', port: 20000 + process.pid % 20000, ...(still ? { hmr: false, watch: null } : {}) }, logLevel: 'error' });
   await server.listen();
   return { url: server.resolvedUrls.local[0], stop: () => server.close() };
 }

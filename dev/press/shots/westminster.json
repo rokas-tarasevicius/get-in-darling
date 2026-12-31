@@ -1,0 +1,6 @@
+{
+  "name": "westminster",
+  "at": [560, 343, 271], "time": "10:30", "month": 6, "day": 17, "weather": "clear", "seed": 7, "crowd": 1,
+  "lead": 6, "seconds": 8, "drive": { "to": [[300, 335], [60, 330]] },
+  "camera": "chase"
+}

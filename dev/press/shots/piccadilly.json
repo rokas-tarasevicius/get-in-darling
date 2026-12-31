@@ -1,0 +1,9 @@
+{
+  "name": "piccadilly",
+  "at": "piccadilly-circus", "time": "13:30", "month": 6, "day": 17, "weather": "clear", "seed": 11, "crowd": 1.1,
+  "lead": 5, "seconds": 8,
+  "camera": [
+    { "t": 0, "from": { "round": { "turn": 222, "away": 17, "up": 5.2 } }, "to": { "up": 1.6 }, "fov": 30, "open": 0.05 },
+    { "t": 8, "from": { "round": { "turn": 196, "away": 12, "up": 5.6 } }, "to": { "up": 1.4 }, "fov": 36, "open": 0.05 }
+  ]
+}

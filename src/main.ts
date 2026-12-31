@@ -1,4 +1,5 @@
 /** The way in. `?shot=` and `?fixture=` draw one picture of the city and nothing else, for judging the look. Everybody else gets the game. */
+import './contracts/hypot';
 import { start } from './app/start';
 
 const q = new URLSearchParams(location.search);

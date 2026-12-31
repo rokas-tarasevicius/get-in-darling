@@ -73,7 +73,7 @@ export function connect(ui: Pick<Ui, 'state' | 'slip'>, game: GameController, li
     game.on('jump', (j) => { s.timeCard.value = j; }),
     game.on('phase', (e) => { if (e.phase === 'driving') knew = game.view.state.streets.count; if (e.phase === 'title') run(); }),
     game.on('saved', () => { if (game.view.state.phase !== 'driving') saves(); }),
-    s.sheets.subscribe((all) => { if (all.includes('map')) chart(); if (all.includes('saves')) saves(); }),
+    s.sheets.subscribe((all) => { if (all.includes('map')) chart(); if (all.includes('saves') || all.includes('pause') /* the number of the cab stands there */) saves(); }),
     s.simMap.subscribe((map) => { if (map) { put(s.spots, spotsOf(map)); chart(); } }),
   );
   const refresh = (): void => { copy(game.view.state); saves(); chart(); run(); };
@@ -141,7 +141,8 @@ function mapOf(game: GameController, library: Library, map: SimMap): MapInfo {
 const WANTED: readonly Spot['kind'][] = ['landmark', 'station', 'bridge', 'market', 'park', 'museum', 'theatre', 'street', 'hospital', 'hotel'], ENOUGH = 40;
 export function spotsOf(map: Pick<SimMap, 'places' | 'graph'>): Spot[] {
   const named = map.places.filter((p) => WANTED.includes(p.kind)), real = named.filter((p) => p.real), good = (real.length > 5 ? real : named).sort((a, b) => WANTED.indexOf(a.kind) - WANTED.indexOf(b.kind) || (a.name < b.name ? -1 : 1)), out: typeof good = [];
-  // Spread out: nobody needs four ways of starting in the same square.
+  // Where the knobs stand to begin with. Then spread out: nobody needs four ways of starting in the same square.
+  good.sort((a, b) => Number(b.id === 'westminster-bridge') - Number(a.id === 'westminster-bridge'));
   for (const far of [420, 220, 0]) for (const p of good) if (out.length < ENOUGH && !out.includes(p) && out.every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= far)) out.push(p);
   return out.sort((a, b) => (a.name.replace(/^The /, '') < b.name.replace(/^The /, '') ? -1 : 1)).map((p) => ({ id: p.id, name: p.name, area: p.area, kind: p.kind, postcode: map.graph.edges[p.stop.edge]?.postcode || undefined }));
 }

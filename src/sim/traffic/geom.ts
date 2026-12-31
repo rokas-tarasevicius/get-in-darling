@@ -39,6 +39,13 @@ export class Path {
     this.len = this.s[n - 1];
   }
 
+  private bounds: readonly [number, number, number, number] | null = null;
+  /** Smallest and largest x, then z. */
+  get box(): readonly [number, number, number, number] {
+    if (this.bounds) return this.bounds; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    for (let i = 0; i < this.n; i++) { const x = this.x[i], z = this.z[i]; if (x < a) a = x; if (x > b) b = x; if (z < c) c = z; if (z > d) d = z; } return (this.bounds = [a, b, c, d]);
+  }
+
   /** Segment holding distance `s`. Walks from `hint`, so keep it close. */
   seg(s: number, hint = 0): number {
     let i = hint < 0 ? 0 : hint > this.n - 2 ? this.n - 2 : hint;

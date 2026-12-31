@@ -12,6 +12,8 @@ const key = (x:number,z:number) => x * 65536 + z;
 const bodies = ['hatch','crossover','estate','compact','suv','saloon','ev','offroad'];
 const colours = [0,1,2,4,5,6,9,11,0,1,2,4,3,7,9,11];
 
+interface Rock { lean: number; leaning: number; nod: number; nodding: number }
+
 /** Store the map's permanent parking spaces in short rows. A tile can stream
  * out and back many times. Its centres are quantised identically each time. */
 export class Parked {
@@ -20,6 +22,8 @@ export class Parked {
   private slopes = new WeakMap<Prop,number>();
   private active?: readonly StreetPiece[];
   private reserved: StreetPiece[] = [];
+  /** Those that somebody has just driven into, rocking on their springs. */
+  private rocking = new Map<Prop,Rock>();
   private ball = new Sphere(new Vector3(),3.2);
 
   constructor(private city: CityView) {
@@ -34,8 +38,39 @@ export class Parked {
     });
   }
 
-  draw(map: SimMap, frustum: Frustum, limit: number, batches: Map<string,Batch>, contacts: Contacts, active?: readonly StreetPiece[], close?: (name: string, distance: number) => void) {
+  /** Driven into at (x, z), from the direction of (fromX, fromZ), with so many N s. */
+  hit(x: number, z: number, fromX: number, fromZ: number, impulse: number) {
+    let best: Prop | undefined, near = 3.4;
+    for (let i=Math.floor((x-near)/size); i<=Math.floor((x+near)/size); i++)
+      for (let j=Math.floor((z-near)/size); j<=Math.floor((z+near)/size); j++)
+        for (const p of this.cells.get(key(i,j))?.values() ?? []) {
+          const d = Math.hypot(p.x-x,p.z-z), sin = Math.sin(p.heading), cos = Math.cos(p.heading);
+          // A post beside a car is not the car.
+          if (Math.abs((x-p.x)*sin-(z-p.z)*cos) > 2.8 || Math.abs((x-p.x)*cos+(z-p.z)*sin) > 1.3) continue;
+          if (d < near) { near = d; best = p; }
+        }
+    if (!best) return;
+    const l = Math.hypot(best.x-fromX,best.z-fromZ) || 1, dx = (best.x-fromX)/l, dz = (best.z-fromZ)/l;
+    const by = Math.min(8,impulse/1500), s = Math.sin(best.heading), c = Math.cos(best.heading), was = this.rocking.get(best);
+    // The body stays behind while the wheels are pushed, then swings back.
+    this.rocking.set(best,{ lean: was?.lean ?? 0, leaning: -.14*by*(dx*c+dz*s), nod: was?.nod ?? 0, nodding: .1*by*(dx*s-dz*c) });
+  }
+
+  /** The rocking dies down in about a second. */
+  private settle(seconds: number) {
+    for (const [p,r] of this.rocking) {
+      for (let left=Math.min(seconds,.1); left>0; left-=1/120) {
+        const dt = Math.min(left,1/120);
+        r.leaning -= (90*r.lean+5.5*r.leaning)*dt; r.lean += r.leaning*dt;
+        r.nodding -= (90*r.nod+5.5*r.nodding)*dt; r.nod += r.nodding*dt;
+      }
+      if (Math.abs(r.lean)+Math.abs(r.nod)+.1*(Math.abs(r.leaning)+Math.abs(r.nodding)) < .001) this.rocking.delete(p);
+    }
+  }
+
+  draw(map: SimMap, frustum: Frustum, limit: number, batches: Map<string,Batch>, contacts: Contacts, active?: readonly StreetPiece[], close?: (name: string, distance: number) => void, seconds = 0) {
     if (!this.cells.size) return;
+    this.settle(seconds);
     // Keep the same scripted bays clear as the street furniture pass.
     if (this.active !== active) {
       this.active = active;
@@ -65,7 +100,8 @@ export class Parked {
             this.slopes.set(p,pitch);
           }
           o.position.set(p.x,p.y,p.z);
-          o.rotation.set(pitch,-p.heading,0,'YXZ');
+          const rock = this.rocking.get(p);
+          o.rotation.set(pitch+(rock?.nod ?? 0),-p.heading,-(rock?.lean ?? 0),'YXZ');
           o.updateMatrix();
           batch.park(o.matrix,paint);
           contacts.add(o.position,p.heading,pitch,van ? 2 : 1.8,van ? 5 : 4.3);

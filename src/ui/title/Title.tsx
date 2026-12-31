@@ -1,11 +1,15 @@
-/** First thing anyone sees: rain, an orange light, and one big way in. You can say go before London has finished arriving. */
+/** First thing anyone sees: a black cab on Westminster Bridge in the sun, and one big way in. You can say go before London has finished arriving. */
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useFrame, useUi } from '../core';
 import { MONTHS, ordinal } from '../format';
 import { Led, Plate, Press, Scope } from '../parts';
+import { leftInRain } from '../../app/storage';
 import { WetGlass } from './glass';
+import { SoftStreet, softStreet } from './street';
 import { NAME, TAGLINE } from '../../contracts/name';
+import bridge from './bridge.webp?url';
+import bridgeTall from './bridge-tall.webp?url';
 import street from './street.webp?url';
 
 type Start = Parameters<ReturnType<typeof useUi>['actions']['start']>[0];
@@ -28,7 +32,7 @@ export function Title(): JSX.Element {
       <nav class={`title-go ${chosen ? 'waiting' : ''}`}>
         {last
           ? <Press class={`go ${chosen?.kind === 'save' ? 'chosen' : ''}`} first onPress={() => go({ kind: 'save', slot: last.slot })}><Plate class="big" name="Carry on" code={MONTHS[last.month - 1].slice(0, 3)} over={`${last.shift === 'night' ? 'Nights' : 'Days'}${last.job ? `, ${spare[last.job] ?? ordinal(last.job)} fare` : ', from the hut'}`} /></Press>
-          : <Press class={`go ${chosen?.kind === 'story' ? 'chosen' : ''}`} first onPress={() => go({ kind: 'story' })}><Plate class="big" name="Start driving" code="Jan" over="Your first night with the badge" /></Press>}
+          : <Press class={`go ${chosen?.kind === 'story' ? 'chosen' : ''}`} first onPress={() => go({ kind: 'story' })}><Plate class="big" name="Start driving" code="Jan" over="Your first day with the badge" /></Press>}
         <Press class="go" onPress={() => { s.screen.value = 'tonight'; }}><Plate name="Tonight’s run" code={tonight?.toCode ?? ''} over={tonight ? `${tonight.from} to ${tonight.to}. The sat-nav says ${Math.max(2, Math.round(tonight.satnavSeconds / 60))} minutes` : 'One route a day, the same for everyone'} /></Press>
         <Press class="go" onPress={() => { s.screen.value = 'cruise'; }}><Plate name="Cruise" over="Any hour, any weather, radio on" /></Press>
       </nav>
@@ -36,7 +40,7 @@ export function Title(): JSX.Element {
     </div>
     {confirm && <Scope class="restart" onBack={() => setConfirm(false)}>
       <section role="alertdialog" aria-modal="true" aria-labelledby="restart-question" aria-describedby="restart-note">
-        <h2 id="restart-question">Back to your first night?</h2>
+        <h2 id="restart-question">Back to your first day?</h2>
         <p id="restart-note">Starting again replaces the automatic save. Cabs you saved yourself stay in the book.</p>
         <Press class="slab" first onPress={() => setConfirm(false)}>Keep this year</Press>
         <Press class="slab" onPress={() => { setConfirm(false); go({ kind: 'new' }); }}>Start again</Press>
@@ -55,10 +59,10 @@ function Fetching({ waiting }: { waiting: boolean }): JSX.Element {
 }
 
 function Backdrop(): JSX.Element {
-  const ui = useUi(), box = useRef<HTMLDivElement>(null), glass = useRef<WetGlass | null>(null), ready = ui.state.cityReady.value, still = ui.state.settings.value.reducedMotion;
+  const ui = useUi(), box = useRef<HTMLDivElement>(null), glass = useRef<WetGlass | SoftStreet | null>(null), ready = ui.state.cityReady.value, still = ui.state.settings.value.reducedMotion;
   useLayoutEffect(() => {
-    const i = new Image(); let off = (): void => undefined, dead = false; i.src = street;
-    void i.decode().then(() => { if (dead || !box.current) return; const g = (glass.current = new WetGlass(box.current, i, still)); box.current.classList.add('in'); if (ui.state.cityReady.peek()) g.wipe(() => undefined); const o = new ResizeObserver(() => g.fit()); o.observe(box.current); off = () => { o.disconnect(); g.dispose(); }; }, () => undefined);
+    const i = new Image(), wet = leftInRain(); let off = (): void => undefined, dead = false; i.src = wet ? street : softStreet(bridge, bridgeTall);
+    void i.decode().then(() => { if (dead || !box.current) return; const g = (glass.current = wet ? new WetGlass(box.current, i, still) : new SoftStreet(box.current, i)); box.current.classList.add('in'); if (ui.state.cityReady.peek()) g.wipe(() => undefined); const o = new ResizeObserver(() => g.fit()); o.observe(box.current); off = () => { o.disconnect(); g.dispose(); }; }, () => undefined);
     return () => { dead = true; off(); };
   }, [still]);
   useEffect(() => { if (ready) glass.current?.wipe(() => undefined); }, [ready]);

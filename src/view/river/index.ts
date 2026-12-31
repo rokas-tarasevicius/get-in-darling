@@ -14,6 +14,7 @@ import { RIVER, waterMaterial, waterMesh } from './water';
 
 /** Metres from the river at which its boats are fetched. Most streets never see it. */
 const NEAR = 900;
+/** Metres from it at which a first picture may show it: whoever begins on a bridge sees water from the start, and not the flat sheet of the map. */ const SEEN = 160;
 /** Share of the usual distances at which boats get simpler, and metres to which they are drawn. */
 const LOOKS: Record<Quality, { near: number; far: number; wash: number; people: number; shadow: boolean }> = { low: { near: 0.35, far: 900, wash: 260, people: 0.5, shadow: false }, medium: { near: 0.7, far: 1700, wash: 600, people: 0.8, shadow: false }, high: { near: 1, far: 2600, wash: 1100, people: 1, shadow: true }, ultra: { near: 1.4, far: 3100, wash: 1400, people: 1, shadow: true } };
 /** Which drawing a boat has: cruisers of the evening are glazed all over. */
@@ -34,14 +35,15 @@ export class RiverView implements SimView {
   constructor(private readonly city: CityView, private readonly base = import.meta.env.BASE_URL) {
     this.paint = riverPaint(city); this.water = waterMaterial(); this.look = { paint: firstOf({ kind: 'police', variant: 0 }), paint2: secondOf({ kind: 'police', variant: 0 }), load: 0, lit: 0, party: 0, seed: 0, blue: 0, row: 0, flood: 0 };
     this.root.add(this.wash.mesh, this.glow.streaks, this.glow.sparks, ...samples([this.water, ...this.ground], this.paint)); this.root.visible = false; city.add(this.root);
+    city.alsoWait?.push((x, z) => (Bed.away(x, z) < SEEN ? ((this.started = true), this.start({ x, z })) : null));
   }
   /** Everything there is, for pictures. The game never waits for it: what is needed comes by itself once the river is near. */
   async load(): Promise<void> { await this.start(); while (this.queue.length || this.busy) { this.pump(); await new Promise((f) => setTimeout(f, 30)); } }
   private pump(): void { while (this.queue.length && this.busy < 2) void this.fetch(this.queue.shift()!); }
   private starting?: Promise<void>;
-  private start(): Promise<void> {
+  private start(at?: { x: number; z: number }): Promise<void> {
     return (this.starting ??= (async () => {
-      this.bed = await Bed.load(`${this.base}models/river/bed.bin`, this.ground); if (this.gone) return; this.surface = waterMesh(this.bed.water, this.bed.tris, this.water); this.root.add(this.surface, this.bed.group); this.root.visible = true; U.uRiver.value = 1;
+      this.bed = await Bed.load(`${this.base}models/river/bed.bin`, this.ground, at); if (this.gone) return; this.surface = waterMesh(this.bed.water, this.bed.tris, this.water); this.root.add(this.surface, this.bed.group); this.root.visible = true; U.uRiver.value = 1;
     })().catch((error) => { console.warn('The river keeps its old water', String(error)); }));
   }
   private async fetch(name: string): Promise<void> {

@@ -4,7 +4,7 @@
  */
 import { readCabKit, NO_INPUT, TILE, type CabInput, type MapManifest, type SimMap, type SimWorld } from '../contracts';
 import { seatedPassengers } from '../view/people/seats';
-import { GameController, TICK, page } from '../game';
+import { GameController, TICK, atOpening, page } from '../game';
 import type { MapSource } from '../map';
 import { createPeople } from '../sim/people';
 import { createStepper, type Stepper } from '../sim/stepper';
@@ -22,12 +22,14 @@ import { lookFor } from '../view/people';
 import type { Direction } from '../view/cabin';
 import type { CameraMode } from '../view/camera';
 import type { Quality } from '../view/contracts';
+import { fineCanvas } from '../view/core';
 import { Bot, type BotOptions } from './bot';
 import { FrameClock } from './clock';
 import { heldKeys } from './hands';
 import { lips } from './lips';
 import { markersFor } from './markers';
-import { COARSE, Governor, grain, type Settings as Load } from './quality';
+import { Overture } from './overture';
+import { COARSE, Governor, grain, type Favour, type Settings as Load } from './quality';
 import type { Sound } from './sound';
 import { Stage, type Extras, type Moment } from './stage';
 import { WHERE, type Keeper } from './storage';
@@ -35,7 +37,7 @@ import { Frontage } from './title';
 
 export interface SessionOptions {
   canvas: HTMLCanvasElement; ui: Ui; curtain: HTMLElement; map: SimMap; manifest: MapManifest; files: MapSource; library: Library; storage: Keeper; sound: Sound; quality: Quality;
-  /** The player chose the level, so leave it alone. */ fixed: boolean; /** What the settings said when the level was chosen. */ asked: Settings['quality']; /** The level this machine looked good for. */ hoped?: Quality; /** Its chip was timed and is `QUICK`. */ quick?: boolean; /** Saves and opens the page anew, where the picture cannot be made again without it. */ reload(): void; seed: number; crowd: number; bot: BotOptions; hud: boolean; /** Called when the level had to change, so that the next visit starts there. */ onLevel(q: Quality): void;
+  /** The player chose the level, so leave it alone. */ fixed: boolean; /** What the settings said when the level was chosen. */ asked: Settings['quality']; /** The level this machine looked good for. */ hoped?: Quality; /** What this machine is given while the player has not said whether sharpness or frames go first. */ suits?: Favour; /** Its chip was timed and is `QUICK`. */ quick?: boolean; /** Saves and opens the page anew, where the picture cannot be made again without it. */ reload(): void; seed: number; crowd: number; bot: BotOptions; hud: boolean; /** Called when the level had to change, so that the next visit starts there. */ onLevel(q: Quality): void;
 }
 /** Going further than this between two pictures is not driving: somebody was moved. */
 const JUMP = 45;
@@ -57,8 +59,8 @@ export class Session {
     const { ui, map, library, storage } = o;
     this.world = createSimWorld({ map, seed: o.seed, traffic: createTraffic, people: createPeople, density: { traffic: o.crowd, people: o.crowd } });
     this.game = new GameController({ world: this.world, library, storage, seed: o.seed, url: location.href.split(/[?#]/)[0], today: () => new Date().toLocaleDateString('sv'), duration: (l) => o.sound.seconds(l.id) });
-    this.game.rehearse(); this.bot = new Bot(this.game, o.bot); this.stage = this.build(o.quality); this.frontage = new Frontage(map, () => world.vehicles);
-    this.wished = o.asked; this.built = this.aim = o.quality; this.governor = new Governor(o.quality, () => this.clock.period * 1000, o.fixed, o.hoped, o.quick);
+    this.game.rehearse(); this.bot = new Bot(this.game, o.bot); if (o.suits === 'sharp') fineCanvas(); this.stage = this.build(o.quality); this.frontage = new Frontage(map, () => world.vehicles);
+    this.wished = o.asked; this.built = this.aim = o.quality; this.governor = new Governor(o.quality, () => this.clock.period * 1000, o.fixed, o.hoped, o.quick, this.favour(ui.state.settings.peek())); this.stage.fit(this.governor.now.scale);
     // The stepper moves whatever it is given. On the front page only the street is alive; in a game the rules are too.
     const { world, game } = this; this.stepper = createStepper(Object.create(world, { step: { value: (i: CabInput) => (game.view.state.phase === 'title' ? world.step(i) : game.tick(i)) } }) as SimWorld);
     this.input = this.hands(ui.state.settings.peek()); this.link = connect(ui, game, library); ui.setMap(map); o.sound.onRadio = (r) => void this.off.push(connectRadio(ui, r)); o.sound.attach(game);
@@ -67,19 +69,20 @@ export class Session {
       ui.state.sheets.subscribe((s) => {
         if (ending && !s.includes('credits')) { ending = false; this.begin(() => game.afterCredits()); }
       }));
-    this.off.push(game.on('saved', () => { try { storage.set(WHERE, JSON.stringify([Math.round(world.cab.x), Math.round(world.cab.z)])); } catch { /* No room. */ } }), game.on('trouble', (t) => console.warn('Script put aside:', t.what)), world.on('collision', (e) => { this.stage.rig.jolt(e.impulse); if (e.impulse > 4000) this.input.rumble(Math.min(1, e.impulse / 40000), 0.25); }), ui.state.sheets.subscribe((s) => { if (s.includes('map')) game.did('map'); o.sound.pause(s.length > 0); }));
+    this.off.push(game.on('saved', () => { try { storage.set(WHERE, JSON.stringify([Math.round(world.cab.x), Math.round(world.cab.z), Number(world.weather.rain > 0.12)])); } catch { /* No room. */ } }), game.on('trouble', (t) => console.warn('Script put aside:', t.what)), world.on('collision', (e) => { this.stage.rig.jolt(e.impulse); if (e.impulse > 4000) this.input.rumble(Math.min(1, e.impulse / 40000), 0.25); }), ui.state.sheets.subscribe((s) => { if (s.includes('map')) game.did('map'); o.sound.pause(s.length > 0); }));
     // Everybody who might get in is fetched while they are still an arm in the distance.
-    const known = new Set<string>(); this.off.push(game.view.subscribe((v) => { for (const id of [...(v.fare?.people ?? []), ...v.hails.slice(0, 4).map((h) => h.character)]) if (id && !known.has(id)) { known.add(id); void fetch(`${import.meta.env.BASE_URL}models/people/${lookFor(id).body}.glb`).then((r) => r.arrayBuffer()).catch(() => known.delete(id)); } }));
+    const known = new Set<string>(); this.off.push(game.view.subscribe((v) => { for (const id of [...(v.fare?.people ?? []), ...v.hails.slice(0, 4).map((h) => h.character)]) if (id && !known.has(id)) { known.add(id); this.guests.add(`models/people/${lookFor(id).body}.glb`); void fetch(`${import.meta.env.BASE_URL}models/people/${lookFor(id).body}.glb`).then((r) => r.arrayBuffer()).catch(() => known.delete(id)); } }));
     this.apply(ui.state.settings.peek()); this.last = { x: world.cab.x, z: world.cab.z };
   }
 
   private build(quality: Quality): Stage { const { canvas, map, manifest, files } = this.o; return new Stage({ canvas, map, manifest, files, quality }); }
   /** What has to arrive before anybody can drive. The rest of it follows by itself. */
   load(): ReturnType<Stage['load']> & { streets: Promise<void> } { return { ...this.stage.load(), streets: this.stage.arrive(this.world.cab) }; }
+  /** Files of those who might get in. */ private readonly guests = new Set<string>();
   /** Who goes first of everything that is still to be fetched: whoever is about to get in, the streets in front of us, and the far end of town last. */
   soon(path: string): number {
     const tile = /^map\/tiles\/(-?\d+)_(-?\d+)/.exec(path); if (tile) { const { x, z, vx, vz } = this.world.cab, d = Math.hypot((+tile[1] + 0.5) * TILE - x - vx * 6, (+tile[2] + 0.5) * TILE - z - vz * 6); return d < 640 ? 1 + d / 1000 : 4 + d / 1000; }
-    return path.startsWith('models/people/') ? 0 : path.startsWith('audio/voice') ? 0.5 : path.startsWith('models/landmarks/') ? 1 /* a street waits for them */ : /^textures\/(floor|skins)\//.test(path) ? 0.8 /* photographs of the road and the houses are only asked for when they are close */ : path.startsWith('textures/city/') ? (/\/(2048|print)|print-/.test(path) ? 2.5 : path.includes('/1024/') ? 1.1 : 0.4) : /-1\.glb$|cabin/.test(path) ? 1.2 : path.startsWith('audio/sfx') ? (this.o.sound.begun ? 2 : 0.3 /* the engine, the tyres and the street */) : 3;
+    const title = this.game.view.state.phase === 'title'; return path.startsWith('models/people/') ? (title ? 1.15 /* nobody gets in yet, and the street is looked at */ : this.guests.has(path) ? 0 : 0.9) : path.startsWith('audio/voice') ? 0.5 : path.startsWith('models/landmarks/') ? 1 /* a street waits for them */ : /^textures\/(floor|skins)\//.test(path) ? 0.8 /* photographs of the road and the houses are only asked for when they are close */ : path.startsWith('textures/city/') ? (/\/(2048|print)|print-/.test(path) ? 2.5 : path.includes('/1024/') ? 1.1 : 0.4) : /-1\.glb$|cabin/.test(path) ? 1.2 : path.startsWith('audio/sfx') ? (this.o.sound.begun ? 2 : 0.3 /* the engine, the tyres and the street */) : 3;
   }
   /** Everybody who is about takes their place, before there is a street to see them in. */
   rehearse(): void { const { world, stage } = this; stage.rehearse({ world, cab: world.cab, alpha: 1, dt: 0, look: this.input.poll(0, world.cab).look, pose: this.game.view.state.phase === 'title' ? this.frontage.pose(world.cab, 0) : null }); }
@@ -89,7 +92,7 @@ export class Session {
   async restage(quality = this.stage.quality, renew = false): Promise<void> {
     const old = this.stage, black = this.black(); this.arriving++; this.curtain(); this.renewing = renew; try { old.dispose(); } catch (e) { console.warn('Something of the old picture stays', e); }
     if (renew) try { await this.renew(); } catch (e) { console.warn('The picture will not change without the page', e); this.o.reload(); return; } finally { this.renewing = false; }
-    this.built = quality; this.stage = this.build(quality); this.stage.setMode(this.view); this.apply(this.o.ui.state.settings.peek()); const l = this.stage.load(); try { await Promise.all([l.cab, l.people, this.stage.arrive(this.world.cab)]); this.stage.cut(this.world.cab); await this.stage.warmUp(); } finally { black(); this.arriving--; if (!this.arriving) this.o.ui.state.timeCard.value = null; this.curtain(); this.clock.reset(); this.governor.pardon(); } void this.stage.ahead();
+    this.built = quality; this.stage = this.build(quality); this.stage.fit(this.governor.now.scale); this.stage.setMode(this.view); this.apply(this.o.ui.state.settings.peek()); const l = this.stage.load(); try { await Promise.all([l.cab, l.people, this.stage.arrive(this.world.cab)]); this.stage.cut(this.world.cab); await this.stage.warmUp(); } finally { black(); this.arriving--; if (!this.arriving) this.o.ui.state.timeCard.value = null; this.curtain(); this.clock.reset(); this.governor.pardon(); } void this.stage.ahead();
   }
 
   /** Gives everything back that is on the graphics chip and starts it afresh, so that nothing of the old picture is left lying there. */
@@ -115,14 +118,18 @@ export class Session {
     };
   }
   /** Starts a drive: the curtain comes down on where we were and goes up where we are. */
-  begin(start: () => void): void { start(); this.stage.cut(this.world.cab); void this.arrive(); }
+  begin(start: () => void): void { start(); const { cab } = this.world; this.overture = atOpening(cab) && this.game.view.state.phase === 'driving' && this.view === 'chase' && !this.o.ui.state.settings.peek().reducedMotion ? new Overture((x, z, y) => this.o.map.ground(x, z, y)) : null; this.stage.cut(this.world.cab); void this.arrive(); }
+
+  /** The camera of the first seconds, while it has the picture. */ private overture: Overture | null = null;
 
   apply(s: Settings): void {
     gameActions(this.game).settings(s); const mode: CameraMode = s.view === 'seat' ? 'driver' : s.view; if (mode !== this.view) { this.view = mode; this.stage.setMode(mode); this.game.did('view'); } const { shake, flashes } = calm(s); this.stage.rig.options.shake = shake; this.stage.city.calm = !flashes;
     const keys = JSON.stringify([s.keys, s.pads, s.sensitivity, s.thumbs, s.buzz]); if (keys !== this.keys) { this.input.dispose(); this.input = this.hands(s); }
     this.o.sound.apply(s);
+    const more = this.governor.prefer(this.favour(s)); if (more) this.ease(more);
     if (s.quality !== this.wished) { this.wished = s.quality; const c = this.governor.choose(s.quality === 'auto' ? null : s.quality, this.o.hoped ?? this.o.quality); if (c) this.ease(c, false); this.aim = this.governor.now.level; this.rebuild(); }
   }
+  private favour(s: Settings): Favour { return s.favour === 'auto' ? this.o.suits ?? 'smooth' : s.favour; }
   /** What the settings say about the picture. The level we began with came from there too. */ private wished: Settings['quality']; /** The level the textures, the lettering, the photographs and the workers are there for, and the one they ought to be there for. */ private built: Quality; private aim: Quality; private choosing: Promise<void> | null = null; /** The graphics chip is being given back, on purpose: there is nothing to draw with. */ renewing = false;
   /** Changes where the player sits, as if they had chosen it. */
   look(view: Settings['view']): void { const { settings } = this.o.ui.state; settings.value = { ...settings.peek(), view }; this.apply(settings.peek()); }
@@ -146,7 +153,8 @@ export class Session {
     const ticked = performance.now();
 
     // Nothing moves while the game stands still, so the picture does not have to be drawn sixty times a second.
-    this.rested += dt; const draw = !still || this.photo !== null || this.rested > 1 / RESTING, moment: Moment = { world, cab: this.stepper.cab, alpha: this.stepper.alpha, dt: still ? 0 : dt, look: seen.look, pose: title ? this.frontage.pose(world.cab, dt) : this.photo ? photoPose(this.photo, this.stepper.cab, world.map, innerWidth / Math.max(1, innerHeight)) : null };
+    this.rested += dt; const draw = !still || this.photo !== null || this.rested > 1 / RESTING, moment: Moment = { world, cab: this.stepper.cab, alpha: this.stepper.alpha, dt: still ? 0 : dt, look: seen.look, pose: title ? this.frontage.pose(world.cab, dt) : this.photo ? photoPose(this.photo, this.stepper.cab, world.map, innerWidth / Math.max(1, innerHeight)) : null, over: this.overture && ((own, cab, dt) => this.overture!.pose(own, cab, dt)) };
+    if (this.overture && (seen.look.x || seen.look.y || seen.look.back)) this.overture.yield(); if (this.overture?.over || this.view !== 'chase') this.overture = moment.over = null;
     if (draw) stage.aim(moment);
     const kit = readCabKit(cab);
     // Keep the meter, without a transparent hole where the mirror used to be.
@@ -156,11 +164,18 @@ export class Session {
     ui.frame(still ? 0 : dt, world, { answerIn: v.story?.timer ?? null, markers: title || !this.o.hud ? [] : markersFor(v, world.map, stage.camera, innerWidth, innerHeight) });
     if (draw) { this.rested = 0; this.drawn++; stage.draw(moment, this.extras()); if (this.waiting.length) { const all = this.waiting.splice(0); void stage.snap().then((b) => all.forEach((f) => f(b))); } }
     sound.frame(dt, world, stage.rig.mode, stage.rig.pose, game); if (!title && !this.told) this.greet();
+    if (now - this.described > 1000 || now < this.described) { this.described = now; this.describe(); }
     if (still || by !== undefined) return;
     const cost = { gap: gap * 1000, sim: ticked - began, cpu: performance.now() - began - stage.gpu.waited, gpu: stage.gpu.ms }; this.costs.push(cost); if (this.costs.length > 1200) this.costs.splice(0, 600); const change = this.governor.add(this.coarse ? { ...cost, cpu: 0, gpu: null } : cost); if (change) this.ease(change); stage.gpu.asked = this.governor.asking; if (!title && !this.warned && this.governor.crawling > STRUGGLE) this.warn();
   }
+  /** Says once a second what is being drawn, for the settings. While the game stands still that is what it was on the road. */
+  private describe(): void {
+    const { level, scale } = this.governor.now, all = this.costs.slice(-120), took = all.reduce((a, c) => a + c.gap, 0), was = this.o.ui.state.picture, suits = this.o.suits ?? 'smooth', is = { level, scale, fps: all.length < 40 ? null : Math.round((all.length * 1000) / took), auto: this.wished === 'auto', strong: suits === 'sharp', suits };
+    if (JSON.stringify(is) !== JSON.stringify(was.peek())) was.value = is;
+  }
+  private described = 0;
   private pressed: Partial<CabInput> = {};
-  private feet(title: boolean): CabInput { if (title) return PARKED; if (this.bot.on) return this.bot.drive(); const pressed = this.pressed; this.pressed = {}; return this.o.ui.busy ? { ...NO_INPUT, brake: 0.4 } : { ...this.input.read(), ...pressed }; }
+  private feet(title: boolean): CabInput { if (title) return PARKED; if (this.bot.on) return this.bot.drive(); const pressed = this.pressed; this.pressed = {}; if (this.o.ui.busy) return { ...NO_INPUT, brake: 0.4 }; const i = { ...this.input.read(), ...pressed }; if (this.overture && (i.throttle || i.brake || i.steer || i.reverse || i.handbrake || i.savoy)) this.overture.yield(); return i; }
   /** What goes with the street: the meter, the mirror and the faces in it. */
   private extras(): Extras {
     const v = this.game.view.state, { fare, story } = v, people = seatedPassengers(this.game.inside.fare), direction: Record<string, Direction[string]> = {}, line = story?.line ?? null;
@@ -204,7 +219,7 @@ export class Session {
   /** Seconds that nothing has moved. */ private idle = 0;
   private better(): void { const c = this.governor.retry(); if (c) this.ease(c); }
   private ease(c: Partial<Load>, ours = true): void {
-    if (c.scale !== undefined && !c.level) this.stage.fit(c.scale); if (c.crowd !== undefined) this.world.density.traffic = this.world.density.people = this.o.crowd * c.crowd; if (c.level) { this.stage.city.quality = c.level; this.stage.fit(c.scale); if (ours) this.o.onLevel(c.level); }
+    if (c.scale !== undefined && !c.level) this.stage.fit(c.scale); if (c.crowd !== undefined) this.world.density.traffic = this.world.density.people = this.o.crowd * c.crowd; if (c.level) { this.costs.length = 0; this.stage.city.quality = c.level; this.stage.fit(c.scale); if (ours) this.o.onLevel(c.level); }
   }
   /** Draw on every nth refresh of the screen. */ get every(): number { return this.governor.now.every; }
   fit(): void { this.stage.fit(); this.rested = 1; }

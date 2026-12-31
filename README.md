@@ -87,11 +87,11 @@ The simulation knows nothing about pictures. Cab, traffic, people on foot and th
 
 ## How London was made
 
-From open data, and from street photographs that volunteers have taken and given away. Counted on 30 December 2026 with `npm run numbers`:
+From open data, and from street photographs that volunteers have taken and given away. Counted on 31 December 2026 with `npm run numbers`:
 
 - **4,359 streets**, 1,058 km of them, over 40.6 square kilometres, with their lanes, turn bans and 1,486 sets of traffic lights: from [OpenStreetMap](https://www.openstreetmap.org/).
 - **77,162 buildings.** Of these, 73,702 have their height from the Environment Agency's laser survey of London. The rest go by the map's own number of floors, or by their neighbours. 76 landmarks were modelled by hand.
-- **20,268 fronts of houses and shops** were measured from photographs: windows, doors, shopfronts, signs. 8,560 of them wear the photograph itself, laid flat, without the people and the cars. 4,899 buildings were described as a whole. All others have the right place and size and a made-up face. Of the walls one sees while driving, a good half is measured and a third wears its photograph.
+- **20,268 fronts of houses and shops** were measured from photographs: windows, doors, shopfronts, signs. 8,560 of them wear the photograph itself, laid flat, without the people and the cars. 4,900 buildings were described as a whole. All others have the right place and size and a made-up face. Of the walls one sees while driving, a good half is measured and a third wears its photograph.
 - **698 junctions** were drawn again from photographs of the ground: kerbs, islands, crossings, stop lines. Everywhere else they come from the map.
 - **71 stations** with 261 entrances. 231 entrances were read off photographs; the others appear in no free photograph we know, and are guessed.
 - **The photographs** are by 176 people, nearly all of them on [Mapillary](https://www.mapillary.com/). Their names are in the game, under Credits. The pictures are from different years, so a shop may have closed or moved since.

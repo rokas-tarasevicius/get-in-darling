@@ -159,15 +159,16 @@ export class HailStand {
     const ped = this.world.spawnPed({ x: from.x, z: from.z, heading: from.heading + Math.PI / 2, character: who[0], anim: 'hail', hailing: true });
     this.offers.push({ id: this.next++, ped, left: 60 + this.rng() * 80, plan: { kind: 'street', script: s, people: who, from, to: to.id, via: [] } });
   }
-  /** Puts somebody at one particular kerb with an arm up, and has them wait for you: the script called `id` if it is there, or anybody with something to say. */
-  plant(from: Spot, life: Life, m: Moment, id = ''): Offer | null {
-    const not: RideScript[] = []; let s = this.scripts.find((x) => x.ride.id === id) ?? this.pick(life, m), to: Place | undefined;
-    for (let tries = 0; tries < 6 && s; tries++) { to = this.destinations(s, from).find((x) => this.hop(from, x)); if (to) break; not.push(s); s = this.pick(life, m, not); }
+  /** Puts somebody at one particular kerb with an arm up, and has them wait for you: the script called `id` if it is there, or anybody with something to say. They want to go to `where`, if that is not too far. */
+  plant(from: Spot, life: Life, m: Moment, id = '', where = ''): Offer | null {
+    const not: RideScript[] = [], known = where ? this.places?.get(where) : undefined; let s = this.scripts.find((x) => x.ride.id === id) ?? this.pick(life, m), to: Place | undefined = known && this.hop(from, known) ? known : undefined;
+    for (let tries = 0; tries < 6 && s && !to; tries++) { to = this.destinations(s, from).find((x) => this.hop(from, x)); if (to) break; not.push(s); s = this.pick(life, m, not); }
     if (!s || !to) return null;
     const who = s.ride.passengers, ped = this.world.spawnPed({ x: from.x, z: from.z, heading: from.heading + Math.PI / 2, character: who[0], anim: 'hail', hailing: true }), o: Offer = { id: this.next++, ped, left: 600, plan: { kind: 'street', script: s, people: who, from, to: to.id, via: [], ...(s.ride.id === FIRST_FARE ? { keen: true } : {}) } };
     this.offers.push(o); this.first = o; return o;
   }
   private first: Offer | null = null;
+  /** The very first passenger is still there with an arm up. */ get early(): Offer | null { return this.first && this.offers.includes(this.first) ? this.first : null; }
   /** Back on the same bit of pavement with an arm up, after the page has been closed. */
   again(plan: FarePlan, left: number): void {
     const { from } = plan, o: Offer = { id: this.next++, ped: this.world.spawnPed({ x: from.x, z: from.z, heading: from.heading + Math.PI / 2, character: plan.people[0], anim: 'hail', hailing: true }), left, plan };

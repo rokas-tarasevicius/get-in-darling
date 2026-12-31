@@ -1,3 +1,4 @@
+import '../../../contracts/hypot';
 import type { FrontFile } from '../../../contracts/front';
 import { underArches } from '../setpieces/arches';
 import type { TileData } from '../../../contracts/tile';

@@ -35,7 +35,7 @@ export interface RunView {
   state: 'ready' | 'going' | 'done'; number: number; /** YYYY-MM-DD, and as printed. */ date: string; day: string; from: string; fromCode: string; to: string; toCode: string; seconds: number; /** As the sat-nav said, in seconds. */ satnav: number; best: number | null; tries: number; streak: number; won: boolean; share: string; weather: WeatherPreset; time: string;
   /** Straight-line miles, and miles driven. */ miles: number; driven: number; /** x,z pairs, when it is over. */ yours: Float32Array | null; /** The way the sat-nav would have gone. */ said: Float32Array | null; streets: string[]; fines: number;
 }
-export interface SaveView { slot: string; plate: string; month: number; half: Half; /** Story fare of the shift, from 1, or 0 at the hut. */ job: number; money: number; /** Real hours at the wheel. */ hours: number; when: string; auto: boolean; driving: boolean }
+export interface SaveView { slot: string; plate: string; month: number; half: Half; /** Since midnight, by the clock in the cab. */ minutes: number; /** Story fare of the shift, from 1, or 0 at the hut. */ job: number; money: number; /** Real hours at the wheel. */ hours: number; when: string; auto: boolean; driving: boolean }
 /** Small news. The same shapes as the interface's slips. */
 export type Notice = { kind: 'tip'; amount: number; why: string } | { kind: 'fine'; amount: number; what: string; where?: string; points?: number } | { kind: 'cost'; amount: number; what: string } | { kind: 'note'; text: string };
 export interface GameView {

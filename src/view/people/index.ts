@@ -112,6 +112,7 @@ export class PeopleView implements SimView {
   private async stand(body: Body) {
     const wings = new Group();
     wings.visible = false;
+    wings.updateMatrixWorld = () => {}; // nobody sees them, so their hundred-odd joints need no place
     this.group.add(wings);
     for (const look of mannequins(body)) {
       const actor = new Actor(await this.models.acquire(body), look, this.city);

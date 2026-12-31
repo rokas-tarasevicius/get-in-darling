@@ -68,11 +68,15 @@ const CLOSE = 1.5, outside = new WeakMap<SimMap, ReadonlySet<number>>();
 /** Roads that run off the edge of the playable world, or too close to it for a cab. */
 export const offMap = (map: SimMap): ReadonlySet<number> => {
   let out = outside.get(map); if (out) return out; const f = map.playable, set = new Set<number>(); outside.set(map, (out = set)); if (f.length < 3) return out;
+  // Asked for the first time in the middle of a drive, and there are tens of thousands of roads: the fence is sorted into bands from north to south, and a road looks only at those it lies in.
+  const BAND = 64, bands = new Map<number, number[]>(), bandOf = (z: number): number => Math.floor(z / BAND);
+  for (let i = 0, k = f.length - 1; i < f.length; k = i++) for (let q = bandOf(Math.min(f[k].z, f[i].z) - CLOSE), to = bandOf(Math.max(f[k].z, f[i].z) + CLOSE); q <= to; q++) { const l = bands.get(q); if (l) l.push(i); else bands.set(q, [i]); }
   for (const { id, pts: p } of map.graph.edges) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, inside = false, close = false; for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    for (let i = 0, k = f.length - 1; i < f.length; k = i++) {
-      const a = f[k], b = f[i]; if (b.z > p[2] !== a.z > p[2] && p[0] < ((a.x - b.x) * (p[2] - b.z)) / (a.z - b.z) + b.x) inside = !inside;
-      close ||= (a.x > x0 - CLOSE || b.x > x0 - CLOSE) && (a.x < x1 + CLOSE || b.x < x1 + CLOSE) && (a.z > z0 - CLOSE || b.z > z0 - CLOSE) && (a.z < z1 + CLOSE || b.z < z1 + CLOSE) && meets(p, a, b);
+    for (const i of bands.get(bandOf(p[2])) ?? []) { const a = f[i ? i - 1 : f.length - 1], b = f[i]; if (b.z > p[2] !== a.z > p[2] && p[0] < ((a.x - b.x) * (p[2] - b.z)) / (a.z - b.z) + b.x) inside = !inside; }
+    if (inside) for (let q = bandOf(z0), to = bandOf(z1); q <= to && !close; q++) for (const i of bands.get(q) ?? []) {
+      const a = f[i ? i - 1 : f.length - 1], b = f[i];
+      if ((a.x > x0 - CLOSE || b.x > x0 - CLOSE) && (a.x < x1 + CLOSE || b.x < x1 + CLOSE) && (a.z > z0 - CLOSE || b.z > z0 - CLOSE) && (a.z < z1 + CLOSE || b.z < z1 + CLOSE) && meets(p, a, b)) { close = true; break; }
     }
     if (!inside || close) set.add(id);
   }

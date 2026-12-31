@@ -7,7 +7,7 @@ const SW = 3.93;
  * pushes it to 1 for each strike and lets it fall. Temperatures are middling and belong to the month: shift them there.
  */
 export const PRESETS: Record<WeatherPreset, WeatherState> = {
-  clear: { preset: 'clear', cloud: .14, rain: 0, snow: 0, fog: 0, wet: 0, puddles: 0, snowCover: 0, leaves: .08, haze: .14, wind: 2.5, windDir: SW, temperature: 14, lightning: 0 },
+  clear: { preset: 'clear', cloud: .14, rain: 0, snow: 0, fog: 0, wet: 0, puddles: 0, snowCover: 0, leaves: .08, haze: .08, wind: 2.5, windDir: SW, temperature: 14, lightning: 0 },
   cloudy: { preset: 'cloudy', cloud: .92, rain: 0, snow: 0, fog: 0, wet: .04, puddles: 0, snowCover: 0, leaves: .1, haze: .24, wind: 4, windDir: SW + .2, temperature: 11, lightning: 0 },
   drizzle: { preset: 'drizzle', cloud: .97, rain: .22, snow: 0, fog: .05, wet: .78, puddles: .24, snowCover: 0, leaves: .05, haze: .36, wind: 3.5, windDir: SW - .1, temperature: 10, lightning: 0 },
   rain: { preset: 'rain', cloud: 1, rain: .65, snow: 0, fog: .03, wet: 1, puddles: .62, snowCover: 0, leaves: .04, haze: .4, wind: 6, windDir: SW - .3, temperature: 9, lightning: 0 },

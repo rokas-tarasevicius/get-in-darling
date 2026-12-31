@@ -10,13 +10,14 @@ import { slug, StoryRide, type Flags, type Library, type RideDrive, type RideScr
 import { approach, bookingVia } from './booking';
 import { BREAKFAST, hutClock, atMinute, bookingMinute, chapterMinute, forecast, DAY_NAMES, MONTH_NAMES, chapter, clockAt, clockText, nextChapter, shiftMinutes, toMinutes, type Chapter, type Half } from './calendar';
 import { Fare, type FareOptions, type FarePlan, type Receipt, type Spot } from './fare';
-import { FIRST_FARE, HailStand, spotAt, waitAt, wants, workAbout, type Moment } from './hails';
+import { HailStand, spotAt, waitAt, wants, workAbout, type Moment } from './hails';
 import { dressing, FOODS, LATE, mechanicSays, wordOn } from './hut';
 import { Lessons, type LessonId } from './lessons';
 import { MESS, UPGRADES, hasButton, offend, payRent, post, rentMan, rewardFor, settle, tuningOf, upgradeState, whipRound, type Bill, type Life } from './life';
 import { shareText, tonightsRun, type TonightsRun } from './run';
 import { SLOTS, SaveBox, exportText, importText, newSave, plateOf, type SaveData, type SaveStorage, type ShiftSave, type Slot } from './save';
 import { beforeWork, bookings, hutScenes, missed } from './roster';
+import { OPENING, openingOn, standAt, type Opening } from './opening';
 import { Places } from './places';
 import { Events, createStore, type ReadStore, type Store } from './store';
 import { Streets, mapPrint } from './streets';
@@ -33,8 +34,6 @@ export interface Settings { /** 1 is normal, 1.4 is slower talk and more time to
 
 interface Shift { chapter: Chapter; cruise: boolean; slots: number[]; slot: number; stage: 'looking' | 'fare' | 'home'; takings: number; tips: number; fares: number; satnavBeaten: number; seconds: number; learned: number; /** Letters from the police so far tonight. */ letters: number; /** The booking has been put back to this minute of the shift. */ booked?: number }
 const BLANK: NavView = { mode: 'satnav', purpose: null, name: '', pin: null, area: null, route: null, along: 0, metres: 0, seconds: 0, next: null, street: '', postcode: '', borough: '', newStreet: false, offRoute: false };
-/** The first night of all: Soho in the rain, and before you have found the wipers there is somebody up the road with an arm out. */
-const OPENING = { cab: 'old-compton-street', kerb: 'soho', hail: FIRST_FARE };
 /** Pull up this close and they get straight in. Stop a bit short and they come over to you, after a moment. */
 const REACH = 6.5, WALK = 17, /** Whoever has booked runs after a cab that has pulled up too far along. */ RUN = 38, WALK_AFTER = 1.4, HOME_REACH = 30, AUTOSAVE = 15; /** Skipping the empty road puts you about this many metres short of them. */ const SKIP_TO = 195; /** Street fares in a shift with no story in it. */ const PLENTY = 4; /** Minutes before a booking with a time on it from which nobody else gets in. */ const PRESSED = 8;
 /** On the pedal for this many seconds without moving: stuck. Letting go of the turn-round button before this many ticks: a tap. */ const STUCK = 3, TAP = 25;
@@ -129,11 +128,12 @@ export class GameController {
   private armsDown(): void { for (const o of [...this.stand.offers]) { const { x, z, heading } = o.plan.from; this.world.setPed(o.ped, { hailing: false, anim: 'walk' }); this.left.push({ ped: o.ped, t: 0, v: 1.35, h: heading, x, z }); this.stand.take(o); } this.stand.clear(); }
   private sameStreet(edge: number): boolean { const { edges, names } = this.world.map.graph, here = edges[this.world.cab.edge], there = edges[edge]; return !!here && !!there && (here === there || (here.name === there.name && !!names[here.name])); }
   private sky?: WeatherPreset;
-  private updateForecast(): void {
+  /** The sky of the hour, in so many seconds. After a card with the time it has been so for a while, and the road is as wet as it should be. */
+  private updateForecast(over = 25): void {
     const s = this.shift;
     if (!s || s.cruise) return;
     const next = forecast(s.chapter, chapterMinute(s.chapter, this.world.clock));
-    if (this.sky !== next) { this.sky = next; this.world.setWeather(next, 25); }
+    if (this.sky !== next) { this.sky = next; this.world.setWeather(next, over); }
   }
   /** Ten times a second. */
   private slow(dt: number): void {
@@ -145,7 +145,7 @@ export class GameController {
       const s = this.shift; if (s && !s.cruise) { life.damage = Math.max(life.damage, c.damage); life.dirt = c.dirt; }
       if (s) {
         this.updateForecast();
-        this.leading?.update(dt);
+        if (this.leading) this.leading.update(dt); else if (!this.fare && !this.stand.early && !life.stats.fares) this.leadOn();
         const pressed = this.pressed; if (pressed && this.stand.offers.length) this.armsDown();
         if (!this.fare && !(s.cruise && this.story)) this.stand.update(c.forHire && !pressed ? dt : 0, life, this.moment(), workAbout(this.moment()));
         // While you look for work the evening waits for you, more or less.
@@ -165,7 +165,7 @@ export class GameController {
   /** Metres to whoever is nearest of those who want this cab. */
   private nearestArm(): number { const c = this.world.cab; return Math.min(this.story?.distance() ?? Infinity, ...(this.pressed ? [] : this.armsAbout())); }
   private armsAbout(): number[] { const c = this.world.cab; return [...this.stand.offers.map((o) => crow(o.plan.from, c)), ...this.stand.crowd().filter((p) => p.hailing).map((p) => crow(p, c))]; }
-  private moment(): Moment { const k = this.world.clock, s = this.shift; return { month: s?.chapter.month ?? k.month, half: s?.chapter.half ?? 'night', minutes: k.minutes, weekday: k.weekday, weather: this.world.weather.preset, flags: this.life.flags }; }
+  private moment(): Moment { const k = this.world.clock, s = this.shift; return { month: s?.chapter.month ?? k.month, half: s?.chapter.half === 'night' && k.minutes > 480 && k.minutes < 960 ? 'day' : s?.chapter.half ?? 'night', minutes: k.minutes, weekday: k.weekday, weather: this.world.weather.preset, flags: this.life.flags }; }
 
   private listen(): void {
     const w = this.world, driving = (): boolean => this.phase === 'driving' && !this.paused;
@@ -249,26 +249,26 @@ export class GameController {
     this.setPhase('story', 'driving');
     if (saved) return;
     this.nextStory();
-    const first = this.story?.plan.script?.ride, start = this.asked && first ? bookingMinute(c, first.time) - 5 : c.start;
-    world.setClock(atMinute(c, start)); this.sky = forecast(c, start); world.setWeather(this.sky, 0);
+    const first = this.story?.plan.script?.ride, start = this.asked && first ? bookingMinute(c, first.time) - 5 : c.start, fresh = this.asked ? null : this.opening(c);
+    // The very first fare is in the morning, with the badge an hour old. Then the card with the time says that it is evening.
+    world.setClock(fresh ? morning(c) : atMinute(c, start)); this.sky = forecast(c, fresh ? OPENING.minutes : start); world.setWeather(this.sky, 0);
     // Close enough to be in the first fare inside a minute.
-    const fresh = this.asked ? null : this.opening(c);
-    if (fresh) { world.placeCab(fresh.cab.stop.x, fresh.cab.stop.z, fresh.cab.stop.heading); this.stand.plant(waitAt(world.map, fresh.kerb, 1), life, this.moment(), OPENING.hail); }
+    if (fresh) { world.placeCab(fresh.cab.x, fresh.cab.z, fresh.cab.heading); this.stand.plant(waitAt(world.map, fresh.kerb, 1), life, this.moment(), OPENING.hail, OPENING.to); }
     else if (this.story) this.placeNear(this.story.plan.from, approach(this.story.plan.script!.ride, 125)); else { const hut = this.hutPlace(); world.placeCab(hut.stop.x, hut.stop.z, hut.stop.heading); }
     this.moved(); this.leadOn(); this.show(); this.save();
   }
-  /** Where a brand new cab stands, or null when this is not anybody's first night, or not a map with Soho on it. */
-  private opening(c: Chapter): { cab: Place; kerb: Place } | null {
+  /** Where a brand new cab stands, or null when this is not anybody's first night, or not a map with the bridge on it. */
+  private opening(c: Chapter): Opening | null {
     if (c.month !== 1 || c.half !== 'night' || this.life.stats.fares || this.life.chapters.length) return null;
-    const at = (id: string): Place | undefined => this.world.map.places.find((p) => p.id === id), cab = at(OPENING.cab), kerb = at(OPENING.kerb); return cab && kerb ? { cab, kerb } : null;
+    return openingOn(this.world.map);
   }
-  /** Before anything has started: puts the cab and the evening where pressing start will, so that the street behind the front page is the one you are about to drive. */
+  /** Before anything has started: puts the cab and the evening where pressing start will, so that the street behind the front page is the one you are about to drive. On the first day it stands across the road, facing the lens, with Big Ben behind it. */
   rehearse(): void {
     if (this.phase !== 'title') return; const { data, world } = this, v = data.at === 'driving' ? data.shift : null, c = chapter(v?.month ?? data.month, v?.half ?? 'night');
     if (v) { world.setClock(v.clock); world.setWeather(v.weather as WeatherPreset, 0); world.placeCab(v.cab.x, v.cab.z, v.cab.heading, v.cab.y); return; }
     const first = data.at === 'title' ? bookings(this.lib, c.month, c.half).filter((r) => wants(r.ride.needs, this.life.flags)).sort((a, b) => a.ride.order - b.ride.order)[0]?.ride : undefined, from = first && this.places.get(first.pickup, first);
-    world.setClock(clockAt(c, c.start)); world.setWeather(c.weather, 0); const own = data.at === 'title' ? this.opening(c) : null;
-    if (own) world.placeCab(own.cab.stop.x, own.cab.stop.z, own.cab.stop.heading); else if (from && first) this.placeNear(spotAt(from), approach(first, 125)); else this.parkAtHut();
+    const own = data.at === 'title' ? this.opening(c) : null; world.setClock(own ? morning(c) : clockAt(c, c.start)); world.setWeather(c.weather, 0);
+    if (own) world.placeCab(own.front.x, own.front.z, own.front.heading); else if (from && first) this.placeNear(spotAt(from), approach(first, 125)); else this.parkAtHut();
   }
   /** For tests and films: any month's shift, whether or not its turn has come. */
   startChapter(month: number, half: Half): void { this.data.month = month; this.asked = ''; this.begin(month, half); }
@@ -279,7 +279,7 @@ export class GameController {
     this.save(); this.stopAll(); const { world } = this, month = o.month ?? 6, minutes = o.minutes ?? 22 * 60, half: Half = minutes >= 6 * 60 && minutes < 18 * 60 ? 'day' : 'night', c = chapter(month, half);
     this.shift = { chapter: c, cruise: true, slots: [], slot: 0, stage: 'looking', takings: 0, tips: 0, fares: 0, satnavBeaten: 0, seconds: 0, learned: 0, letters: 0 };
     Object.assign(world.tuning, tuningOf(this.life)); this.mend(); world.clock.rate = 4; world.setClock(clockAt(c, minutes)); world.setWeather(o.weather ?? c.weather, 0);
-    const p = (o.at ? this.places.get(o.at) : undefined) ?? this.rng.pick(world.map.places.filter((x) => x.kind !== 'garage')); world.placeCab(p.stop.x, p.stop.z, p.stop.heading); this.moved();
+    const p = (o.at ? this.places.get(o.at) : undefined) ?? this.rng.pick(world.map.places.filter((x) => x.kind !== 'garage')), from = standAt(world.map, p); world.placeCab(from.x, from.z, from.heading); this.moved();
     this.setPhase('cruise', 'driving');
   }
   startRun(date = this.o.today?.() ?? '2027-01-01'): void {
@@ -333,10 +333,11 @@ export class GameController {
     const o: FareOptions = { luggage: (word) => this.life.lost.filter((item) => ('-' + slug(item.thing) + '-').includes('-' + word + '-')).length, next: (id) => this.lib.rides.find((r) => r.ride.id === id), checkpoint: () => this.save(), whereTo: (value) => { this.life.flags.where_to_answer = value; }, world: this.world, places: this.places, half: this.shift!.chapter.half, flags: this.life.flags, seed: saved?.seed ?? hashString(`${plan.script?.ride.id ?? 'quiet'} ${this.fareCount++}`, this.data.seed + this.data.n), satnav: () => this.life.navigation === 'satnav', duration: this.o.duration, slow: () => this.settings.talk, patient: () => this.settings.patient, haste: () => this.haste(), sound: (name, on) => this.events.emit('sound', on === undefined ? { name } : { name, on }), looks: (who, how) => this.events.emit('looks', { who, how }), weather: (w) => this.world.setWeather(w as WeatherPreset, 25), trouble: (what) => this.events.emit('trouble', { what }), enough: () => this.notice({ kind: 'note', text: 'They have had enough. Pull over anywhere' }), off: (ped) => this.walkOff(ped, 1.35, this.fareCount % 2 === 1), peds };
     return new Fare(plan, o, saved ?? undefined);
   }
-  private leadOn(): void { const s = this.shift; this.leading = null; if (!s || s.cruise || this.fare) return; const to = s.stage === 'home' ? legTo(this.hutPlace(), true) : this.story ? { x: this.story.plan.from.x, z: this.story.plan.from.z, name: this.story.plan.from.name, place: this.story.plan.from.place, pos: { edge: this.story.plan.from.edge, t: this.story.plan.from.t }, stop: true, heading: this.story.plan.from.heading } : null; if (to) this.leading = new Trip(this.world, [to]); }
+  /** The way to the booking. Not while the first passenger of all has an arm up in front of us: "turn round" is no word to begin with. */
+  private leadOn(): void { const s = this.shift; this.leading = null; if (!s || s.cruise || this.fare || (this.stand.early && !this.life.stats.fares)) return; const to = s.stage === 'home' ? legTo(this.hutPlace(), true) : this.story ? { x: this.story.plan.from.x, z: this.story.plan.from.z, name: this.story.plan.from.name, place: this.story.plan.from.place, pos: { edge: this.story.plan.from.edge, t: this.story.plan.from.t }, stop: true, heading: this.story.plan.from.heading } : null; if (to) this.leading = new Trip(this.world, [to]); }
   private pickUp(f: Fare): void {
     const s = this.shift!, ride = f.plan.script!.ride, { clock } = this.world, now = chapterMinute(s.chapter, clock), at = this.booked(ride);
-    if (!s.cruise && now < at) { const from = clockText(clock.minutes); this.world.setClock(atMinute(s.chapter, at)); this.updateForecast(); if (at - now > 10) this.events.emit('jump', { from, to: clockText(clock.minutes), line: between(at - now) }); }
+    if (!s.cruise && now < at) { const from = clockText(clock.minutes); this.world.setClock(atMinute(s.chapter, at)); this.updateForecast(at - now > 10 ? 0 : 25); if (at - now > 10) this.events.emit('jump', { from, to: clockText(clock.minutes), line: between(at - now) }); }
     if (ride.weather && ride.weather !== this.world.weather.preset) this.world.setWeather(ride.weather, 20);
     this.story = null; this.fare = f; s.stage = 'fare'; this.leading = null; this.receipt = null; this.stand.clear(); f.board();
     this.events.emit('aboard', { people: f.people, story: true, title: f.title }); this.save();
@@ -411,7 +412,7 @@ export class GameController {
     const ride = this.story.plan.script!.ride, before = clockText(this.world.clock.minutes), now = chapterMinute(s.chapter, this.world.clock), early = this.booked() - (s.slot === 1 && s.fares === 1 ? 18 : 3), at = early > now ? early : now + 4, gap = Math.max(4, Math.round(at - now));
     // Nobody is brought to a booking that is already over: they have been told it will be a few minutes later.
     if (at > this.booked() - 1) s.booked = Math.floor(at) + 3;
-    this.stand.clear(); this.world.setClock(atMinute(s.chapter, at)); this.updateForecast();
+    this.stand.clear(); this.world.setClock(atMinute(s.chapter, at)); this.updateForecast(0);
     this.placeNear(this.story.plan.from, approach(ride, SKIP_TO)); this.moved(); this.nameStreet(); this.leadOn(); this.receipt = null; this.events.emit('jump', { from: before, to: clockText(this.world.clock.minutes), line: between(gap), place: this.story.plan.from.name }); this.save(); this.show();
   }
   /** The street the cab has been put in. The world only names one once the wheels have turned in it, and until then the plate would show the one we left. */
@@ -593,7 +594,7 @@ export class GameController {
   private shelve(only?: Slot): SaveView[] {
     for (const slot of SLOTS) if (!this.shelf.has(slot) || only === undefined || slot === only || slot === 'auto') {
       const d = slot === 'auto' && this.data.at !== 'title' ? this.data : new SaveBox(this.o.storage, slot).load().data, s = d?.at === 'driving' ? d.shift : null;
-      this.shelf.set(slot, !d || d.at === 'title' ? null : { slot, plate: plateOf(d.seed), month: s?.month ?? d.month, half: s?.half ?? 'night', job: s ? Math.min(s.slot + 1, Math.max(1, this.slotsOf(s.month, s.half).length)) : 0, money: d.life.money, hours: Math.round(d.life.stats.seconds / 360) / 10, when: d.when, auto: slot === 'auto', driving: s !== null });
+      this.shelf.set(slot, !d || d.at === 'title' ? null : { slot, plate: plateOf(d.seed), month: s?.month ?? d.month, half: s?.half ?? 'night', minutes: s?.clock.minutes ?? 0, job: s ? Math.min(s.slot + 1, Math.max(1, this.slotsOf(s.month, s.half).length)) : 0, money: d.life.money, hours: Math.round(d.life.stats.seconds / 360) / 10, when: d.when, auto: slot === 'auto', driving: s !== null });
     }
     const saves = SLOTS.flatMap((slot) => this.shelf.get(slot) ?? []); if (this.store && JSON.stringify(saves) !== JSON.stringify(this.store.state.saves)) this.store.set({ saves }); return saves;
   }
@@ -711,6 +712,7 @@ export class GameController {
   /** In words, for logs. */
   describe(): string { const v = this.view.state; return `${v.clock.text} ${v.phase}${v.fare ? `, ${v.fare.phase} with ${v.fare.people.join('+') || 'nobody'} to ${v.fare.to}` : ''}${v.shift ? `, ${v.shift.done}/${v.shift.of} stories, ${pounds(v.shift.takings + v.shift.tips)}` : ''}`; }
 }
+const morning = (c: Chapter): ReturnType<typeof clockAt> => clockAt({ ...c, half: 'day' }, OPENING.minutes);
 const between = (minutes: number): string => (minutes > 100 ? 'Nobody, nobody, nobody, then' : minutes > 45 ? 'An hour of other people’s errands' : minutes > 20 ? 'Twice round the park' : 'Round the corner');
 /** One line on the board for everybody who is in, however much they have to say: what is still to be heard first. The lines stand in the order the talks were written in, or somebody's second one gets ahead of somebody else's hello. */
 const onePerson = (all: RegularView[]): RegularView[] => [...new Set(all.map((r) => r.who))].map((who) => { const own = all.filter((r) => r.who === who); return own.find((r) => r.state === 'new') ?? own[own.length - 1]; }).sort((a, b) => all.indexOf(a) - all.indexOf(b));

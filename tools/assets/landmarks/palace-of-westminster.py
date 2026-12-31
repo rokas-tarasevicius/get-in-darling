@@ -730,6 +730,10 @@ def floodlights(k):
         k.flood(x,y,z,(-10,-1.5,48),2450,58500)
     k.flood(-60,101,1.1,(-60,83,12),2600,29000)
     k.flood(-100,1,1.4,(-79,2,16),2300,39000)
+    # The end that looks at Westminster Bridge, and the range along New Palace Yard.
+    for x in (0,14,28,42): k.flood(x,146,1.6,(x,131,17),2200,22000)
+    for y in (-125,-111,111,125): k.flood(61,y,1.6,(49,y,16),2200,22000)    # the pavilions at both ends of the river front
+    for x in (-78,-42): k.flood(x,101,1.1,(x,83,12),2600,29000)
 
 
 def build(k):

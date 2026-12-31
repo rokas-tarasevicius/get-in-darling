@@ -187,7 +187,7 @@ export class SkyDome {
     u.uSkyC.value.set(plain ? 1 : Math.min(1, 1.12 / Math.max(seen, .01)), sheet(s.cover), Math.min(1, lum(s.city) / Math.max(1e-9, lum(s.cloudHi)) * 1.1), plain ? 1 : this.mist);
     u.uSkySun.value.copy(s.sun); u.uSkyMoon.value.copy(s.moon); u.uSkySunXZ.value.set(s.sun.x, s.sun.z).normalize();
     // The moon's face is as bright as sunlit stone. By night that is far off the scale, so it is held where its seas still show.
-    u.uSkyA.value.set(s.band, s.cover, s.tau, env.night ** 4 * .8); u.uSkyB.value.set(s.solid, s.heavy, .75 * (1 - w.haze * .6), Math.min(1.9, 390 * e));
+    u.uSkyA.value.set(s.band, s.cover, s.tau, env.night ** 4 * .8); u.uSkyB.value.set(s.solid, s.heavy, .5 * (1 - w.haze * .6), Math.min(1.9, 390 * e));
     // Cloud drifts with the wind, four times too fast like everything on the game's clock.
     const v = (w.wind * 1.6 + 3) * 4 * dt, wx = -Math.sin(w.windDir), wz = Math.cos(w.windDir), d = this.drift; d[0] -= wx * v; d[1] -= wz * v; d[2] -= wx * v * 1.6; d[3] -= wz * v * 1.6; u.uSkyDrift.value.set(d[0], d[1], d[2], d[3]);
     if (w.lightning > .04 && this.bolt <= .04) { const a = hash(++this.strikes, 3) * 2 * Math.PI; u.uSkyFlashDir.value.set(Math.cos(a), .45, Math.sin(a)).normalize(); } this.bolt = w.lightning;

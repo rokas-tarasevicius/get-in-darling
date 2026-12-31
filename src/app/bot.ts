@@ -32,7 +32,7 @@ export class Bot {
       const { leg, at } = fare.trip; return { name: `to ${leg.name} (${fare.id || 'street'} ${at})`, start: () => pilot.go(leg.pos, leg, leg.stop ? leg.heading : undefined) };
     }
     this.aboard = false; this.empty += TICK;
-    const hail = this.hails > 0 && (shift?.slot || (shift?.slots.length ?? 0) <= 1) && shift?.stage !== 'home' ? stand.offers[0] : undefined;
+    const hail = stand.early ?? (this.hails > 0 && (shift?.slot || (shift?.slots.length ?? 0) <= 1) && shift?.stage !== 'home' ? stand.offers[0] : undefined);
     if (hail) return { name: `for the hand at ${hail.plan.from.name}`, start: () => pilot.go(hail.plan.from, off(hail.plan.from), hail.plan.from.heading) };
     if (shift?.stage === 'home') { const h = game.hutPlace(); return { name: 'back to the hut', start: () => pilot.go({ edge: h.stop.edge, t: h.stop.t }, h.stop, h.stop.heading) }; }
     if (waiting) { const f = waiting.plan.from; if (v.canSkip && this.empty > 15) { this.empty = 0; game.later(); return { name: '' }; } return { name: `for ${waiting.title}`, start: () => pilot.go(f, off(f), f.heading) }; }
