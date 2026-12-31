@@ -1,4 +1,4 @@
-import{t as e}from"./worker-Jeyy-Flb.js"
+import{t as e}from"./worker-BKhcoaC9.js"
 /**
 * @license
 * Copyright 2010-2026 Three.js Authors
