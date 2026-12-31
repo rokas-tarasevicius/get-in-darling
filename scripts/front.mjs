@@ -48,6 +48,16 @@ export function route({ routes }, path, there) {
 
 /** The page's own words for the front: it says early where the heavy files come from. */
 export const early = (html, pages) => html.replace('<meta name="viewport"', `<link rel="preconnect" href="${pages.replace(/\/$/, '')}" crossorigin />\n    <meta name="viewport"`);
+/**
+ * Vercel counts the visits to the page (Web Analytics, switched on by the owner of the project): how many, from which site, country and kind of device, without cookies. Only the page on Vercel carries this, neither the
+ * copy on GitHub nor anybody's own build. What stands behind the question mark of the address is not sent, our own test browsers are not counted, and whoever has `va-disable` in the storage of the page is not either.
+ */
+export const withVisits = (html) => html.replace('</head>', `  <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      window.va('beforeSend', function (e) { try { if (navigator.webdriver || localStorage.getItem('va-disable')) return null; } catch (_) { /* no storage, then count */ } return Object.assign({}, e, { url: e.url.split(/[?#]/)[0] }); });
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>`);
 /** Writes the folder that `vercel deploy --prebuilt` takes. `files`: path → text or bytes. */
 export function write(folder, config, files) { const out = join(folder, '.vercel/output'), put = (to, body) => { mkdirSync(join(to, '..'), { recursive: true }); writeFileSync(to, body); }; put(join(out, 'config.json'), `${JSON.stringify(config, null, 2)}\n`); for (const [f, body] of Object.entries(files)) put(join(out, 'static', f), body); return join(out, 'static'); }
 

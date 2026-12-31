@@ -130,7 +130,7 @@ npm run numbers     # counts what is in the game
 
 Three folders are too heavy for this branch: the photographs of walls (`textures/skins`) and of the road (`textures/floor`), and the voices (`audio/voice`). They are on the branch `site`, which holds the finished game. Without them houses and roads are drawn, and people talk in subtitles. To have them too, copy them from `site/` on that branch into `public/`.
 
-It is TypeScript with [three.js](https://threejs.org/) and shaders of its own, [Preact](https://preactjs.com/) for the interface and [ink](https://www.inklestudios.com/ink/) for the stories. There is no server behind it, and nothing you do in it is sent anywhere. The simulation knows nothing about pictures, so a program can drive whole shifts without a screen and find out what gets stuck.
+It is TypeScript with [three.js](https://threejs.org/) and shaders of its own, [Preact](https://preactjs.com/) for the interface and [ink](https://www.inklestudios.com/ink/) for the stories. There is no server behind it, and nothing you do in the game is sent anywhere. The page itself counts visits with Vercel's Web Analytics: how many, from which site, country and kind of device, without cookies. The simulation knows nothing about pictures, so a program can drive whole shifts without a screen and find out what gets stuck.
 
 Some comments name `npm run release` or a tool that is not here. Those belong to our own publishing and to the queues the agents worked from. The game does not need them.
 

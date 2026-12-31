@@ -54,6 +54,7 @@ export function Credits({ onLeave, next }: { onLeave?: () => void; next?: string
       <p class="credits-lead">{NAME} is a game about a city and the people who drive it. The streets are real. The passengers are invented. Any resemblance to somebody you have had in the back of your cab is their problem.</p>
       {next && <div class="credits-on"><p class="credits-end">Be lucky.</p><Press class="photo-names" first data-read="" onPress={leave}>{next}</Press></div>}
       <p class="credits-lead">Made by fans of London. Not connected with, or approved by, Transport for London, LEVC or any other business you drive past. Names and marks belong to their owners.</p>
+      {location.hostname.endsWith('.vercel.app') && <p class="credits-lead">Visits to this page are counted by Vercel, without cookies. What you do in the game stays in your browser.</p>}
       <section class="credits-map"><h2>London on the map</h2>
         <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, under the Open Database Licence (ODbL 1.0).</p>
         <p>Contains OS data © Crown copyright and database right 2026. Ordnance Survey and Environment Agency data contain public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0 (OGL v3)</a>.</p>
