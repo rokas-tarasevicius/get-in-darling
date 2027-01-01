@@ -33,9 +33,9 @@ export class MapEdge {
   }
   private find(): Gate[] {
     const f = this.ring, out: Gate[] = []; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < f.length; i += 2) { x0 = Math.min(x0, f[i]); x1 = Math.max(x1, f[i]); z0 = Math.min(z0, f[i + 1]); z1 = Math.max(z1, f[i + 1]); }
-    for (const { pts: p, width } of this.map.graph.edges) for (let i = 3; i < p.length; i += 3) {
+    for (const e of this.map.graph.edges) for (let i = 3, p = e.line ?? e.pts; i < p.length; i += 3) {
       const ax = p[i - 3], az = p[i - 1], bx = p[i], bz = p[i + 2]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1) continue;
-      for (const t of crossings(f, ax, az, bx, bz)) if (t > 0) out.push({ x: ax + (bx - ax) * t, y: p[i - 2] + (p[i + 1] - p[i - 2]) * t, z: az + (bz - az) * t, half: width / 2 + 4 });
+      for (const t of crossings(f, ax, az, bx, bz)) if (t > 0) out.push({ x: ax + (bx - ax) * t, /* Asked for when somebody is right there: they are all round the town, and the ground may still be on its way. */ get y() { return e.pts[i - 2] + (e.pts[i + 1] - e.pts[i - 2]) * t; }, z: az + (bz - az) * t, half: e.width / 2 + 4 });
     }
     return out;
   }

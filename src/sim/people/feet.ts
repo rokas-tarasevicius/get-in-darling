@@ -26,7 +26,7 @@ export class Feet {
   private readonly hit: GroundHit = { y: 0, nx: 0, ny: 1, nz: 0, surface: 0, edge: -1 };
 
   constructor(private readonly map: SimMap) {
-    for (const e of map.graph.edges) if (e.bridge || e.layer !== 0) for (let i = 0; i < e.pts.length; i += 3) for (const a of [-14, 14]) for (const b of [-14, 14]) this.decks.add(keyOf(Math.floor((e.pts[i] + a) / SIZE), Math.floor((e.pts[i + 2] + b) / SIZE)));
+    for (const e of map.graph.edges) if (e.bridge || e.layer !== 0) { const p = e.line ?? e.pts; for (let i = 0; i < p.length; i += 3) for (const a of [-14, 14]) for (const b of [-14, 14]) this.decks.add(keyOf(Math.floor((p[i] + a) / SIZE), Math.floor((p[i + 2] + b) / SIZE))); }
     const p = map.plinths ?? []; for (let q = 0; q < p.length; q += 3) for (let i = Math.floor(p[q + 1]! / N); i <= Math.floor(p[q + 2]! / N); i++) { const k = keyOf(i, Math.floor(p[q]! / N)), l = this.plinths.get(k); if (l) l.push(q); else this.plinths.set(k, [q]); }
   }
 

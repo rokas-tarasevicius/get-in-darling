@@ -19,3 +19,10 @@ export function controlsFrom(s: Pick<Settings, 'keys' | 'pads' | 'sensitivity' |
 }
 /** A store with exactly that in it. Nothing is written back: the settings screen is the only place where controls are changed. */
 export const heldKeys = (s: Settings): Pick<Storage, 'getItem' | 'setItem'> => { const text = JSON.stringify(controlsFrom(s)); return { getItem: () => text, setItem: () => undefined }; };
+
+/** The keys that are down, from the first moment of the page on, whoever they were meant for: a foot that went down while the menu still had the keys is down all the same when the drive begins. */
+export function watchKeys(on: Pick<Window, 'addEventListener'> = window): { down(): string[] } {
+  const down = new Set<string>(), press = (e: KeyboardEvent): void => { if (!e.ctrlKey && !e.metaKey && !e.altKey) down.add(e.code); }, lift = (e: KeyboardEvent): void => { down.delete(e.code); if (e.key === 'Meta') down.clear(); /* macOS never says that a key went up while Command was down */ }, all = (e: Event): void => { if (e.type !== 'blur' || e.target === on) down.clear(); /* on its way down the window also hears the button that was clicked lose its focus */ };
+  on.addEventListener('keydown', press, true); on.addEventListener('keyup', lift, true); for (const k of ['blur', 'visibilitychange', 'contextmenu' /* a menu of the browser swallows what is let go under it */] as const) on.addEventListener(k, all, true);
+  return { down: () => [...down] };
+}

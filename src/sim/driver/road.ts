@@ -20,8 +20,8 @@ const CELL = 24, linesOf = new WeakMap<SimMap, Map<number, StopLine[]>>(), cell 
 const stopLines = (map: SimMap): Map<number, StopLine[]> => {
   let by = linesOf.get(map); if (by) return by; linesOf.set(map, (by = new Map())); const { edges, lanes } = map.graph;
   for (const l of lanes) {
-    const lit = l.links.filter((k) => k.signal >= 0), p = l.pts, n = p.length, e = edges[l.edge]; if (!lit.length) continue;
-    const line: StopLine = { x: p[n - 3], y: p[n - 2], z: p[n - 1], heading: headingOf(p[n - 3] - p[n - 6], p[n - 1] - p[n - 4]), half: e.width / Math.max(1, e.lanesFwd + e.lanesBack) / 2 + 0.5, signal: lit[0].signal, phases: [...new Set(lit.flatMap((k) => k.phases))] }, key = cell(line.x, line.z), at = by.get(key); if (at) at.push(line); else by.set(key, [line]);
+    const lit = l.links.filter((k) => k.signal >= 0), p = l.line ?? l.pts, n = p.length, e = edges[l.edge]; if (!lit.length) continue;
+    const line: StopLine = { x: p[n - 3], /* They are all over town, and the ground there may still be on its way. */ get y() { return l.pts[n - 2]; }, z: p[n - 1], heading: headingOf(p[n - 3] - p[n - 6], p[n - 1] - p[n - 4]), half: e.width / Math.max(1, e.lanesFwd + e.lanesBack) / 2 + 0.5, signal: lit[0].signal, phases: [...new Set(lit.flatMap((k) => k.phases))] }, key = cell(line.x, line.z), at = by.get(key); if (at) at.push(line); else by.set(key, [line]);
   }
   return by;
 };
@@ -71,8 +71,8 @@ export const offMap = (map: SimMap): ReadonlySet<number> => {
   // Asked for the first time in the middle of a drive, and there are tens of thousands of roads: the fence is sorted into bands from north to south, and a road looks only at those it lies in.
   const BAND = 64, bands = new Map<number, number[]>(), bandOf = (z: number): number => Math.floor(z / BAND);
   for (let i = 0, k = f.length - 1; i < f.length; k = i++) for (let q = bandOf(Math.min(f[k].z, f[i].z) - CLOSE), to = bandOf(Math.max(f[k].z, f[i].z) + CLOSE); q <= to; q++) { const l = bands.get(q); if (l) l.push(i); else bands.set(q, [i]); }
-  for (const { id, pts: p } of map.graph.edges) {
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, inside = false, close = false; for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  for (const e of map.graph.edges) {
+    const { id } = e, p = e.line ?? e.pts; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, inside = false, close = false; for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     for (const i of bands.get(bandOf(p[2])) ?? []) { const a = f[i ? i - 1 : f.length - 1], b = f[i]; if (b.z > p[2] !== a.z > p[2] && p[0] < ((a.x - b.x) * (p[2] - b.z)) / (a.z - b.z) + b.x) inside = !inside; }
     if (inside) for (let q = bandOf(z0), to = bandOf(z1); q <= to && !close; q++) for (const i of bands.get(q) ?? []) {
       const a = f[i ? i - 1 : f.length - 1], b = f[i];

@@ -60,6 +60,12 @@ class Rig extends Batches {
 
 export { standIns } from './batch';
 
+/** Pictures go past `fetch`, so they have to be asked for where they really stand. */
+const maps = () => ({ loadAsync: (path: string) => new TextureLoader().loadAsync(addressOf(new URL(import.meta.env.BASE_URL, document.baseURI).href, path)) });
+const readCab = () => Promise.all([
+  Promise.all([0,1,2].map(i => readModel('cab', i))), maps().loadAsync('textures/first/surface.webp'), maps().loadAsync('models/vehicles/tyre.webp'), maps().loadAsync('models/vehicles/screens.webp'), maps().loadAsync('models/vehicles/cab-shadow.png'),
+]);
+
 export class CabView implements SimView {
   readonly root = new Group();
   private levels: Rig[] = [];
@@ -141,15 +147,7 @@ export class CabView implements SimView {
 
   load() { return this.loading ??= this.prepare(); }
   private async prepare() {
-    // Pictures go past `fetch`, so they have to be asked for where they really stand.
-    const maps = new TextureLoader().setPath(addressOf(new URL(import.meta.env.BASE_URL, document.baseURI).href, 'models/vehicles/'));
-    const [models, mask, tyre, screens, shade] = await Promise.all([
-      Promise.all([0,1,2].map(i => readModel('cab', i))),
-      maps.loadAsync('surface.webp'),
-      maps.loadAsync('tyre.webp'),
-      maps.loadAsync('screens.webp'),
-      maps.loadAsync('cab-shadow.png'),
-    ]);
+    const [models, mask, tyre, screens, shade] = await readCab();
     if (this.disposed) { models.forEach(disposeModel); [mask, tyre, screens, shade].forEach(t => t.dispose()); return; }
     this.contacts = new Contacts(this.city, shade, [2 * print[0], 2 * print[1]]);
     this.street = new Street(this.city);
@@ -165,6 +163,11 @@ export class CabView implements SimView {
     this.plates = new Plates(this.city, PLATE, name => this.node(name)); this.levels[0].model.add(this.plates.root);
     this.city.add(this.root);
     void this.seat();
+  }
+  /** The front page is up: the grain of the paint takes the place of its small copy. */
+  async rest() {
+    await this.loading; const { surface } = this; if (!surface) return;
+    try { const grain = await maps().loadAsync('models/vehicles/surface.webp'); if (this.surface === surface && !this.disposed) { await grain.image.decode?.(); surface.regrain(grain.image); } grain.dispose(); } catch (e) { console.warn('The paint keeps its coarse grain', String(e)); }
   }
   /** Whoever sits in the cab: 3 MB that the front page does not wait for. They are the first to come once it is open, long before anybody gets in. */
   private async seat() {

@@ -31,7 +31,7 @@ export class Fleet {
 
   constructor(private readonly sc: Scene, private readonly driver: Driver, private readonly sight: Skyline, private readonly kerb: Kerb) {
     const e = sc.net.graph.edges; this.mx = new Float32Array(e.length); this.mz = new Float32Array(e.length);
-    e.forEach((k, i) => { const m = Math.floor(k.pts.length / 6) * 3; this.mx[i] = k.pts[m]; this.mz[i] = k.pts[m + 2]; });
+    e.forEach((k, i) => { const p = k.line ?? k.pts, m = Math.floor(p.length / 6) * 3; this.mx[i] = p[m]; this.mz[i] = p[m + 2]; });
   }
 
   id(): number { return this.nextId++; }
@@ -61,7 +61,7 @@ export class Fleet {
 
   /** Most of the traffic near the player goes the other way or across: just as much of it to see, and much less of it to sit behind. */
   private sway(edge: number, back: number): number {
-    const { cab } = this.sc.host, p = this.sc.net.graph.edges[edge].pts, m = Math.max(3, Math.floor(p.length / 6) * 3), dx = p[m] - p[m - 3], dz = p[m + 2] - p[m - 1], l = Math.hypot(dx, dz) || 1, fx = Math.sin(cab.heading), fz = -Math.cos(cab.heading), same = ((dx * fx + dz * fz) / l) * (back ? -1 : 1);
+    const { cab } = this.sc.host, road = this.sc.net.graph.edges[edge], p = road.line ?? road.pts, m = Math.max(3, Math.floor(p.length / 6) * 3), dx = p[m] - p[m - 3], dz = p[m + 2] - p[m - 1], l = Math.hypot(dx, dz) || 1, fx = Math.sin(cab.heading), fz = -Math.cos(cab.heading), same = ((dx * fx + dz * fz) / l) * (back ? -1 : 1);
     const ex = this.mx[edge] - cab.x, ez = this.mz[edge] - cab.z, on = ex * fx + ez * fz, off = Math.abs(-ex * fz + ez * fx); if (on < -40 || off > 45 + on * 0.15) return 1; return same > 0.6 ? 0.2 : same < -0.6 ? 1.6 : 1.1;
   }
 

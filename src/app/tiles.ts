@@ -1,6 +1,7 @@
 import { TILE, tileKey, tileOf, type MapManifest, type SimMap, type TileData } from '../contracts';
 import { parseTile, type MapSource } from '../map';
 import beyond from '../map/beyond.json';
+import { inSight } from '../view/city/sight';
 import type { TileDone, TileJob } from './tile-worker';
 
 /** Tiles come from the network on this thread, where downloads are watched, and are unpacked on another. Without a worker it still works, only less smoothly. */
@@ -46,9 +47,12 @@ export function streetFiles(manifest: MapManifest, files: MapSource, unpacker: U
 }
 const whole = (b: ArrayBuffer | Uint8Array): ArrayBuffer => (b instanceof ArrayBuffer ? b : (b.slice().buffer as ArrayBuffer));
 
-/** What has to be there to build the streets within `radius` metres of a point: those tiles, `near`, and the ones around them, whose walls stand against theirs. Nearest first. */
-export function firstTiles(manifest: MapManifest, x: number, z: number, radius: number): { path: string; bytes: number; near: boolean }[] {
+/** The small files of the skyline that a picture from this point shows, until its streets are there in full. Their sizes are only known to the release: a handful of kilobytes each. */
+export const firstPlain = (manifest: MapManifest, x: number, z: number, look: number, slim = SLIM, to = 900): { path: string; bytes: number }[] => (slim ? manifest.tiles.filter(({ i, j }) => { const d = Math.hypot(Math.max(i * TILE - x, 0, x - (i + 1) * TILE), Math.max(j * TILE - z, 0, z - (j + 1) * TILE)); return d < to && inSight(i, j, x, z, look); }).map(({ i, j }) => ({ path: `map/plain/${i}_${j}.blt`, bytes: 6000 })) : []);
+
+/** What has to be there to build the streets within `radius` metres of a point: those tiles, `near`, and the ones around them, whose walls stand against theirs. Nearest first. `look`: the one way the first pictures look, where that is known; what is not in sight then comes behind the front page. */
+export function firstTiles(manifest: MapManifest, x: number, z: number, radius: number, look?: number): { path: string; bytes: number; near: boolean }[] {
   const gap = (v: number, i: number): number => Math.max(i * TILE - v, 0, v - (i + 1) * TILE), far = (i: number, j: number): number => Math.hypot(gap(x, i), gap(z, j)), ci = tileOf(x), cj = tileOf(z), n = Math.ceil(radius / TILE) + 2;
-  const near = (i: number, j: number): boolean => far(i, j) < radius, beside = (i: number, j: number): boolean => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => near(i + a, j + b)));
+  const near = (i: number, j: number): boolean => far(i, j) < radius && (look === undefined || inSight(i, j, x, z, look)), beside = (i: number, j: number): boolean => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => near(i + a, j + b)));
   return manifest.tiles.filter(({ i, j }) => Math.abs(i - ci) <= n && Math.abs(j - cj) <= n && beside(i, j)).sort((a, b) => far(a.i, a.j) - far(b.i, b.j)).map(({ i, j, bytes }) => ({ path: `map/tiles/${i}_${j}.blt`, bytes, near: near(i, j) }));
 }

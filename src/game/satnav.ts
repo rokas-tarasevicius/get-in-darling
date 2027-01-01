@@ -9,7 +9,7 @@ const WEATHER: Partial<Record<WeatherPreset, number>> = { rain: 1.06, storm: 1.1
 export interface Said { /** Real seconds, or null when it cannot find a road there. */ seconds: number | null; metres: number }
 export function satnavSeconds(map: SimMap, legs: Leg['pos'][], clock: Pick<Clock, 'minutes' | 'weekday'>, weather: WeatherPreset): Said {
   let s = KERB, m = 0;
-  for (let i = 1; i < legs.length; i++) { const r = map.graph.route(legs[i - 1], legs[i], 'car') ?? map.graph.route(legs[i - 1], legs[i], 'cab'); if (!r) return { seconds: null, metres: 0 }; s += r.seconds; m += r.length; }
+  for (let i = 1; i < legs.length; i++) { const r = map.graph.route(legs[i - 1], legs[i], 'car', { flat: true }) ?? map.graph.route(legs[i - 1], legs[i], 'cab', { flat: true }); if (!r) return { seconds: null, metres: 0 }; s += r.seconds; m += r.length; }
   return { seconds: s * traffic(clock) * (WEATHER[weather] ?? 1), metres: m };
 }
 export interface Comparison extends Said { yours: number; won: boolean; /** Its last word, unless the ride has a better one. */ note: string }

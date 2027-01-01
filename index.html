@@ -62,9 +62,9 @@
         var old = 'This browser is older than the cab. Chrome, Edge, Firefox or Safari from the last few years will do it.';
         function dated(e) { return e && e.name === 'SyntaxError'; } // it cannot even read the program
         addEventListener('bl-load-failed', function (e) { waiting = !dated(e.detail); say(waiting ? 'Part of the game didn’t arrive. Check your connection and try again.' : old); });
-        addEventListener('error', function (e) { if (dated(e.error)) say(old); else if (e.target && e.target.tagName === 'SCRIPT') { waiting = true; say('The line went dead before we had even set off. Check your connection, then turn the key again.'); } }, true);
+        addEventListener('error', function (e) { if (dated(e.error)) say(old); else if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module' /* ours: whoever blocks the counter of visits can drive all the same */) { waiting = true; say('The line went dead before we had even set off. Check your connection, then turn the key again.'); } }, true);
         // Back on the line: nobody has to press anything.
-        addEventListener('online', function () { if (waiting) location.reload(); });
+        addEventListener('online', function () { if (waiting && document.getElementById('hello')) location.reload(); });
         addEventListener('load', function () { if (!('noModule' in HTMLScriptElement.prototype)) say(old); });
       })();
     </script>

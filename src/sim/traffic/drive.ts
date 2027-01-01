@@ -63,7 +63,7 @@ export class Driver {
   private awkward(k: LaneLink): boolean {
     const known = this.swings.get(k.id); if (known !== undefined) return !known;
     // Only what is close enough for somebody to drive soon is worth trying.
-    const { cab } = this.sc.host; if (!this.asked.has(k.id) && Math.abs(k.pts[0] - cab.x) < 420 && Math.abs(k.pts[2] - cab.z) < 420) { this.asked.add(k.id); this.doubts.push(k); } return false;
+    const { cab } = this.sc.host; if (!this.asked.has(k.id) && Math.abs((k.line ?? k.pts)[0] - cab.x) < 420 && Math.abs((k.line ?? k.pts)[2] - cab.z) < 420) { this.asked.add(k.id); this.doubts.push(k); } return false;
   }
   /** Tries out one turn, with a car and with a lorry. Called now and then, so that nobody notices the work. */
   tryBend(): void { const k = this.doubts.pop(); if (k) { this.turnable(k); this.sc.net.fits(k); this.sc.net.look(k); } }

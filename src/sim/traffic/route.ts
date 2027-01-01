@@ -46,9 +46,9 @@ export class Router {
 
   /** Lanes from lane `a` to directed edge `goal`, both ends included. Two neighbours in a row mean a change of lane. Null if there is no way within `limit` lanes. */
   find(a: number, goal: number, style: Style, priv: boolean, limit = 2600): number[] | null {
-    const { net, best, from, mark } = this, { lanes, edges } = this.map.graph, st = ++this.stamp, gp = edges[Math.max(0, goal) >> 1].pts, gx = gp[0], gz = gp[2], pull = goal < 0 ? 0 : 1 / 13;
+    const { net, best, from, mark } = this, { lanes, edges } = this.map.graph, st = ++this.stamp, ge = edges[Math.max(0, goal) >> 1], gp = ge.line ?? ge.pts, gx = gp[0], gz = gp[2], pull = goal < 0 ? 0 : 1 / 13;
     this.heap.length = this.keys.length = 0; best[a] = 0; from[a] = -1; mark[a] = st; this.push(a, 0);
-    const reach = (t: number, g: number, via: number): void => { if (mark[t] === st && g >= best[t]) return; mark[t] = st; best[t] = g; from[t] = via; const p = lanes[t].pts, m = p.length - 3; this.push(t, g + Math.hypot(p[m] - gx, p[m + 2] - gz) * pull); };
+    const reach = (t: number, g: number, via: number): void => { if (mark[t] === st && g >= best[t]) return; mark[t] = st; best[t] = g; from[t] = via; const p = lanes[t].line ?? lanes[t].pts, m = p.length - 3; this.push(t, g + Math.hypot(p[m] - gx, p[m + 2] - gz) * pull); };
     for (let n = 0; this.heap.length && n < limit; n++) {
       const id = this.pop(), l = lanes[id], d = net.dirId(l); if (d === goal) return this.unwind(id);
       const g = best[id];

@@ -38,16 +38,18 @@ function locate(base: SimMap): Site[] {
     }
     let best = row.bearing == null ? 32 : 140, edge, at = 0;
     for (const e of street) {
-      const q = project(e.pts, row.x, row.z);
+      const q = project(e.line ?? e.pts, row.x, row.z);
       if (q.dist < best) { best = q.dist; edge = e; at = q.t; }
     }
     if (!edge) continue; // local fixtures can cover only part of town
-    const p = along(edge.pts, at), lane = row.road === 'one-lane' ? edge.width / Math.max(1, edge.lanesFwd) : 0;
+    const road = edge, on = at, p = along(road.line ?? road.pts, on), lane = row.road === 'one-lane' ? edge.width / Math.max(1, edge.lanesFwd) : 0;
     const width = row.width ?? edge.width - lane, depth = row.depth ?? 1.1, offset = row.offset ?? lane / 2;
     const x = row.bearing == null ? p.x - p.dz * offset : row.x;
     const z = row.bearing == null ? p.z + p.dx * offset : row.z;
     // Fixed pitches may lie well down a pedestrian street beyond its last graph edge.
-    const y = row.y ?? (row.model === 'market-stall' ? base.ground(x, z, p.y).y : p.y);
+    // How high it stands is looked up when somebody comes near: these are all over town, and the ground may still be on its way.
+    let height = row.y; const high = (): number => { if (height === undefined) { const y = along(road.pts, on).y; height = row.model === 'market-stall' ? base.ground(x, z, y).y : y; } return height; };
+    let reach = 0; if (row.y === undefined) for (let q = road.line ?? road.pts, k = 0; k < q.length; k += 3) reach = Math.max(reach, Math.hypot(q[k] - x, q[k + 2] - z));
     const heading = row.bearing == null ? Math.atan2(p.dx, -p.dz) : row.bearing * Math.PI / 180;
     const sin = Math.sin(heading), cos = Math.cos(heading);
     const ring = new Float32Array(8), xs = [], zs = [];
@@ -56,8 +58,8 @@ function locate(base: SimMap): Site[] {
       xs.push(ring[2*k] = x + cos * across + sin * on);
       zs.push(ring[2*k+1] = z + sin * across - cos * on);
     }
-    const solid: Solid = { id: -1000 - out.length, kind: 'railing', temporary: true, ring, minX: Math.min(...xs), minZ: Math.min(...zs), maxX: Math.max(...xs), maxZ: Math.max(...zs), minY: y - .5, maxY: y + 1.3 };
-    out.push({ ...row, vehicle: row.vehicle as StreetPiece['vehicle'], x, y, z, heading, width, depth, offset, label: row.label ?? '',
+    const solid: Solid = { id: -1000 - out.length, kind: 'railing', temporary: true, ring, minX: Math.min(...xs), minZ: Math.min(...zs), maxX: Math.max(...xs), maxZ: Math.max(...zs), get minY() { return high() - .5; }, get maxY() { return high() + 1.3; } };
+    out.push({ ...row, vehicle: row.vehicle as StreetPiece['vehicle'], x, get y() { return high(); }, z, reach, heading, width, depth, offset, label: row.label ?? '',
       start: row.start ? date(row.start) : 0, end: row.end ? date(row.end) : Infinity,
       road: row.road as StreetPiece['road'], edge: edge.id, edges: row.wholeStreet ? street.map(e => e.id) : [edge.id], solid });
   }

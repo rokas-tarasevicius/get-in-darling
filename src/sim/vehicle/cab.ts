@@ -121,7 +121,7 @@ export class Cab {
   private laneSpot(x: number, z: number, h: number, reach: number, ok?: (s: Spot) => boolean, level?: number, from = 0): Spot | null {
     const g = this.env.map.graph, all: (Spot & { score: number })[] = [];
     for (const l of g.lanes) {
-      const p = l.pts, e = g.edges[l.edge]; if (!(l.dir === 1 ? e.cab : e.cabBack) || Math.abs(p[0] - x) > reach + l.length || Math.abs(p[2] - z) > reach + l.length) continue;
+      const at = l.line ?? l.pts, e = g.edges[l.edge]; if (!(l.dir === 1 ? e.cab : e.cabBack) || Math.abs(at[0] - x) > reach + l.length || Math.abs(at[2] - z) > reach + l.length) continue; const p = l.pts;
       for (let i = 3; i < p.length; i += 3) {
         const dx = p[i] - p[i - 3], dz = p[i + 2] - p[i - 1], n = Math.hypot(dx, dz); if (n < 0.01) continue; const lh = Math.atan2(dx, -dz), turn = 2.5 * (1 - Math.cos(lh - h)), close = clamp(((x - p[i - 3]) * dx + (z - p[i - 1]) * dz) / (n * n), 0, 1);
         for (let k = 0, s = close; k <= Math.ceil(n / 5) && s <= 1; s = k++ / Math.ceil(n / 5)) { const px = p[i - 3] + dx * s, pz = p[i - 1] + dz * s, d = Math.hypot(px - x, pz - z); if (d < reach && d >= from) { const y = p[i - 2] + (p[i + 1] - p[i - 2]) * s; all.push({ x: px, y, z: pz, h: lh, score: d + turn + (level === undefined ? 0 : 1.5 * Math.abs(y - level)) }); } if (!ok) break; }

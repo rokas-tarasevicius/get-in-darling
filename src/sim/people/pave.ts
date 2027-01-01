@@ -1,4 +1,5 @@
-import type { RoadEdge, SimMap } from '../../contracts';
+import type { MapArrival, RoadEdge, SimMap } from '../../contracts';
+import { along } from '../../map/line';
 import { Path, clamp, pathPoint } from '../traffic/geom';
 import type { CrossingInfo, Net } from '../traffic/net';
 import { hash01 } from '../traffic/rng';
@@ -42,8 +43,8 @@ export class Pave {
   constructor(private readonly map: SimMap, private readonly net: Net, private readonly feet: Feet) {
     this.edges = [...map.graph.edges, ...(map.walks ?? [])];
     for (const e of this.edges) {
-      if (e.tunnel || e.layer < 0) continue; let last = -1;
-      for (let i = 0; i < e.pts.length; i += 3) { const k = this.key(e.pts[i], e.pts[i + 2], 48); if (k === last) continue; last = k; const l = this.edgeCells.get(k); if (!l) this.edgeCells.set(k, [e.id]); else if (l[l.length - 1] !== e.id) l.push(e.id); }
+      if (e.tunnel || e.layer < 0) continue; const at = e.line ?? e.pts; let last = -1;
+      for (let i = 0; i < at.length; i += 3) { const k = this.key(at[i], at[i + 2], 48); if (k === last) continue; last = k; const l = this.edgeCells.get(k); if (!l) this.edgeCells.set(k, [e.id]); else if (l[l.length - 1] !== e.id) l.push(e.id); }
     }
     for (const c of net.crossings) if (c.id < OWN) { const l = this.official.get(c.edge); if (l) l.push(c); else this.official.set(c.edge, [c]); }
   }
@@ -59,7 +60,7 @@ export class Pave {
 
   /** One small piece of building work, nearest first. Returns false when everything within `r` metres is done. */
   tend(x: number, z: number, r: number): boolean {
-    if (this.nodes.length) { this.join(this.nodes.pop()!); return true; }
+    if (this.nodes.length) { const n = this.nodes.pop()!; if (this.ready(n)) this.join(n); else this.later.push(n); return true; }
     if (this.plans.length) { this.lay(this.plans.pop()!); return true; }
     if ((--this.rest < 0 && Math.hypot(x - this.ax, z - this.az) > 12) || (!this.wanted.length && this.ax === Infinity)) this.survey(x, z, r);
     const id = this.wanted.pop(); if (id === undefined) return false;
@@ -69,12 +70,24 @@ export class Pave {
   fill(x: number, z: number, r: number): void { this.ax = Infinity; this.wanted.length = 0; while (this.tend(x, z, r)); }
 
   private survey(x: number, z: number, r: number): void {
-    this.ax = x; this.az = z; this.rest = 10; const seen = new Set<number>(), list: { id: number; d: number }[] = [], e = this.edges;
+    this.ax = x; this.az = z; this.rest = 10; this.nodes.push(...this.later.splice(0)); const seen = new Set<number>(), list: { id: number; d: number }[] = [], e = this.edges;
     for (let i = Math.floor((x - r) / 48); i <= Math.floor((x + r) / 48); i++) for (let j = Math.floor((z - r) / 48); j <= Math.floor((z + r) / 48); j++) for (const id of this.edgeCells.get((i + 32768) * 65536 + j + 32768) ?? []) {
       if (seen.has(id) || this.kerbs.has(id)) continue; seen.add(id);
-      const p = e[id].pts; let d = Infinity; for (let k = 0; k < p.length; k += 3) d = Math.min(d, Math.hypot(p[k] - x, p[k + 2] - z)); if (d < r) list.push({ id, d });
+      const p = e[id].line ?? e[id].pts; let d = Infinity; for (let k = 0; k < p.length; k += 3) d = Math.min(d, Math.hypot(p[k] - x, p[k + 2] - z)); if (d < r && this.here(id)) list.push({ id, d });
     }
     this.wanted = list.sort((a, b) => b.d - a.d || a.id - b.id).map((k) => k.id);
+  }
+
+  /** Junctions whose streets lead on to where the map has not arrived yet. */ private readonly later: number[] = [];
+  /** Is the ground under all of a street here? A path through a park goes on for a kilometre. */
+  private here(id: number): boolean { const { arrived } = this.map; return !arrived || arrived.whole || this.around(this.edges[id], arrived); }
+  /** As far as `measure` looks: to both sides of it, and round its middle for what stands in the way. */
+  private around(e: RoadEdge, arrived: MapArrival): boolean { const p = e.line ?? e.pts, m = along(p, e.length / 2); return arrived.under(p, 32) && arrived.here(m.x, m.z, e.length / 2 + e.width / 2 + 40); }
+  /** The same for every street that `join` may want to measure. */
+  private ready(node: number): boolean {
+    if (this.map.arrived?.whole ?? true) return true; const known = (id: number): boolean => this.kerbs.has(id) || this.here(id), own = node - this.map.graph.nodes.length;
+    if (own >= 0) { const e = this.edges[this.map.graph.edges.length + (own >> 1)], at = e.line ?? e.pts, o = own & 1 ? at.length - 3 : 0; for (let i = Math.floor((at[o] - 16) / 48); i <= Math.floor((at[o] + 16) / 48); i++) for (let j = Math.floor((at[o + 2] - 16) / 48); j <= Math.floor((at[o + 2] + 16) / 48); j++) if (!(this.edgeCells.get((i + 32768) * 65536 + j + 32768) ?? []).every(known)) return false; return true; }
+    for (const a of this.arms(node)) for (const side of [0, 1] as const) { let h = this.facing({ e: a.e, side, end: a.end }); for (let n = 0; h && n < 5; n++) { if (!known(h.e.id)) return false; h = this.facing({ e: h.e, side: h.side, end: other(h.end) }); } } return true;
   }
 
   // ---- Pavements along an edge ----
@@ -191,7 +204,7 @@ export class Pave {
   private arms(node: number): Arm[] {
     let a = this.armsAt.get(node); if (a) return a; a = [];
     const g = this.map.graph; for (const id of new Set(g.nodes[node].edges)) {
-      const e = g.edges[id]; if (e.tunnel || e.layer < 0) continue; const p = e.pts, n = p.length;
+      const e = g.edges[id]; if (e.tunnel || e.layer < 0) continue; const p = e.line ?? e.pts, n = p.length;
       for (const end of [0, 1] as const) {
         if ((end ? e.b : e.a) !== node) continue; const o = end ? n - 3 : 0; let k = o, l = 0; // look 8 m up the road
         while (l < 8) { const j = k + (end ? -3 : 3); if (j < 0 || j >= n) break; l += Math.hypot(p[j] - p[k], p[j + 2] - p[k + 2]); k = j; }
@@ -235,9 +248,9 @@ export class Pave {
 
   /** A street for walking ends on a pavement or in a square that others walk through: from its end on to whatever strip passes there, and off that strip into it. */
   private spill(e: RoadEdge, end: 0 | 1): void {
-    const k = this.kerbs.get(e.id)!, o = end ? e.pts.length - 3 : 0, x = e.pts[o], z = e.pts[o + 2];
+    const k = this.kerbs.get(e.id)!, at = e.line ?? e.pts, o = end ? at.length - 3 : 0, x = at[o], z = at[o + 2];
     for (let i = Math.floor((x - 16) / 48); i <= Math.floor((x + 16) / 48); i++) for (let j = Math.floor((z - 16) / 48); j <= Math.floor((z + 16) / 48); j++) for (const id of this.edgeCells.get((i + 32768) * 65536 + j + 32768) ?? []) {
-      if (this.kerbs.has(id)) continue; const p = this.edges[id].pts; let d = Infinity; for (let q = 3; q < p.length; q += 3) { const ax = p[q - 3], az = p[q - 1], ux = p[q] - ax, uz = p[q + 2] - az, u = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + ux * u - x, az + uz * u - z)); } if (d < 16) this.measure(this.edges[id]);
+      if (this.kerbs.has(id)) continue; const p = this.edges[id].line ?? this.edges[id].pts; let d = Infinity; for (let q = 3; q < p.length; q += 3) { const ax = p[q - 3], az = p[q - 1], ux = p[q] - ax, uz = p[q + 2] - az, u = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + ux * u - x, az + uz * u - z)); } if (d < 16) this.measure(this.edges[id]);
     }
     for (const side of k.sides) {
       const w = side[end ? side.length - 1 : 0]; if (!w || w.ends[end]) continue; const dir = end ? 1 : -1; let best: Fork | null = null, on: Way | null = null, off = 1;
@@ -353,7 +366,7 @@ export class Pave {
    * the middle of that. In the Strand at Aldwych forty people a minute did, and the traffic never got out of each other's way.
    */
   private crossedNearby(e: RoadEdge, end: 0 | 1): boolean {
-    if (e.length > 14 && e.cls !== 'trunk' && e.cls !== 'primary') return false; const n = e.pts.length, x = end ? e.pts[n - 3] : e.pts[0], z = end ? e.pts[n - 1] : e.pts[2];
+    if (e.length > 14 && e.cls !== 'trunk' && e.cls !== 'primary') return false; const at = e.line ?? e.pts, n = at.length, x = end ? at[n - 3] : at[0], z = end ? at[n - 1] : at[2];
     for (const c of this.net.crossings) if (c.id < OWN && c.kind === 'signal' && Math.abs((c.ax + c.bx) / 2 - x) < 26 && Math.abs((c.az + c.bz) / 2 - z) < 26) return true; return false;
   }
 

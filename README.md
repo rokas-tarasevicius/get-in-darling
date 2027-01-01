@@ -39,7 +39,7 @@ The trailer and these pictures come from the game itself, but were drawn at a qu
 | **People and traffic** | Bus routes | Everybody you meet. Their bodies are Microsoft's Rocketbox figures, and 15 of the 22 kinds of vehicle are adapted from other artists' models |
 | **Voices** | | All synthetic, made from written descriptions. No real person is speaking or imitated |
 
-What is in the game was counted on 31 December 2026 with `npm run numbers`. Streets, road, buildings, lights and phone boxes are those in the area you can drive in; fronts, junctions and landmarks are those of the whole map, which goes on a little beyond it.
+What is in the game was counted on 1 January 2027 with `npm run numbers`. Streets, road, buildings, lights and phone boxes are those in the area you can drive in; fronts, junctions and landmarks are those of the whole map, which goes on a little beyond it.
 
 [What we know is wrong](docs/KNOWN-FAULTS.md) has a list of its own.
 
@@ -60,7 +60,7 @@ On a phone, hold it sideways. **Cruise** on the front page lets you drive about 
 
 It is a game for adults: people swear, drink and tell you too much. The swearing can be switched off under Settings.
 
-It needs a browser from 2023 or later and a connection. It loads about 30 MB before the front page and about 140 MB in the first ten minutes, on a phone about 60 MB. Your year is saved in your browser and nowhere else.
+It needs a browser from 2023 or later and a connection. It loads about 13 MB before the front page and about 140 MB in the first ten minutes, on a phone about 60 MB. Your year is saved in your browser and nowhere else.
 
 ## How it was built
 

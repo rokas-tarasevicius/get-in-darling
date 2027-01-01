@@ -192,7 +192,9 @@ export function mountUi(host: HTMLElement, o: { actions: UiActions; settings?: S
   let raf = 0; const idle = (t: number): void => { raf = requestAnimationFrame(idle); if (t - seen > 90) frame(0, core.sim, NOTHING); }; raf = requestAnimationFrame(idle);
 
   render(<Ctx.Provider value={core}><App /></Ctx.Provider>, root);
-  const wear = (): void => applyMaterials(root); 'requestIdleCallback' in window ? requestIdleCallback(wear, { timeout: 400 }) : setTimeout(wear, 60);
+  // Paper, bricks and chalk are on none of the first pages. Whoever builds the street has this thread to himself until it stands, or until somebody opens a sheet that is made of them.
+  let worn = false; const wear = (): void => { if (worn) return; worn = true; const steps = applyMaterials(root), step = (): void => { if (!steps.next().done) quiet(step); }; step(); }, quiet = (f: () => void): void => { 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 60); };
+  off.push(effect(() => { const made = state.loading.value.ready || state.sheets.value.length > 0 || !['title', 'drive'].includes(state.screen.value); if (made) wear(); }));
 
   let kept = initial, temporaryQuiet = query.has('quiet');
   off.push(effect(() => {

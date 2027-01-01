@@ -33,14 +33,16 @@ export class Goals {
   private chase(dt: number): void {
     if (!this.goals.some((g) => g.kind === 'lose-tail') || this.s.lost || (this.again += dt) < 4) return; this.again = 0;
     const v = this.world.vehicles.find((x) => x.id === this.s.vehicle), c = this.world.cab; if (!v) return; const d = Math.hypot(v.x - c.x, v.z - c.z); if (d < 42 && Math.abs(v.speed) > 0.5) return;
-    const r = this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, { x: c.x, y: c.y, z: c.z }, 'car', { heading: v.heading }) ?? this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, { x: c.x, y: c.y, z: c.z }, 'cab'); if (!r || r.length < 25) return;
+    const r = this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, { x: c.x, y: c.y, z: c.z }, 'car', { heading: v.heading }) ?? this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, { x: c.x, y: c.y, z: c.z }, 'cab'); if (!r || r.length < 25 || !this.laid(r.pts)) return;
     const { kind, x, z, heading } = v; this.world.removeVehicle(v.id); this.s.vehicle = this.world.spawnVehicle({ kind, x, z, heading, route: r.pts, pace: 11, vacant: kind === 'cab' });
   }
+  /** Whoever is sent down a road needs the ground under all of it. In the first seconds of a drive some may still be on its way. */
+  private laid(line: ArrayLike<number>): boolean { return this.world.map.arrived?.under(line) ?? true; }
   /** The van to follow, or the car behind. Sent out once we are moving. */
   private send(): void {
     const g = this.goals.find((x) => x.kind === 'follow' || x.kind === 'lose-tail'), r = this.trip.route;
     if (!g || !r || this.s.vehicle >= 0 || this.s.lost || r.length < 120) return;
-    const c = this.world.cab, follow = g.kind === 'follow', p = follow ? this.onwards(r.pts, this.trip.at) : r.pts, n = p.length / 3;
+    const c = this.world.cab, follow = g.kind === 'follow', p = follow ? this.onwards(r.pts, this.trip.at) : r.pts, n = p.length / 3; if (!this.laid(p)) return;
     let i = 0, run = 0; if (follow) while (i < n - 2 && run < this.trip.along + 32) { i++; run += Math.hypot(p[i * 3] - p[i * 3 - 3], p[i * 3 + 2] - p[i * 3 - 1]); }
     const asked = 'vehicle' in g ? g.vehicle ?? '' : '', kind = (KINDS.includes(asked) ? asked : 'car') as VehicleKind, x = follow ? p[i * 3] : c.x - Math.sin(c.heading) * 26, z = follow ? p[i * 3 + 2] : c.z + Math.cos(c.heading) * 26;
     this.s.vehicle = this.world.spawnVehicle({ kind, x, z, heading: c.heading, route: p.slice(i * 3), ...(follow ? this.ahead(g) : { pace: 10.5, vacant: kind === 'cab' }) });
@@ -71,7 +73,7 @@ export class Goals {
     if (Math.hypot(w.x - end.x, w.z - end.z) < 60 || Math.hypot(w.x - trip.leg.x, w.z - trip.leg.z) < 60) return;
     const v = this.world.vehicles.find((x) => x.id === this.s.vehicle); if (!v || Math.abs(v.speed) > 0.5 || Math.hypot(v.x - w.x, v.z - w.z) > 22) return;
     const r = this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, trip.leg.pos, 'cab', { heading: v.heading }) ?? this.world.map.graph.route({ x: v.x, y: v.y, z: v.z }, trip.leg.pos, 'cab'); if (!r) return;
-    const { kind, x, z, heading } = v, route = this.onwards(r.pts, trip.at); if (this.world.sendVehicle?.(v.id, route)) { this.s.waits = { x: route[route.length - 3], z: route[route.length - 1] }; return; } this.world.removeVehicle(v.id); this.s.vehicle = this.world.spawnVehicle({ kind, x, z, heading, route, ...this.ahead(this.goals.find((g) => g.kind === 'follow')) }); this.s.waits = { x: route[route.length - 3], z: route[route.length - 1] };
+    const { kind, x, z, heading } = v, route = this.onwards(r.pts, trip.at); if (!this.laid(route)) return; if (this.world.sendVehicle?.(v.id, route)) { this.s.waits = { x: route[route.length - 3], z: route[route.length - 1] }; return; } this.world.removeVehicle(v.id); this.s.vehicle = this.world.spawnVehicle({ kind, x, z, heading, route, ...this.ahead(this.goals.find((g) => g.kind === 'follow')) }); this.s.waits = { x: route[route.length - 3], z: route[route.length - 1] };
   }
   /** Ten times a second while they are aboard. */
   step(dt: number, waiting: boolean): void {

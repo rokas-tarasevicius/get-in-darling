@@ -23,6 +23,7 @@ import { Pool, Scribe } from './pool';
 import type { TileSource } from './source';
 import { RoadCut } from './setpieces/cuts';
 import { Veil, type Block } from './veil';
+import { inSight } from './sight';
 
 export function toGeometry(m: Sent): BufferGeometry {
   const b = new BufferGeometry(), [x, y, z, r] = m.ball;
@@ -84,6 +85,7 @@ export class CityTiles {
     this.pool = new Pool(set.workers, source); setPage(lib.page); const at = (folder: string): string => addressOf(new URL(base, location.href).href, folder); this.wear = new Wear(r, set.wear, at('textures/skins/'), `${base}basis/`); this.floor = new Floor(r, set.floor, at('textures/floor/'), (url) => this.wear.open(url)); this.scribe = new Scribe(`${base}fonts/signs/`, at('textures/signs/')); this.ready = lib.index.then(() => this.pool.all({ do: 'init', kept: marksHere(), rooms: lib.rooms.map((x) => ({ kind: x.kind, avg: x.avg })), print: lib.print, fronts: at('map/fronts/'), signs: at('textures/signs/'), skins: set.wear.layers ? at('textures/skins/') : '', floor: set.floor.mb ? at('textures/floor/') : '', page: lib.page }));
     this.mats = Object.fromEntries((['near', 'mid', 'far', 'plain', 'ground', 'decal', 'prop', 'tree'] as const).map((v) => [v, cityMaterial(v, slots.uniform)])) as typeof this.mats; this.veil = new Veil(r);
     this.distance = new Distance(this.group, this.mats.plain, at('map/distance.blt'), (m) => toGeometry({ ...m, ball: [0, 0, 0, 1], box: [0, 0, 0, 1, 1, 0] }));
+    void this.distance.ready.then(() => { for (const [k, o] of this.outer) if (o.blind && this.distance.without(k).length) this.block(k); });
     this.roadCut.install(this.mats.ground, this.mats.decal);
     this.roadCut.glass(this.mats.near,this.mats.mid);
     this.group.add(this.nears, this.props); this.group.matrixAutoUpdate = false; for (const g of [this.group, this.grounds]) g.updateMatrixWorld = () => {}; // nothing in here ever moves, and there is a lot of it
@@ -170,13 +172,18 @@ export class CityTiles {
   private beside(near: Float32Array, i: Inst, x: number, y: number, z: number, view?: Float32Array): void { const dx = i.x - x, dz = i.z - z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16 || !i.k.stuff.length) return; let d = Math.max(0, Math.hypot(dx, dz) - .6); if (view && !sighted(view, dx, i.y + 2 - y, dz, 1, 2, 1)) d = unseen(d); for (const s of i.k.stuff) if (near[s]! > d) near[s] = d; }
 
   private around = { lit: (k: string): boolean => { const t = this.tiles.get(k); return t?.state === 'ready' && !t.flat; }, plain: (k: string): boolean => !!this.outer.get(k)?.mesh };
-  private outer = new Map<string, { i: number; j: number; mesh: Mesh | null; done: boolean; /** Indices of its coarse ground, which come first. */ ground: number }>();
+  private outer = new Map<string, { i: number; j: number; mesh: Mesh | null; done: boolean; /** Indices of its coarse ground, which come first. */ ground: number; /** Drawn before the outlines of the landmarks were here. */ blind: boolean; turn: number }>();
   /** Beyond the lit tiles: one plain, cheap mesh per tile, out to the horizon. It also stands in for its tile in the widest shadow map. */
   private skyline(x: number, z: number, budget: number): void {
-    const R = this.set.horizon; if (!R) return; let busy = 0; for (const o of this.outer.values()) if (!o.done) busy++;
-    const c: { i: number; j: number; d: number }[] = []; for (let i = Math.floor((x - R) / 256); i <= Math.floor((x + R) / 256); i++) for (let j = Math.floor((z - R) / 256); j <= Math.floor((z + R) / 256); j++) { const k = this.key(i, j); if (this.outer.has(k)) continue; const d = this.dist({ i, j }, x, z); if (d < R) c.push({ i, j, d }); }
-    c.sort((a, b) => a.d - b.d); for (const { i, j } of c.slice(0, Math.max(0, (budget > 9 ? 12 : 2) - busy))) { const k = this.key(i, j), o = { i, j, mesh: null as Mesh | null, done: false, ground: 0 }; this.outer.set(k, o); void Promise.all([this.ready, this.distance.ready]).then(() => this.pool.ask<{ mesh: Sent; ground: number }>(this.pool.idlest(), { do: 'plain', i, j, without: this.distance.without(k) }, 12 + this.dist({ i, j }, this.want.x, this.want.z) / 60)).then((a) => { if (!a) { o.done = true; return; } o.ground = a.ground; this.bring(a.mesh, this.mats.plain, o, this.group, () => this.outer.get(k) === o, (m) => { o.mesh = m; o.done = true; }); }); }
+    const R = this.set.horizon, /* while it is known which way everybody looks, that comes first */ look = this.landmarks.ahead(x, z); if (!R) return; let busy = 0; for (const o of this.outer.values()) if (!o.done) busy++;
+    const c: { i: number; j: number; d: number }[] = []; for (let i = Math.floor((x - R) / 256); i <= Math.floor((x + R) / 256); i++) for (let j = Math.floor((z - R) / 256); j <= Math.floor((z + R) / 256); j++) { const k = this.key(i, j); if (this.outer.has(k)) continue; const d = this.dist({ i, j }, x, z); if (d < R) c.push({ i, j, d: look === null || inSight(i, j, x, z, look) ? d : d + 1e5 }); }
+    c.sort((a, b) => a.d - b.d); for (const { i, j } of c.slice(0, Math.max(0, (budget > 9 ? 12 : 2) - busy))) { const k = this.key(i, j), o = { i, j, mesh: null as Mesh | null, done: false, ground: 0, blind: false, turn: 0 }; this.outer.set(k, o); void this.ready.then(() => this.block(k)); }
     for (const [k, o] of this.outer) if (o.done && this.dist(o, x, z) > R + 200) { this.discard(o.mesh); this.outer.delete(k); }
+  }
+  /** The plain twin of a tile. One that is there already stays until the new one is. */
+  private block(k: string): void {
+    const o = this.outer.get(k); if (!o) return; const { i, j } = o, turn = ++o.turn, live = (): boolean => this.outer.get(k) === o && o.turn === turn; o.blind = !this.distance.here;
+    void this.pool.ask<{ mesh: Sent; ground: number }>(this.pool.idlest(), { do: 'plain', i, j, without: this.distance.without(k) }, 12 + this.dist({ i, j }, this.want.x, this.want.z) / 60).then((a) => { if (!live()) return; if (!a) { o.done = true; return; } this.bring(a.mesh, this.mats.plain, o, this.group, live, (m) => { const was = o.mesh; o.mesh = m; o.ground = a.ground; o.done = true; this.discard(was); }); });
   }
   private async load(t: Tile): Promise<void> {
     const [replaced] = await Promise.all([this.landmarks.prepare(t), this.ready]);

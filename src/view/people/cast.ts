@@ -452,8 +452,9 @@ export const plain = (body: Body): Look[] => [person('Mannequin in plain clothes
 
 /** Those who have a seated figure of their own (`seats.glb`). Who is about at what time of year is in `wardrobes`. */
 export const streetBodies: Body[] = ['m7', 'f9', 'm12', 'f14', 'm4', 'bf1', 'm9', 'f3', 'm17', 'f15', 'm3', 'f8'];
-/** The front page waits for these alone, two of each. The others come behind it, and until then one of these stands in. */
-export const firstBodies: Body[] = ['m7', 'f9', 'm12', 'bf1'];
+/** The front page waits for these alone. The others come behind it, `nextBodies` before all, and until then one of these stands in. */
+export const firstBodies: Body[] = ['m7', 'f9'];
+export const nextBodies: Body[] = ['m12', 'bf1'];
 export function seedFor(id: string) {
   let n = 17;
   for (let i = 0; i < id.length; i++) n = (Math.imul(n, 31) + id.charCodeAt(i)) >>> 0;

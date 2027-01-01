@@ -30,7 +30,12 @@ export class Blt<H extends BltHead = BltHead> {
 export async function openBlt<H extends BltHead>(file: ArrayBuffer | Uint8Array): Promise<Blt<H>> {
   let b: Uint8Array = file instanceof Uint8Array ? file : new Uint8Array(file);
   // Some servers unpack gzip on the way out; then the magic is already in front of us.
-  if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return readBlt(b);
+}
+/** What tells the contents of a packed file from any other: gzip ends with a sum of them. Null if a server has unpacked it on the way. */
+export const markOf = (b: Uint8Array): number | null => (b[0] === 0x1f && b[1] === 0x8b ? new DataView(b.buffer, b.byteOffset + b.length - 8).getUint32(0, true) : null);
+/** The same for bytes that are unpacked already. */
+export function readBlt<H extends BltHead>(b: Uint8Array): Blt<H> {
   if (b[0] !== 0x42 || b[1] !== 0x4c || b[2] !== 0x54 || b[3] !== 0x31) throw new Error('Not a .blt file');
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true);
   return new Blt(JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))) as H, b.subarray(8 + n));

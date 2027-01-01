@@ -14,6 +14,8 @@ const left = (o: Mesh): boolean => !!(o.material as Material).userData.gone;
 const PATIENCE = 15000;
 /** Shaders that go to the chip together while nobody sees a picture yet. It takes up to half a second for them, and whoever sends it a picture of a wall meanwhile waits as long. */
 const LOT = 4;
+/** Things drawn with in one go: before the first picture, and while somebody looks on. Those whose program is there already cost next to nothing, but each go waits for the one before it. */
+const GO = { first: 48, later: 12 };
 /** One way of drawing that has been ordered. `later`: the first picture can do without it. `hide`: until it is there, nothing is drawn with this material. `told`: the driver knows of it. What can wait is not even ordered before the front page: the driver takes every core it can get, and the map is being unfolded on them. */
 interface Raw { o: Mesh; to: WebGLRenderTarget; mark?: Mark; later: boolean; hide: boolean; told: boolean }
 /**
@@ -76,7 +78,7 @@ export class Forge {
   /** Draws once with some of what has been compiled by now, unless the chip is still at the last ones. */
   strike(): void {
     if (!this.raw.length) return; this.round++; if (!this.past(this.busy)) return; const { r } = this, of = (o: Mesh): Program | undefined => this.program(o.material as Material), most = this.opened ? 1 : LOT, done: Raw[] = []; let n = 0; /* What another material has had made costs next to nothing, and does not count. */
-    for (const wait of this.opened ? [false, true] : [false]) for (const x of this.raw) { const old = this.there(x.o.material as Material); if (done.length < 12 && (old || n < most) && x.told && x.later === wait && this.past(x.mark) && (of(x.o)?.isReady() ?? true)) { done.push(x); if (!old) n++; } } if (!done.length) return;
+    for (const wait of this.opened ? [false, true] : [false]) for (const x of this.raw) { const old = this.there(x.o.material as Material); if (done.length < (this.opened ? GO.later : GO.first) && (old || n < most) && x.told && x.later === wait && this.past(x.mark) && (of(x.o)?.isReady() ?? true)) { done.push(x); if (!old) n++; } } if (!done.length) return;
     // Ask all the questions first: each waits for whatever the driver is at, and after the first draw that is a lot.
     for (const { o } of done) { const p = of(o); p?.getUniforms(); p?.getAttributes(); } this.raw = this.raw.filter((x) => !done.includes(x)); for (const { o, hide } of done) { const p = of(o); if (p) this.made.add(p); if (hide && this.opened) (o.material as Material).visible = true; } for (let i = done.length; i--;) if (left(done[i].o)) done.splice(i, 1); if (!done.length) return;
     const was = r.getRenderTarget(), ac = r.autoClear, mask = this.camera.layers.mask; this.camera.layers.mask = -1; r.autoClear = false;

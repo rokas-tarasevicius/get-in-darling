@@ -84,7 +84,7 @@ export class Wave {
     this.lines.length = 0; let turn: LaneLink['turn'] | null = cab.indicator < 0 ? 'left' : cab.indicator > 0 ? 'right' : null, start = -gap;
     for (let hops = 0; hops < 16 && gap < AHEAD && this.lines.length < 4; hops++) {
       const all: LaneLink[] = net.lanesOf(net.dirId(lane)).flatMap((l) => l.links).filter((k) => k.cab && k.turn !== 'uturn'), going: LaneLink[] = turn ? all.filter((k) => k.turn === turn) : [], mine: LaneLink[] = going.length ? going : lane.links.filter((k) => k.cab && k.turn !== 'uturn'), lit = mine.find((k) => k.signal >= 0);
-      if (lit && !this.lines.some((l) => l.signal === lit.signal)) { const p = lane.pts, n = p.length; this.lines.push({ signal: lit.signal, phases: [...new Set(mine.filter((k) => k.signal === lit.signal).flatMap((k) => k.phases))], gap, queue: this.queue(lane, gap, start), x: p[n - 3], z: p[n - 1] }); start = gap; }
+      if (lit && !this.lines.some((l) => l.signal === lit.signal)) { const p = lane.line ?? lane.pts, n = p.length; this.lines.push({ signal: lit.signal, phases: [...new Set(mine.filter((k) => k.signal === lit.signal).flatMap((k) => k.phases))], gap, queue: this.queue(lane, gap, start), x: p[n - 3], z: p[n - 1] }); start = gap; }
       const on: LaneLink | undefined = going[0] ?? lane.links.find((k) => k.cab && k.turn === 'straight') ?? all.find((k) => k.turn === 'straight') ?? mine[0]; if (!on) return; if (going.length || on.turn !== 'straight') turn = null;
       lane = lanes[on.to]; gap += on.length + lane.length;
     }

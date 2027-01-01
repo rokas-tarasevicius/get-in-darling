@@ -26,10 +26,10 @@ const FLOOD: Record<string, number> = { belfast: 0.5, tattershall: 0.3, wellingt
 const LAMPS: Partial<Record<Boat['kind'], readonly [side: number, sideAlong: number, sideUp: number, mast: number, mastAlong: number]>> = { clipper: [0.48, 0.25, 3.35, 5.8, 0.01], cruiser: [0.18, 0.28, 4.4, 5.7, 0.22], launch: [0.22, 0.14, 4.5, 5.8, 0.07], rib: [0.3, -0.4, 2.45, 3.1, -0.4], tug: [0.3, 0.16, 4.4, 5.75, 0.08], police: [0.37, 0.08, 3.1, 4.4, -0.2], fireboat: [0.31, 0.15, 3.2, 4.8, -0.12], lifeboat: [0.3, -0.31, 2.4, 2.7, -0.31], sailing: [0.47, 0.15, 2.2, 13.6, 0.1] };
 
 /** One of each that is never seen: the city makes the shaders of whatever is in the scene in the first seconds, and nobody waits for them on the way to the river. */
-const samples = (flat: readonly ShaderMaterial[], paint: MeshStandardMaterial): Mesh[] => { const g = new BufferGeometry(); for (const [name, size] of [['position', 3], ['normal', 3], ['shade', 4], ['fin', 4]] as const) g.setAttribute(name, new BufferAttribute(new Float32Array(size * 3), size)); return [...flat.map((m) => new Mesh(g, m)), later(new InstancedMesh(g, paint, 1))].map((m) => { m.visible = false; m.name = 'river-sample'; return m; }); };
+const samples = (flat: readonly ShaderMaterial[], paint: MeshStandardMaterial): Mesh[] => { const g = new BufferGeometry(); for (const [name, size] of [['position', 3], ['normal', 3], ['shade', 4], ['fin', 4]] as const) g.setAttribute(name, new BufferAttribute(new Float32Array(size * 3), size)); /* the water itself is a sheet without normals, and with them it would be another shader */ const sheet = new BufferGeometry(); sheet.setAttribute('position', g.getAttribute('position')); return [...flat.map((m) => new Mesh(m.name === 'river-water' ? sheet : g, m)), later(new InstancedMesh(g, paint, 1))].map((m) => { m.visible = false; m.name = 'river-sample'; return m; }); };
 
 /** Water, a wake and the lights in it, for whoever begins beside the river: see `scrap`. */
-export const standIns = (at: { x: number; z: number }): Mesh[] => (Bed.away(at.x, at.z) < SEEN ? [new Mesh(scrap({ position: 3 }), waterMaterial()), new Wash().mesh, new Glow().streaks] : []);
+export const standIns = (at: { x: number; z: number }): Mesh[] => (Bed.away(at.x, at.z) < SEEN ? [new Mesh(scrap({ position: 3 }), waterMaterial()), later(new Wash().mesh), later(new Glow().streaks)] : []);
 
 /** The Thames as one sees it: water at the height of the tide, mud and shingle when it is out, piers, ships that stay, boats that go, their wash and their lights. */
 export class RiverView implements SimView {
@@ -38,7 +38,7 @@ export class RiverView implements SimView {
   private frustum = new Frustum(); private view = new Matrix4(); private ball = new Sphere(); private m = new Matrix4(); private q = new Quaternion(); private e = new Euler(0, 0, 0, 'YXZ'); private one = new Vector3(1, 1, 1); private at = new Vector3(); private eye = new Vector3(); private readonly root = new Group();
   constructor(private readonly city: CityView, private readonly base = import.meta.env.BASE_URL) {
     this.paint = riverPaint(city); this.water = waterMaterial(); this.look = { paint: firstOf({ kind: 'police', variant: 0 }), paint2: secondOf({ kind: 'police', variant: 0 }), load: 0, lit: 0, party: 0, seed: 0, blue: 0, row: 0, flood: 0 };
-    this.root.add(this.wash.mesh, this.glow.streaks, later(this.glow.sparks), ...samples([this.water, ...this.ground], this.paint)); later(this.root).visible = false; city.add(this.root);
+    for (const o of [this.wash.mesh, this.glow.streaks]) o.userData.patient = true; this.root.add(this.wash.mesh, this.glow.streaks, later(this.glow.sparks), ...samples([this.water, ...this.ground], this.paint)); later(this.root).visible = false; city.add(this.root);
     city.alsoWait?.push((x, z) => (Bed.away(x, z) < SEEN ? ((this.started = true), this.start({ x, z })) : null));
   }
   /** Everything there is, for pictures. The game never waits for it: what is needed comes by itself once the river is near. */
@@ -77,7 +77,7 @@ export class RiverView implements SimView {
       this.e.set(b.pitch, -b.heading, -b.roll); s.add(this.m.compose(this.at.set(x, b.y, z), this.q.setFromEuler(this.e), this.one), L);
     }
     for (const o of this.fixed) {
-      const d = Math.hypot(o.x - eye.x, o.z - eye.z); if (d - o.radius > Math.min(o.far, Q.far) * (Q.near < 1 ? 0.6 : 1)) continue; const y = o.how === 'stand' ? o.ground : level; this.ball.center.set(o.x, y + 3, o.z); this.ball.radius = o.radius + (o.model === 'belfast' ? 20 : 6); if (o.how === 'brow') { this.ball.center.set((o.x + o.to!.x) / 2, 4, (o.z + o.to!.z) / 2); } if (!this.frustum.intersectsSphere(this.ball)) continue;
+      const d = Math.hypot(o.x - eye.x, o.z - eye.z); if (d - o.radius > Math.min(o.far, Q.far) * (Q.near < 1 ? 0.6 : 1)) continue; const y = o.how === 'stand' ? o.ground : level; this.ball.center.set(o.x, y + 3, o.z); this.ball.radius = o.radius + (o.model === 'belfast' ? 20 : 6); if (o.how === 'brow') { if (Number.isNaN(o.ground)) continue; this.ball.center.set((o.x + o.to!.x) / 2, 4, (o.z + o.to!.z) / 2); } if (!this.frustum.intersectsSphere(this.ball)) continue;
       const near = Math.max(0, d - o.radius), s = this.shape(o.model, near < Math.max(45, o.radius * 0.7) * Q.near + 6 ? 0 : near < Math.max(260, o.radius * 7) * Q.near ? 1 : 2); if (!s) continue; const L = this.look, k = { kind: 'launch', variant: o.variant } as const; L.paint = o.model.startsWith('hb-') || o.model === 'dutch' ? homeOf(o.variant) : firstOf(k); L.paint2 = secondOf(k); L.load = o.load * Q.people * (night && dark > 0.5 ? 0.6 : 1); L.lit = o.lit; L.party = 0; L.seed = ((o.x * 0.317 + o.z * 0.173) % 1 + 1) % 1; L.blue = 0; L.row = 0; L.flood = FLOOD[o.model] ?? 0; s.add(seat(o, level, time, this.m), L);
     }
     for (const b of this.berths.values()) for (const l of b) l.finish(); this.wash.finish(); this.glow.finish();

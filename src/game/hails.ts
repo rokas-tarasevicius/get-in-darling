@@ -17,7 +17,7 @@ export class Kerbs {
       for (const dir of [1, -1] as const) {
         if (dir === 1 ? !e.cab || !e.lanesFwd : !e.cabBack || !e.lanesBack) continue;
         for (let t = 15; t < e.length - 13; t += 25) {
-          const p = pointAt(e.pts, t), fx = p.dx * dir, fz = p.dz * dir, off = e.width / 2 + 0.8;
+          const p = pointAt(e.line ?? e.pts, t), fx = p.dx * dir, fz = p.dz * dir, off = e.width / 2 + 0.8;
           const i = this.x.length, x = p.x + fz * off, z = p.z - fx * off; if (!inside(map, x, z)) continue; // left of travel
           this.x.push(x); this.z.push(z); this.h.push(Math.atan2(fx, -fz)); this.e.push(e.id); this.t.push(t); this.d.push(dir);
           const k = key(x, z), c = this.cells.get(k); if (c) c.push(i); else this.cells.set(k, [i]);
@@ -50,9 +50,11 @@ export function walled(map: SimMap, x: number, z: number): boolean {
   }
   return false;
 }
-/** Where `people` wait at a place, one behind the other: beside the stop, or where a house stands right at the kerb, nearer to the road or a few steps along the pavement. */
+/** Has the pavement at a place arrived, as far as `waitAt` looks at it? */
+export const paved = (map: SimMap, p: Place): boolean => map.arrived?.here(p.stop.x, p.stop.z, 24) ?? true;
+/** Where `people` wait at a place, one behind the other: beside the stop, or where a house stands right at the kerb, nearer to the road or a few steps along the pavement. Until the map is here as far as that, beside the stop. */
 export function waitAt(map: SimMap, p: Place, people: number): Spot {
-  const s = spotAt(p), fx = Math.sin(s.heading), fz = -Math.cos(s.heading), at = (along: number, out: number): { x: number; z: number } => ({ x: p.stop.x + fz * out + fx * along, z: p.stop.z - fx * out + fz * along });
+  const s = spotAt(p); if (!paved(map, p)) return s; const fx = Math.sin(s.heading), fz = -Math.cos(s.heading), at = (along: number, out: number): { x: number; z: number } => ({ x: p.stop.x + fz * out + fx * along, z: p.stop.z - fx * out + fz * along });
   const free = (along: number, out: number): boolean => { for (let i = 0; i < people; i++) { const q = at(along - i * 0.8, out), g = map.surface(q.x, q.z); if ((i === 0 && g !== Surface.Pavement && g !== Surface.Plaza && (along || out < 2.1)) || walled(map, q.x, q.z)) return false; } return true; };
   for (let k = 0; k <= 14; k++) for (const along of k ? [-k, k] : [0]) for (const out of [2.1, 1.75, 1.5]) if (free(along, out)) return { ...s, ...at(along, out) };
   return s;
@@ -117,7 +119,7 @@ export class HailStand {
   private hop(from: Spot, to: Place): boolean { return this.short(this.road(from, to)); }
   private short(metres: number): boolean { return metres >= this.minimum && metres <= 1000; }
   /** Metres by road, or 0 when there is no way. */
-  private road(from: Spot, to: Place): number { return this.world.map.graph.route({ edge: from.edge, t: from.t }, { edge: to.stop.edge, t: to.stop.t }, 'cab', { heading: from.heading, arrive: to.stop.heading })?.length ?? 0; }
+  private road(from: Spot, to: Place): number { return this.world.map.graph.route({ edge: from.edge, t: from.t }, { edge: to.stop.edge, t: to.stop.t }, 'cab', { heading: from.heading, arrive: to.stop.heading, flat: true })?.length ?? 0; }
   /** A bit of kerb for somebody to stand on, ahead of the bonnet mostly. Whether a cab can get to it is another matter. */
   private kerb(careful: boolean): Spot | null {
     const c = this.world.cab, fx = Math.sin(c.heading), fz = -Math.cos(c.heading), all = this.kerbs.near(c.x, c.z, 50, careful ? 145 : 230);
@@ -143,7 +145,7 @@ export class HailStand {
   private look(life: Life, m: Moment): void {
     const q = this.search!, c = this.world.cab, { graph } = this.world.map;
     if (!q.kerb) {
-      const spot = this.kerb(q.tries < 8), r = spot && graph.route({ x: c.x, y: c.y, z: c.z }, { edge: spot.edge, t: spot.t }, 'cab', { heading: c.heading });
+      const spot = this.kerb(q.tries < 8), r = spot && graph.route({ x: c.x, y: c.y, z: c.z }, { edge: spot.edge, t: spot.t }, 'cab', { heading: c.heading, flat: true });
       if (r && r.length < crow(spot, c) * 1.6 + 85) q.kerb = spot; else if (++q.tries > 14) this.search = null; return;
     }
     if (q.s === undefined) { q.s = q.not.length < 10 ? this.pick(life, m, q.not) : null; q.from = q.s?.hail?.from.length ? (q.along ? null : this.outside(q.s)) : q.kerb; q.to = q.from ? this.destinations(q.s, q.from) : []; }

@@ -6,7 +6,7 @@ import { crow } from './trip';
 
 export type Stand = P2 & { heading: number };
 const BRIDGE = 'westminster-bridge';
-/** In the left lane going west: any nearer and the usual camera cuts the top off the tower. */ const START: Stand = { x: 572, z: 342.8, heading: (271 * Math.PI) / 180 };
+/** In the left lane going west: any nearer and the usual camera cuts the top off the tower. */ export const START: Stand = { x: 572, z: 342.8, heading: (271 * Math.PI) / 180 };
 /** For the front page: the same spot on the other side of the road, nose to the lens and the tower behind the roof. */ export const FRONT: Stand = { x: 572, z: 334.7, heading: (91.3 * Math.PI) / 180 };
 /** Morning, because then the sun is on this side of the tower. By three it stands behind it. */
 export const OPENING = { minutes: 10 * 60 + 5, hail: FIRST_FARE, /** Right under the tower and along the river. The other way is Parliament Square, and there everybody stands. */ to: 'embankment-tube' };

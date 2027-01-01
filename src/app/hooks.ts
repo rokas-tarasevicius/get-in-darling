@@ -1,6 +1,6 @@
 /** `window.__bl`: the handles that tests, screenshots, films and the curious hold the game by. The address bar takes the same wishes (see `query.ts`). */
 import type { WeatherPreset } from '../contracts';
-import { page } from '../game';
+import { page, START } from '../game';
 import { applyWishes } from './wishes';
 import { cameraOf, findPlace, minutesOf, shiftOf, weatherOf } from './query';
 import type { Downloads } from './downloads';
@@ -27,14 +27,14 @@ export function fillHooks(h: Hooks, s: Session, downloads: Downloads): void {
     /** `teleport('soho')`, `teleport('ritz')` or `teleport(x, z, headingInRadians)`. Resolves when the streets there are built. */
     teleport: async (where: string | number, z?: number, heading = world.cab.heading) => {
       if (game.view.state.phase === 'title') s.begin(() => game.startCruise({ month: world.clock.month, minutes: world.clock.minutes, weather: world.weather.preset }));
-      const at = typeof where === 'string' ? findPlace(world.map, where) : { x: where, z: z ?? 0, heading }; if (!at) throw new Error(`No place like ${String(where)}`); s.begin(() => world.placeCab(at.x, at.z, at.heading)); await until(() => s.settled);
+      const at = typeof where === 'string' ? findPlace(world.map, where) : { x: where, z: z ?? 0, heading }; if (!at) throw new Error(`No place like ${String(where)}`); s.begin(() => world.placeCab(at.x, at.z, at.heading), at); await until(() => s.settled);
     },
     setTime: (text: string) => { const minutes = minutesOf(text); if (minutes === undefined) throw new Error('Like 23:40'); world.setClock({ minutes }); }, setMonth: (month: number) => { world.setClock({ month }); world.setWeather(world.weather.preset, 0); },
     setWeather: (w: WeatherPreset, seconds = 0) => { if (!weatherOf(w)) throw new Error(`No weather called ${w}`); world.setWeather(w, seconds); },
     setCamera: (mode: string) => { const m = cameraOf(mode); if (!m) throw new Error('chase, bonnet, seat or cinematic'); s.look(VIEW[m]); },
-    /** Hands the wheel to the bot, or takes it back. On the front page it starts tonight's shift first. */ autopilot: (on = true) => { if (on && game.view.state.phase === 'title') s.begin(() => (game.view.state.canResume ? game.resume() : game.newGame())); bot.on = on; },
-    /** One story fare, waiting just up the road. */ startRide: async (id: string) => { let ok = false; s.begin(() => { ok = game.startRide(id); }); if (!ok) throw new Error(`No ride called ${id}`); await until(() => s.settled); },
-    startShift: async (name: string) => { const x = shiftOf(name); if (!x) throw new Error('Like jan-night'); s.begin(() => applyWishes(game, world, { shift: x })); await until(() => s.settled); },
+    /** Hands the wheel to the bot, or takes it back. On the front page it starts tonight's shift first. */ autopilot: (on = true) => { if (on && game.view.state.phase === 'title') s.begin(() => (game.view.state.canResume ? game.resume() : game.newGame()), game.view.state.canResume ? undefined : START); bot.on = on; },
+    /** One story fare, waiting just up the road. */ startRide: async (id: string) => { await world.map.arrived?.near(0, 0); let ok = false; s.begin(() => { ok = game.startRide(id); }); if (!ok) throw new Error(`No ride called ${id}`); await until(() => s.settled); },
+    startShift: async (name: string) => { const x = shiftOf(name); if (!x) throw new Error('Like jan-night'); await world.map.arrived?.near(0, 0); s.begin(() => applyWishes(game, world, { shift: x })); await until(() => s.settled); },
     choose: (i: number) => { const c = game.view.state.story?.choices[i]; if (c) game.choose(c.index); return !!c; }, tear: () => game.tearReceipt(),
     /** Frame times in milliseconds over the last ten seconds or so, and what there was to draw. */
     perf: () => {

@@ -35,7 +35,7 @@ Raw data is found in `data/raw`, or wherever `BL_RAW` says. Steps leave their re
 | structures | `structures.py` | water levels, river walls, railway viaducts, footbridges, garden walls |
 | buses | `buses.py` | real bus routes along our edges |
 | tiles | `tiles.py` | `tiles/i_j.blt` |
-| sim | `simfile.py`, `places.py`, `walks.py` | `sim.blt`, `manifest.json`; the streets for walking only, where the crowd strolls though no road of the graph goes there |
+| sim | `simfile.py`, `places.py`, `walks.py` | `sim.blt`, and through `../cut.ts` the `sim/` the game loads, `manifest.json`; the streets for walking only, where the crowd strolls though no road of the graph goes there |
 | far | `far.py` | `far.blt`, the skyline as plain blocks |
 
 `heroes.json` lists landmarks that deserve a model. The bake puts each one's position, heading and the buildings it replaces in the manifest; put a path in `file` once the model exists.

@@ -314,6 +314,8 @@ export class Surface {
     tyre.flipY = false;
   }
 
+  /** The same grain, finer. Another size needs new room on the chip. */
+  regrain(image: Texture['image']) { this.map.dispose(); this.map.image = image; this.map.needsUpdate = true; }
   // Same order as the per-vertex signal IDs in batch.ts.
   private intensities = new Float32Array(9);
   switches(head: boolean, brake: boolean, reverse: boolean, left: boolean, right: boolean) {

@@ -13,10 +13,11 @@ export interface DistanceHead extends BltHead { items: { /** Name of a landmark;
 interface Around { x: number; z: number; /** Does the tile draw its houses in full? */ lit(key: string): boolean; /** Does it draw them as plain blocks? */ plain(key: string): boolean }
 
 export class Distance {
+  /** It has come. Until then every tile draws all of its houses, and those with somebody famous among them are drawn again afterwards. */ get here(): boolean { return !!this.mesh; }
   readonly ready: Promise<unknown>; private mesh: Mesh<BufferGeometry, ShaderMaterial> | null = null; private items: DistanceHead['items'] = []; private from = new Uint32Array(0); private was = '';
   /** Indices of the landmarks that stand there in full: they come first and only throw a shadow. */ private hidden = 0; private famous = 0; private all = 0;
   constructor(group: Group, mat: ShaderMaterial, url: string, build: (m: MeshOut) => BufferGeometry) {
-    this.ready = fetch(url, { signal: AbortSignal.timeout(45000) }).then(async (r) => {
+    this.ready = fetch(url).then(async (r) => {
       if (!r.ok) throw new Error(String(r.status)); const f = await openBlt<DistanceHead>(await r.arrayBuffer()), n = f.head.items; this.items = n; this.from = Uint32Array.from(f.ints('t'));
       const g = build({ position: f.floats('p'), normal: Int8Array.from(f.ints('n')), uv: f.floats('u'), color: Uint8Array.from(f.ints('c')), aMat: Uint8Array.from(f.ints('m')), aExt: Uint8Array.from(f.ints('e')), aSlot: Uint16Array.from(f.ints('s')), index: this.from.slice() });
       g.boundingSphere = new Sphere(new Vector3(), 1e5); (g.index as BufferAttribute).setUsage(DynamicDrawUsage); const m = this.mesh = new Mesh(g, mat); m.name = 'distance'; m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.layers.enableAll(); m.renderOrder = -4; m.visible = false; this.was = ''; group.add(m);

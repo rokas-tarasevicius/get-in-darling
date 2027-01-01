@@ -3,7 +3,7 @@ export * from './view';
 export { type SaveStorage } from './save';
 export { type ReadStore } from './store';
 export { MONTH_NAMES, DAY_NAMES, chapter, clockText, type Chapter, type Half } from './calendar';
-export { FRONT, atOpening } from './opening';
+export { FRONT, START, atOpening, standAt } from './opening';
 export { pounds, meterText } from './tariff';
 export { type Receipt, type Reason } from './fare';
 export { type GoalView } from './goals';

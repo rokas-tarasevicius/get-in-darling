@@ -9,10 +9,10 @@ const at = new Vector3(), RIM = { side: 46, top: 150, bottom: 120 };
 /** Arms further away than this are not worth a mark, unless somebody has a story. */
 const FAR = 170;
 
-export function markersFor(v: GameView, map: Pick<SimMap, 'ground'>, camera: PerspectiveCamera, width: number, height: number): Marker[] {
+export function markersFor(v: GameView, map: Pick<SimMap, 'ground' | 'arrived'>, camera: PerspectiveCamera, width: number, height: number): Marker[] {
   if (v.phase !== 'driving' || v.reading) return [];
   const out: Marker[] = [], put = (id: number, kind: Marker['kind'], x: number, z: number, up: number, label?: string): void => {
-    const away = Math.hypot(x - camera.position.x, z - camera.position.z), y = map.ground(x, z, camera.position.y - 1.5).y; out.push({ id, kind, ...onScreen(at.set(x, y + up, z), camera, width, height), distance: away, ...(label ? { label } : {}) });
+    const away = Math.hypot(x - camera.position.x, z - camera.position.z), level = camera.position.y - 1.5, y = map.arrived?.here(x, z, 1) ?? true ? map.ground(x, z, level).y : level; /* a booking at the other end of town, where the map is still on its way: that is a mark on the horizon */ out.push({ id, kind, ...onScreen(at.set(x, y + up, z), camera, width, height), distance: away, ...(label ? { label } : {}) });
   };
   // A busy corner has a dozen arms in the air. The nearest few are choice enough.
   const near = v.hails.filter((h) => h.kind === 'street' && h.metres < FAR).sort((p, q) => p.metres - q.metres).slice(0, 4);

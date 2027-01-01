@@ -1,5 +1,7 @@
 import type { PlaceKind, RoadClass } from '../contracts';
 import type { BltHead } from './blt';
+import type { PieceGrid } from './pieces';
+import type { SolidCounts } from './solids';
 
 /** Header of `sim.blt`. The arrays beside it are listed in `tools/map/bake/simfile.py`. */
 export interface SimHead extends BltHead {
@@ -14,3 +16,5 @@ export interface SimHead extends BltHead {
   places: { id: string; name: string; kind: PlaceKind; x: number; z: number; area: string; real: boolean; /** x, y, z, heading, edge, t. */ stop: [number, number, number, number, number, number] }[];
   routes: { ref: string; to: string; night: boolean; steps: number[]; stops: number[] }[];
 }
+/** Header of `sim/core.blt`: what is known of the whole city at once, and into which squares the rest is cut. */
+export interface CoreHead extends SimHead { pieces: PieceGrid; counts: SolidCounts; /** The mark of each square's file (`markOf`): squares and core are fetched one by one, and must not be from two versions of the map. */ marks?: number[] }

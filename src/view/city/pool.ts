@@ -35,7 +35,7 @@ export class Pool {
   ahead(i: number, j: number): void { void Promise.resolve(this.source).then((s) => (s.file ? this.file(s, i, j) : undefined)).catch(() => undefined); }
   /** Fetches what a job needs from the map: a street, and for the real thing the eight round it, whose walls stand against its own. */
   private async fetch(q: AskBody): Promise<void> {
-    const source = await this.source; if (q.do === 'plain' && source.plain) { q.slim = true; await this.file(source, q.i, q.j, true).catch(() => undefined); return; } if (!source.file || (q.do !== 'tile' && q.do !== 'plain')) return; const r = q.do === 'tile' ? 1 : 0, all: Promise<unknown>[] = []; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) all.push(this.file(source, q.i + a, q.j + b).catch(() => undefined)); await Promise.all(all);
+    const source = await this.source; if (q.do === 'plain' && source.plain) { q.slim = true; if (await this.file(source, q.i, q.j, true).catch(() => undefined)) return; /* Without a small file it takes the street itself. That has to be here before a worker gets the job, or the skyline holds all of them while it waits behind the front page. */ } if (!source.file || (q.do !== 'tile' && q.do !== 'plain')) return; const r = q.do === 'tile' ? 1 : 0, all: Promise<unknown>[] = []; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) all.push(this.file(source, q.i + a, q.j + b).catch(() => undefined)); await Promise.all(all);
   }
   private async serve(w: Worker, { need, i, j, slim }: Need): Promise<void> {
     try {

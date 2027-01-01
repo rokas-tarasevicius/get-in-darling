@@ -46,7 +46,7 @@ function barrier(k: Kit,p: StreetPiece) {
 
 export class StreetView {
   readonly brass:Brass;
-  private current?: readonly StreetPiece[];
+  private current?: readonly StreetPiece[]; /** How many of them stand where the ground has arrived. */ private standing=0;
   private readonly seen = new Map<StreetPiece,Group>();
   private hooted=-99;
   readonly bridge: BridgeView; readonly river: River;
@@ -61,10 +61,11 @@ export class StreetView {
       || p.id==='door-admiralty-arch' && tiles?.hasLandmark('admiralty-arch')
       || p.kind==='lock' && !active.some(p=>p.id==='gate')
       || p.kind==='officer' && !active.some(g=>g.road==='closed' && g.edge===p.edge);
-    if(tiles && this.current!==active) {
-      this.current=active;
+    const {arrived}=world.map, there=arrived && !arrived.whole ? active.filter(p=>arrived.here(p.x,p.z,Math.max(12,p.reach??0))) : active;
+    if(tiles && (this.current!==active || this.standing!==there.length)) {
+      this.current=active; this.standing=there.length;
       const props:Prop[]=[];
-      for(const p of active) {
+      for(const p of there) {
         if(p.model) props.push({kind:p.model,x:p.x,z:p.z,y:world.map.ground(p.x,p.z,p.y).y,variant:p.variant??0,text:p.label,heading:p.heading+Math.PI+(p.turn??0)*Math.PI/180});
         if(p.kind==='skip') props.push({kind:'skip',x:p.x,z:p.z,y:world.map.ground(p.x,p.z,p.y).y,variant:0,heading:p.heading+Math.PI/2});
         if(p.kind==='crossing') for(const side of [-1,1]) {
@@ -72,7 +73,7 @@ export class StreetView {
           props.push({kind:'belisha',x,z,y:world.map.ground(x,z,p.y).y,variant:0,heading:p.heading});
         }
       }
-      tiles.streetProps(props,active.filter(p=>p.kind==='blossom').map(p=>({
+      tiles.streetProps(props,there.filter(p=>p.kind==='blossom').map(p=>({
         x:p.x,z:p.z,y:world.map.ground(p.x,p.z,p.y).y,species:'cherry',height:8,radius:3.7,
       })), active.some(p=>p.kind==='lights'),active.filter(p=>p.kind==='standing' || p.kind==='bay'));
     }
@@ -82,7 +83,7 @@ export class StreetView {
     if(lift) this.bridge.update(lift,world);
     cut?.set(lift?.angle && this.bridge.ready ? lift.site : active.find(p => p.kind === 'hole' && Math.hypot(p.x-x,p.z-z)<180));
     for (const [p,g] of this.seen) if (hidden(p) || !active.includes(p) || Math.hypot(p.x-x,p.z-z)>220) { remove(g); this.seen.delete(p); }
-    for (const p of active) {
+    for (const p of there) {
       if (hidden(p) || p.kind==='prop' || p.kind==='lift' || p.kind==='ship' || p.kind==='clear' || p.kind==='service' || (p.kind==='standing' && p.id!=='alan') || p.kind==='lights' || this.seen.has(p) || Math.hypot(p.x-x,p.z-z)>180) continue;
       const k=new Kit(this.city);
       switch (p.kind) {

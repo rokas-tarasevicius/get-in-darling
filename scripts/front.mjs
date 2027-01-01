@@ -1,6 +1,6 @@
 // The game as Vercel serves it: the page, the program and whatever is small, about 14 MB. Everything heavy comes from the sites on GitHub Pages (`src/contracts/sites.ts`).
 // Vercel's free plan takes 100 MB at a time and pauses a site after 100 GB a month, so nothing heavy may stand there. Here is also a server that behaves like the two of them together.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { constants, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { isHost } from '../src/contracts/sites.ts';
@@ -58,8 +58,19 @@ export const withVisits = (html) => html.replace('</head>', `  <script>
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
   </head>`);
-/** Writes the folder that `vercel deploy --prebuilt` takes. `files`: path → text or bytes. */
+/** Writes the front in the shape of Vercel's Build Output API, which our server at home reads as well. `files`: path → text or bytes. */
 export function write(folder, config, files) { const out = join(folder, '.vercel/output'), put = (to, body) => { mkdirSync(join(to, '..'), { recursive: true }); writeFileSync(to, body); }; put(join(out, 'config.json'), `${JSON.stringify(config, null, 2)}\n`); for (const [f, body] of Object.entries(files)) put(join(out, 'static', f), body); return join(out, 'static'); }
+
+/**
+ * The same front as an ordinary project, for the upload: finished files and `vercel.json` with the same rules, nothing to build. With `--prebuilt` Vercel leaves its own counter of visits out (`/_vercel/insights` is
+ * "not here", 31 December 2026), and with this it is there.
+ */
+export function ordinary(folder) {
+  const from = join(folder, '.vercel/output'), to = join(folder, 'upload'), { routes, overrides = {} } = JSON.parse(readFileSync(join(from, 'config.json'), 'utf8')), first = routes.findIndex((r) => r.continue);
+  const kinds = Object.entries(overrides).filter(([, o]) => o.contentType).map(([f, o]) => ({ src: `^/${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, headers: { 'Content-Type': o.contentType }, continue: true }));
+  rmSync(to, { recursive: true, force: true }); cpSync(join(from, 'static'), join(to, 'static'), { recursive: true, mode: constants.COPYFILE_FICLONE });
+  writeFileSync(join(to, 'vercel.json'), `${JSON.stringify({ framework: null, installCommand: '', buildCommand: '', outputDirectory: 'static', routes: [...routes.slice(0, first + 1), ...kinds, ...routes.slice(first + 1)] }, null, 2)}\n`); return to;
+}
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' }, ZIPPED = /\.(html|js|css|json|txt|md|svg|wasm)$/;
 /**

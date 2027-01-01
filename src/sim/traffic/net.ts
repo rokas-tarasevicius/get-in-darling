@@ -107,13 +107,13 @@ export class Net {
       const list = lists[this.dirId(f)], to = this.dirId(t), flags = (k.cab ? 1 : 0) | (k.car ? 2 : 0) | (k.signal >= 0 ? 4 : 0) | (TURNS.indexOf(k.turn) << 3);
       let i = 0; while (i < list.length && list[i] !== to) i += 2;
       if (i < list.length) list[i + 1] |= flags & 7; else list.push(to, flags);
-      const p = k.pts, m = Math.floor(p.length / 6) * 3, key = this.key(p[m], p[m + 2]), c = this.linkCells.get(key);
+      let key = k.cell; if (key === undefined) { const p = k.pts, m = Math.floor(p.length / 6) * 3; key = this.key(p[m], p[m + 2]); } const c = this.linkCells.get(key);
       if (c) c.push(k.id); else this.linkCells.set(key, [k.id]);
     }
     this.hopAt = new Int32Array(nd + 1); let n = 0; for (let d = 0; d < nd; d++) { this.hopAt[d] = n; n += lists[d].length / 2; } this.hopAt[nd] = n;
     this.hopTo = new Int32Array(n); this.hopFlags = new Uint8Array(n);
     for (let d = 0, k = 0; d < nd; d++) for (let i = 0; i < lists[d].length; i += 2, k++) { this.hopTo[k] = lists[d][i]; this.hopFlags[k] = lists[d][i + 1]; }
-    this.layered();
+    if (g.pinched) for (const id of g.pinched) this.pinched.add(id); else this.layered();
     for (const c of map.crossings ?? []) this.addCrossing({ ...c, length: Math.hypot(c.bx - c.ax, c.bz - c.az), walkers: [], cuts: [] });
   }
 
@@ -139,7 +139,7 @@ export class Net {
     s = this.laneSegs[id] = new Seg(id, path, l, null, l.edge, l.dir);
     s.limit = Math.max(4, e.limitMph * MPH);
     // Where this lane sits across the road, measured half way along against the centre line.
-    const n = l.dir === 1 ? e.lanesFwd : e.lanesBack, m = path.at(path.len / 2, { x: 0, y: 0, z: 0, h: 0, i: 0 }), p = e.pts;
+    const n = l.dir === 1 ? e.lanesFwd : e.lanesBack, m = path.at(path.len / 2, { x: 0, y: 0, z: 0, h: 0, i: 0 }), p = e.line ?? e.pts;
     let best = Infinity, off = 0;
     for (let i = 3; i < p.length; i += 3) {
       const dx = p[i] - p[i - 3], dz = p[i + 2] - p[i - 1], q = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((m.x - p[i - 3]) * dx + (m.z - p[i - 1]) * dz) / (q * q)));
@@ -159,7 +159,7 @@ export class Net {
   }
 
   /** Metres between the line of one lane and another, half way along or `at` metres on. */
-  private apart(p: Path, l: Lane, at = p.len / 2): number { const m = p.at(at, { x: 0, y: 0, z: 0, h: 0, i: 0 }), q = l.pts; let best = Infinity; for (let i = 3; i < q.length; i += 3) { const dx = q[i] - q[i - 3], dz = q[i + 2] - q[i - 1], n = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((m.x - q[i - 3]) * dx + (m.z - q[i - 1]) * dz) / n)); best = Math.min(best, Math.hypot(m.x - q[i - 3] - dx * t, m.z - q[i - 1] - dz * t)); } return best; }
+  private apart(p: Path, l: Lane, at = p.len / 2): number { const m = p.at(at, { x: 0, y: 0, z: 0, h: 0, i: 0 }), q = l.line ?? l.pts; let best = Infinity; for (let i = 3; i < q.length; i += 3) { const dx = q[i] - q[i - 3], dz = q[i + 2] - q[i - 1], n = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((m.x - q[i - 3]) * dx + (m.z - q[i - 1]) * dz) / n)); best = Math.min(best, Math.hypot(m.x - q[i - 3] - dx * t, m.z - q[i - 1] - dz * t)); } return best; }
 
   link(id: number): Seg {
     let s = this.linkSegs[id]; if (s) return s;
@@ -256,7 +256,7 @@ export class Net {
   }
   /** Is this lane too tight for a car somewhere? */ narrow(lane: number): boolean { this.lane(lane).free(1, 0, 0); return this.pinched.has(lane); }
   /** Radius of the sharpest part of a turn, straight from the map: searches ask this of thousands of turns. */
-  radius(k: LaneLink): number { const p = k.pts; let r = 99; for (let i = 6; i < p.length; i += 3) { const ax = p[i - 3] - p[i - 6], az = p[i - 1] - p[i - 4], bx = p[i] - p[i - 3], bz = p[i + 2] - p[i - 1], a = Math.hypot(ax, az), b = Math.hypot(bx, bz); if (a < 0.05 || b < 0.05) continue; const t = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)); if (t > 0.02) r = Math.min(r, (a + b) / 2 / t); } return r; }
+  radius(k: LaneLink): number { const p = k.line ?? k.pts; let r = 99; for (let i = 6; i < p.length; i += 3) { const ax = p[i - 3] - p[i - 6], az = p[i - 1] - p[i - 4], bx = p[i] - p[i - 3], bz = p[i + 2] - p[i - 1], a = Math.hypot(ax, az), b = Math.hypot(bx, bz); if (a < 0.05 || b < 0.05) continue; const t = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)); if (t > 0.02) r = Math.min(r, (a + b) / 2 / t); } return r; }
   /**
    * Finds the gap a vehicle can use at each step along the line. Usually that is kerb to kerb round the middle of the lane, but
    * where something stands in the lane it is whichever gap beside it is wide enough, so `freeL` or `freeR` can be negative.
@@ -362,7 +362,7 @@ export class Net {
 
   /** Metres to the right that the lane beyond a straight-on lies from where this one was heading. */
   stepOf(s: Seg): number {
-    if (!Number.isNaN(s.step) || !s.link) return s.step || 0; const p = s.link.pts, n = p.length, a = this.lane(s.link.from), b = this.lane(s.link.to), o = { x: 0, y: 0, z: 0, h: 0, i: 0 }, h0 = a.path.at(Math.max(0, a.len - 5), o).h, h1 = b.path.at(Math.min(b.len, 5), o).h, mean = h0 + Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)) / 2;
+    if (!Number.isNaN(s.step) || !s.link) return s.step || 0; const p = s.link.line ?? s.link.pts, n = p.length, a = this.lane(s.link.from), b = this.lane(s.link.to), o = { x: 0, y: 0, z: 0, h: 0, i: 0 }, h0 = a.path.at(Math.max(0, a.len - 5), o).h, h1 = b.path.at(Math.min(b.len, 5), o).h, mean = h0 + Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)) / 2;
     return (s.step = (p[n - 3] - p[0]) * Math.cos(mean) + (p[n - 1] - p[2]) * Math.sin(mean));
   }
 
@@ -377,7 +377,7 @@ export class Net {
   exposed(k: LaneLink): boolean | undefined { return this.open.get(k.id); }
   /** Does this turn lead back the way it came, round the end of an island? The map calls many of those a right turn. */
   doubles(k: LaneLink): boolean {
-    let v = this.back[k.id]; if (!v) { const a = this.graph.lanes[k.from].pts, b = this.graph.lanes[k.to].pts, n = a.length, ax = a[n - 3] - a[n - 6], az = a[n - 1] - a[n - 4], bx = b[3] - b[0], bz = b[5] - b[2]; this.back[k.id] = v = ax * bx + az * bz < -0.76 * Math.hypot(ax, az) * Math.hypot(bx, bz) ? 2 : 1; } return v === 2;
+    let v = this.back[k.id]; if (!v) { const A = this.graph.lanes[k.from], B = this.graph.lanes[k.to], a = A.line ?? A.pts, b = B.line ?? B.pts, n = a.length, ax = a[n - 3] - a[n - 6], az = a[n - 1] - a[n - 4], bx = b[3] - b[0], bz = b[5] - b[2]; this.back[k.id] = v = ax * bx + az * bz < -0.76 * Math.hypot(ax, az) * Math.hypot(bx, bz) ? 2 : 1; } return v === 2;
   }
   /** Looks, which takes a moment. */
   look(k: LaneLink): void {
@@ -388,9 +388,9 @@ export class Net {
   private readonly cuts2 = new Map<number, number>();
   /** How many of the ways out of the lanes beside this one it cuts across: 0 for a turn from the lane that is meant for it. Straight from the map, for searches. */
   cutsAcross(k: LaneLink): number {
-    let n = this.cuts2.get(k.id); if (n !== undefined) return n; const { lanes } = this.graph, from = lanes[k.from], all: { k: LaneLink; i: number; side: number }[] = [], p = from.pts, m = p.length - 3, dx = p[m] - p[m - 3], dz = p[m + 2] - p[m - 1], l = Math.hypot(dx, dz) || 1;
+    let n = this.cuts2.get(k.id); if (n !== undefined) return n; const { lanes } = this.graph, from = lanes[k.from], all: { k: LaneLink; i: number; side: number }[] = [], p = from.line ?? from.pts, m = p.length - 3, dx = p[m] - p[m - 3], dz = p[m + 2] - p[m - 1], l = Math.hypot(dx, dz) || 1;
     // Where each way out ends up, measured across the road: further right than its neighbour on the right means their paths cross.
-    for (const id of this.graph.edges[from.edge].lanes) { const w = lanes[id]; if (w.dir === from.dir) for (const q of w.links) if (q.turn !== 'uturn') { const e = q.pts.length - 3; all.push({ k: q, i: w.index, side: (-(q.pts[e] - p[m]) * dz + (q.pts[e + 2] - p[m + 2]) * dx) / l }); } }
+    for (const id of this.graph.edges[from.edge].lanes) { const w = lanes[id]; if (w.dir === from.dir) for (const q of w.links) if (q.turn !== 'uturn') { const t = q.line ?? q.pts, e = t.length - 3; all.push({ k: q, i: w.index, side: (-(t[e] - p[m]) * dz + (t[e + 2] - p[m + 2]) * dx) / l }); } }
     for (const a of all) { n = 0; for (const b of all) if ((a.i < b.i && a.side > b.side + 1) || (a.i > b.i && a.side < b.side - 1)) n++; this.cuts2.set(a.k.id, n); } return this.cuts2.get(k.id) ?? 0;
   }
 

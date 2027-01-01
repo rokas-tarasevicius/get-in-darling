@@ -41,7 +41,7 @@ export interface StreetPiece {
   hours?: number[]; /** What is standing there with its hazard lights on, for the kind `standing`. */ vehicle?: import('./sim').VehicleKind;
   seconds?: number; radius?: number;
   count?: number; spacing?: number; rows?: number; turn?: number;
-  offDuty?: readonly string[]; flow?: number; settle?: number;
+  offDuty?: readonly string[]; flow?: number; settle?: number; /** Metres from here to the far end of its stretch of road: the ground has to be here that far before anybody can say how high it stands. */ reach?: number;
   /** A temporary traffic light is red, except in these minutes of the day, between two dates (MM-DD, both included) if they are given. A cue called `<id>-red` keeps it red. */ green?: readonly { from?: string; to?: string; hours: readonly number[] }[];
 }
 export interface StreetRules {

@@ -44,7 +44,7 @@ export interface Chain { name: string; rank: number; cls: RoadClass; pts: number
 export function chains(edges: readonly RoadEdge[], names: readonly string[]): Chain[] {
   const at = new Map<number, number[]>(), used = new Set<number>(), out: Chain[] = [], key = (n: number, name: number): number => n * 65536 + name;
   for (const e of edges) if (e.name) for (const n of [e.a, e.b]) { const k = key(n, e.name), l = at.get(k); if (l) l.push(e.id); else at.set(k, [e.id]); }
-  const from = (e: RoadEdge, node: number): number[] => { const p: number[] = []; if (e.a === node) for (let i = 0; i < e.pts.length; i += 3) p.push(e.pts[i], e.pts[i + 2]); else for (let i = e.pts.length - 3; i >= 0; i -= 3) p.push(e.pts[i], e.pts[i + 2]); return p; };
+  const from = (e: RoadEdge, node: number): number[] => { const p: number[] = [], q = e.line ?? e.pts; if (e.a === node) for (let i = 0; i < q.length; i += 3) p.push(q[i], q[i + 2]); else for (let i = q.length - 3; i >= 0; i -= 3) p.push(q[i], q[i + 2]); return p; };
   const grow = (start: RoadEdge, node: number): number[] => {
     const pts: number[] = []; let n = node, dx = 0, dz = 0; { const p = from(start, node === start.a ? start.b : start.a), l = p.length; dx = p[l - 2] - p[l - 4]; dz = p[l - 1] - p[l - 3]; }
     for (;;) {
@@ -69,7 +69,7 @@ export class Atlas {
   constructor(readonly map: SimMap, readonly dpr = Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), private readonly room = 130) {
     this.pen = canvas(4, 4)[1];
     const ready = (): void => { this.lettered = true; }; Promise.all([`600 12px ${SIGN}`, `600 condensed 12px ${SIGN}`].map((f) => document.fonts.load(f))).then(ready, ready);
-    for (const e of map.graph.edges) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < e.pts.length; i += 3) { x0 = Math.min(x0, e.pts[i]); x1 = Math.max(x1, e.pts[i]); z0 = Math.min(z0, e.pts[i + 2]); z1 = Math.max(z1, e.pts[i + 2]); } for (let a = Math.floor(x0 / 256); a <= Math.floor(x1 / 256); a++) for (let b = Math.floor(z0 / 256); b <= Math.floor(z1 / 256); b++) { const k = a * 4096 + b, l = this.cells.get(k); if (l) l.push(e.id); else this.cells.set(k, [e.id]); } }
+    for (const e of map.graph.edges) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; const p = e.line ?? e.pts; for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); } for (let a = Math.floor(x0 / 256); a <= Math.floor(x1 / 256); a++) for (let b = Math.floor(z0 / 256); b <= Math.floor(z1 / 256); b++) { const k = a * 4096 + b, l = this.cells.get(k); if (l) l.push(e.id); else this.cells.set(k, [e.id]); } }
   }
   /** The level to print at for a scale in CSS pixels per metre: never blown up by more than half, so names stay readable. */
   static level(scale: number): number { let l = 0; while (l < LEVELS.length - 1 && scale * LEVELS[l] > 1.5) l++; return l; }
@@ -95,12 +95,14 @@ export class Atlas {
     const end = performance.now() + ms;
     while (performance.now() < end) {
       let job: Job | null = null;
-      for (const q of this.queue.values()) { if (!q.keep && q.asked < this.stamp) { this.queue.delete(q.key); this.forget(q.key); continue; } if (!job || q.order < job.order) job = q; }
+      for (const q of this.queue.values()) { if (!q.keep && q.asked < this.stamp) { this.queue.delete(q.key); this.forget(q.key); continue; } if (!this.here(q.key)) continue; if (!job || q.order < job.order) job = q; }
       if (!job) { if (!this.wording) return; if (this.wording.next().done) this.wording = null; continue; }
       if (job.key[0] === 'w' && this.wording) { if (this.wording.next().done) this.wording = null; else continue; }
       if (job.run.next().done) { this.queue.delete(job.key); const t = this.tiles.get(job.key); if (t) t.done = true; this.version++; this.trim(); }
     }
   }
+  /** Has the ground of this page arrived? Until then it stays on the list. */
+  private here(key: string): boolean { const { arrived } = this.map; if (key[0] === 'w' || !arrived || arrived.whole) return true; const [level, i, j] = key.slice(1).split('_').map(Number), span = LEVELS[level] * PX; return arrived.here((i + 0.5) * span, (j + 0.5) * span, span * 0.8); }
   private forget(key: string): void { const t = this.tiles.get(key); if (t) { t.image.width = t.image.height = 0; this.tiles.delete(key); } }
   /** Forgets the printed pages nobody has looked at for longest. */
   private trim(): void { if (this.tiles.size <= this.room) return; const old = [...this.tiles].filter(([, t]) => t.done && t.used < this.stamp).sort((a, b) => a[1].used - b[1].used).slice(0, this.tiles.size - this.room); for (const [k] of old) this.forget(k); }
@@ -119,7 +121,7 @@ export class Atlas {
       for (const s of map.solidsNear(x0 + span / 2, z0 + span / 2, span * 0.75)) { if (s.kind !== 'building') continue; g.beginPath(); const r = s.ring; for (let q = 0; q < r.length; q += 2) if (q) g.lineTo(r[q], r[q + 1]); else g.moveTo(r[q], r[q + 1]); g.closePath(); g.fill(); if (level >= 4) g.stroke(); if (++n % 24 === 0) yield; }
     }
     const pad = 30, edges = this.near(x0 - pad, z0 - pad, x0 + span + pad, z0 + span + pad, level); g.lineCap = 'round'; g.lineJoin = 'round';
-    const line = (e: RoadEdge): void => { const p = e.pts; g.beginPath(); g.moveTo(p[0], p[2]); for (let q = 3; q < p.length; q += 3) g.lineTo(p[q], p[q + 2]); };
+    const line = (e: RoadEdge): void => { const p = e.line ?? e.pts; g.beginPath(); g.moveTo(p[0], p[2]); for (let q = 3; q < p.length; q += 3) g.lineTo(p[q], p[q + 2]); };
     // Outlines first, then every filling, so that junctions open into one another. Flyovers go on top as a whole.
     for (const layer of [...new Set(edges.map((e) => e.layer))].sort((a, b) => a - b)) {
       const here = edges.filter((e) => e.layer === layer); let n = 0;
@@ -138,7 +140,7 @@ export class Atlas {
     g.beginPath(); round(); g.strokeStyle = LINE; g.lineWidth = 1.4 * m; g.setLineDash([7 * m, 5 * m]); g.stroke(); g.setLineDash([]); g.restore();
   }
   private arrow(g: CanvasRenderingContext2D, e: RoadEdge): void {
-    const p = e.pts, n = p.length / 3, i = Math.max(1, Math.floor(n * 0.78)), a = i * 3 - 3, b = i * 3, h = Math.atan2(p[b + 2] - p[a + 2], p[b] - p[a]), x = p[a] + (p[b] - p[a]) * 0.6, z = p[a + 2] + (p[b + 2] - p[a + 2]) * 0.6;
+    const p = e.line ?? e.pts, n = p.length / 3, i = Math.max(1, Math.floor(n * 0.78)), a = i * 3 - 3, b = i * 3, h = Math.atan2(p[b + 2] - p[a + 2], p[b] - p[a]), x = p[a] + (p[b] - p[a]) * 0.6, z = p[a + 2] + (p[b + 2] - p[a + 2]) * 0.6;
     g.save(); g.translate(x, z); g.rotate(h); g.beginPath(); g.moveTo(3.2, 0); g.lineTo(-1.6, 1.9); g.lineTo(-1.6, -1.9); g.closePath(); g.fill(); g.fillRect(-4.4, -0.42, 3, 0.84); g.restore();
   }
   /** Both masks come from the same raster. Only look up each cell once and yield frequently on the dash. */

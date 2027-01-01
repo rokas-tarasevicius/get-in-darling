@@ -76,9 +76,9 @@ function bricks(): string {
 }
 
 /** Pictures made here can be taken out of the page. Where a browser scrambles them, everything does without. */
-export const readable = (): boolean => honest(canvas(8, 2)[1]);
-/** Puts the textures on the element as CSS variables. About 25 ms, once; run it when nothing else is happening. */
-export function applyMaterials(el: HTMLElement): void {
+export const readable = (): boolean => { const c = document.createElement('canvas'); c.width = 8; c.height = 2; return honest(c.getContext('2d', { willReadFrequently: true /* or the graphics chip is asked for them, and it is busy */ })); };
+/** Puts the textures on the element as CSS variables, one with every step: together they take this thread a quarter of a second. Run it when nothing else is happening. */
+export function* applyMaterials(el: HTMLElement): Generator<void> {
   if (!readable()) return;
-  for (const [name, make] of [['paper', paper], ['grit', grit], ['grain', grain], ['chalk', chalkDust], ['steam', steam], ['bricks', bricks], ['chip', () => chip(4, 9)], ['chip-b', () => chip(31, 6)]] as const) el.style.setProperty(`--tex-${name}`, `url(${make()})`);
+  for (const [name, make] of [['paper', paper], ['grit', grit], ['grain', grain], ['chalk', chalkDust], ['steam', steam], ['bricks', bricks], ['chip', () => chip(4, 9)], ['chip-b', () => chip(31, 6)]] as const) { yield; el.style.setProperty(`--tex-${name}`, `url(${make()})`); }
 }

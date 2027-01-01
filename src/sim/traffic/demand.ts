@@ -50,7 +50,7 @@ export const areasOf = (map: SimMap): ((e: RoadEdge) => Area) => {
   return (e) => {
     const was = known.get(e.id); if (was) return was; let area = areaOf(e.postcode);
     if (HIGH_STREETS.has(map.graph.names[e.name])) area = 'shops';
-    else if (!/[A-Z]$/.test(e.postcode)) { const m = Math.floor(e.pts.length / 6) * 3; let near = NEARBY; for (const p of marks) { const d = Math.hypot(p.x - e.pts[m], p.z - e.pts[m + 2]); if (d < near && WITHIN[p.a]?.test(e.postcode)) { near = d; area = p.a; } } }
+    else if (!/[A-Z]$/.test(e.postcode)) { const at = e.line ?? e.pts, m = Math.floor(at.length / 6) * 3; let near = NEARBY; for (const p of marks) { const d = Math.hypot(p.x - at[m], p.z - at[m + 2]); if (d < near && WITHIN[p.a]?.test(e.postcode)) { near = d; area = p.a; } } }
     known.set(e.id, area); return area;
   };
 };

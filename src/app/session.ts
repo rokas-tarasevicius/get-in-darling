@@ -4,8 +4,8 @@
  */
 import { readCabKit, NO_INPUT, TILE, type CabInput, type MapManifest, type SimMap, type SimWorld } from '../contracts';
 import { seatedPassengers } from '../view/people/seats';
-import { GameController, TICK, atOpening, page } from '../game';
-import type { MapSource } from '../map';
+import { GameController, START, TICK, atOpening, page, standAt } from '../game';
+import { GRID, LIVELY, pieceNamed, type MapSource } from '../map';
 import { createPeople } from '../sim/people';
 import { createStepper, type Stepper } from '../sim/stepper';
 import { createTraffic } from '../sim/traffic';
@@ -19,6 +19,7 @@ import { calm } from '../ui/settings';
 import type { PhotoSet, TimeCard } from '../ui/state';
 import { createInput, type Input, type InputFrame } from '../ui/input';
 import { lookFor } from '../view/people';
+import { nextBodies } from '../view/people/cast';
 import type { Direction } from '../view/cabin';
 import type { CameraMode } from '../view/camera';
 import type { Quality } from '../view/contracts';
@@ -31,17 +32,19 @@ import { markersFor } from './markers';
 import { Overture } from './overture';
 import { COARSE, Governor, grain, type Favour, type Settings as Load } from './quality';
 import type { Sound } from './sound';
-import { Stage, type Extras, type Moment } from './stage';
+import { Stage, type Crew, type Extras, type Moment } from './stage';
 import { WHERE, type Keeper } from './storage';
 import { Frontage } from './title';
 
 export interface SessionOptions {
-  canvas: HTMLCanvasElement; ui: Ui; curtain: HTMLElement; map: SimMap; manifest: MapManifest; files: MapSource; library: Library; storage: Keeper; sound: Sound; quality: Quality;
-  /** The player chose the level, so leave it alone. */ fixed: boolean; /** What the settings said when the level was chosen. */ asked: Settings['quality']; /** The level this machine looked good for. */ hoped?: Quality; /** What this machine is given while the player has not said whether sharpness or frames go first. */ suits?: Favour; /** Its chip was timed and is `QUICK`. */ quick?: boolean; /** Saves and opens the page anew, where the picture cannot be made again without it. */ reload(): void; seed: number; crowd: number; bot: BotOptions; hud: boolean; /** Called when the level had to change, so that the next visit starts there. */ onLevel(q: Quality): void;
+  canvas: HTMLCanvasElement; ui: Ui; curtain: HTMLElement; map: SimMap; manifest: MapManifest; files: MapSource; library: Library; storage: Keeper; sound: Sound; quality: Quality; /** Who has been made ready while the map was on its way. */ crew?: Crew | null; /** What is held down, whoever heard it go down. */ keys?: { down(): string[] };
+  /** The player chose the level, so leave it alone. */ fixed: boolean; /** What the settings said when the level was chosen. */ asked: Settings['quality']; /** The level this machine looked good for. */ hoped?: Quality; /** What this machine is given while the player has not said whether sharpness or frames go first. */ suits?: Favour; /** Its chip was timed and is `QUICK`. */ quick?: boolean; /** Saves and opens the page anew, where the picture cannot be made again without it. */ reload(): void; /** Fetches the rest of the map. Resolves when all of it is here. */ more?(): Promise<void>; /** Why what we wait for does not come, in the words for the player: null as long as it does. `map`: squares of the map are among it. */ why?(map: boolean): string | null; /** Where the cab will stand on the front page, as far as anybody knows. */ at?: { x: number; z: number; heading: number }; seed: number; crowd: number; bot: BotOptions; hud: boolean; /** Called when the level had to change, so that the next visit starts there. */ onLevel(q: Quality): void;
 }
 /** Going further than this between two pictures is not driving: somebody was moved. */
 const JUMP = 45;
-/** Seconds the card with the time stays up at least, and after how many milliseconds of plain black one is put up where there is none. */
+/** Metres round the cab in which the ground has to be here before the world moves. */
+const HOLD = 640;
+/** Seconds the card with the time stays up at least, and after how many milliseconds of plain black one is put up where there is none, or says why it takes so long. */
 const CARD = 2.4, BLACK = 450;
 /** Seconds of crawling, the lowest level included, after which the player is told, and what is said: on the lowest level, and on a finer one that they have chosen themselves. */
 const STRUGGLE = 18, STRUGGLING = { busy: 'Everything moves slowly because this device is struggling to draw the city. Closing other tabs or plugging in the charger may help.', fine: 'Everything moves slowly because this device is struggling to draw the city. Set Quality to Low in the settings.' };
@@ -57,9 +60,10 @@ export class Session {
 
   constructor(private readonly o: SessionOptions) {
     const { ui, map, library, storage } = o;
-    this.world = createSimWorld({ map, seed: o.seed, traffic: createTraffic, people: createPeople, density: { traffic: o.crowd, people: o.crowd } });
+    // The streets stay empty until the cab is where it will be seen: filling others first took half a second, and the ground there.
+    this.world = createSimWorld({ map, seed: o.seed, traffic: createTraffic, people: createPeople, ...(o.at ? { cab: o.at, density: { traffic: 0, people: 0 } } : { density: { traffic: o.crowd, people: o.crowd } }) });
     this.game = new GameController({ world: this.world, library, storage, seed: o.seed, url: location.href.split(/[?#]/)[0], today: () => new Date().toLocaleDateString('sv'), duration: (l) => o.sound.seconds(l.id) });
-    this.game.rehearse(); this.bot = new Bot(this.game, o.bot); if (o.suits === 'sharp') fineCanvas(); this.stage = this.build(o.quality); this.frontage = new Frontage(map, () => world.vehicles);
+    Object.assign(this.world.density, { traffic: o.crowd, people: o.crowd }); this.game.rehearse(); this.bot = new Bot(this.game, o.bot); if (o.suits === 'sharp') fineCanvas(); this.stage = this.build(o.quality, o.crew); this.frontage = new Frontage(map, () => world.vehicles);
     this.wished = o.asked; this.built = this.aim = o.quality; this.governor = new Governor(o.quality, () => this.clock.period * 1000, o.fixed, o.hoped, o.quick, this.favour(ui.state.settings.peek())); this.stage.fit(this.governor.now.scale);
     // The stepper moves whatever it is given. On the front page only the street is alive; in a game the rules are too.
     const { world, game } = this; this.stepper = createStepper(Object.create(world, { step: { value: (i: CabInput) => (game.view.state.phase === 'title' ? world.step(i) : game.tick(i)) } }) as SimWorld);
@@ -75,19 +79,27 @@ export class Session {
     this.apply(ui.state.settings.peek()); this.last = { x: world.cab.x, z: world.cab.z };
   }
 
-  private build(quality: Quality): Stage { const { canvas, map, manifest, files } = this.o; return new Stage({ canvas, map, manifest, files, quality }); }
+  private build(quality: Quality, crew: Crew | null = null): Stage { const { canvas, map, manifest, files } = this.o; return new Stage({ canvas, map, manifest, files, quality, crew }); }
   /** What has to arrive before anybody can drive. The rest of it follows by itself. */
-  load(): ReturnType<Stage['load']> & { streets: Promise<void> } { return { ...this.stage.load(), streets: this.stage.arrive(this.world.cab) }; }
+  load(shapes?: Parameters<Stage['load']>[0]): ReturnType<Stage['load']> & { streets: Promise<void> } { return { ...this.stage.load(shapes), streets: this.stage.arrive(this.world.cab) }; }
   /** Files of those who might get in. */ private readonly guests = new Set<string>();
   /** Who goes first of everything that is still to be fetched: whoever is about to get in, the streets in front of us, and the far end of town last. */
   soon(path: string): number {
     const tile = /^map\/tiles\/(-?\d+)_(-?\d+)/.exec(path); if (tile) { const { x, z, vx, vz } = this.world.cab, d = Math.hypot((+tile[1] + 0.5) * TILE - x - vx * 6, (+tile[2] + 0.5) * TILE - z - vz * 6); return d < 640 ? 1 + d / 1000 : 4 + d / 1000; }
-    const title = this.game.view.state.phase === 'title'; return path.startsWith('models/people/') ? (title ? 1.15 /* nobody gets in yet, and the street is looked at */ : this.guests.has(path) ? 0 : 0.9) : path.startsWith('audio/voice') ? 0.5 : path.startsWith('models/landmarks/') ? 1 /* a street waits for them */ : /^textures\/(floor|skins)\//.test(path) ? 0.8 /* photographs of the road and the houses are only asked for when they are close */ : path.startsWith('textures/city/') ? (/\/(2048|print)|print-/.test(path) ? 2.5 : path.includes('/1024/') ? 1.1 : 0.4) : /-1\.glb$|cabin/.test(path) ? 1.2 : path.startsWith('audio/sfx') ? (this.o.sound.begun ? 2 : 0.3 /* the engine, the tyres and the street */) : 3;
+    // The ground under the wheels before anything else, and the rest of town before the photographs: somebody may ask to be taken there.
+    const square = /^map\/sim\/(\d+_\d+)/.exec(path); if (square) { const [x0, z0, ni, , size] = GRID, k = pieceNamed(square[1]), { x, z } = this.world.cab; return this.hurry || Math.hypot(x0 + (k % ni + 0.5) * size - x, z0 + (Math.floor(k / ni) + 0.5) * size - z) < 1800 ? 0.05 : 0.75; }
+    const title = this.game.view.state.phase === 'title', people = /^models\/people\/(.+?)(\.glb)?$/.exec(path)?.[1];
+    if (/^models\/people\/seats(\.glb|\.webp|\/driver\.glb)$/.test(path)) return 0.04; // the driver, and what he is painted with: an empty cab stands in the middle of the front page until then
+    if (people !== undefined) return this.guests.has(path) && !title ? 0 : (nextBodies as readonly string[]).includes(people) ? 0.45 : title ? 1.15 /* nobody gets in yet, and the street is looked at */ : 0.9;
+    if (path.startsWith('models/vehicles/')) return /cabin/.test(path) ? 1.2 : /-0\.glb$/.test(path) ? 0.35 /* one is close to us now */ : 0.5;
+    if (path.startsWith('textures/city/')) return /\/(2048\/|print-)/.test(path) ? 2.5 : path.includes('/1024/') ? 1.1 : path.includes('/512/') ? 0.4 : path.endsWith('macro.webp') ? 0.42 /* the grain of every road and wall, until here from a small copy */ : 0.95;
+    if (path.startsWith('audio/')) return path.startsWith('audio/voice') ? 0.5 : path.startsWith('audio/sfx') ? (this.o.sound.begun ? 2 : title ? 0.98 : 0.3 /* the engine, the tyres and the street */) : 3;
+    return path === 'map/distance.blt' ? 0.9 : /^map\/(plain|beyond)\//.test(path) ? 1.3 : path.startsWith('models/landmarks/') ? (title && path.endsWith('-near.glb') ? 0.1 /* they are in the picture that is being looked at */ : 1) /* a street waits for them */ : /^textures\/(floor|skins)\//.test(path) ? 0.8 /* photographs of the road and the houses are only asked for when they are close */ : 3;
   }
   /** Everybody who is about takes their place, before there is a street to see them in. */
   rehearse(): void { const { world, stage } = this; stage.rehearse({ world, cab: world.cab, alpha: 1, dt: 0, look: this.input.poll(0, world.cab).look, pose: this.game.view.state.phase === 'title' ? this.frontage.pose(world.cab, 0) : null }); }
   /** Everything that can wait until the wheels are turning. */
-  async rest(): Promise<void> { void this.stage.ahead(); await this.o.sound.loadRest(this.o.seed); this.o.sound.attach(this.game); }
+  async rest(): Promise<void> { this.o.more?.().catch((e) => console.warn('Parts of the map are missing', e)); void this.stage.ahead(); await this.o.sound.loadRest(this.o.seed); this.o.sound.attach(this.game); }
   /** A new picture from scratch, after the graphics chip forgot the old one or when a different level needs different streets. */
   async restage(quality = this.stage.quality, renew = false): Promise<void> {
     const old = this.stage, black = this.black(); this.arriving++; this.curtain(); this.renewing = renew; try { old.dispose(); } catch (e) { console.warn('Something of the old picture stays', e); }
@@ -112,14 +124,31 @@ export class Session {
   get actions(): UiActions {
     const { game, link } = this, own = gameActions(game), after = <A extends unknown[]>(f: (...a: A) => void) => (...a: A): void => { f(...a); link.refresh(); };
     return {
-      ...own, start: (what) => { this.o.sound.wake(); if (what.kind === 'cruise') this.o.sound.playing(what.set.radio); this.begin(() => own.start(what)); }, startShift: (month, half) => this.begin(() => own.startShift(month, half)), anotherYear: () => this.begin(() => own.anotherYear?.()),
+      ...own, start: (what) => { this.o.sound.wake(); if (what.kind === 'cruise') this.o.sound.playing(what.set.radio); this.begin(() => own.start(what), what.kind === 'new' || (what.kind === 'story' && !this.game.view.state.canResume) ? START : this.game.view.state.canResume && (what.kind === 'story' || (what.kind === 'save' && what.slot === 'auto')) ? this.world.cab /* where the front page has put it */ : what.kind === 'cruise' ? this.cruiseFrom(what.set.place) : null); }, startShift: (month, half) => this.begin(() => own.startShift(month, half), null), /* These two may put the cab down anywhere in town. */ skip: () => this.anywhere(() => own.skip?.()), tearReceipt: (stay) => (stay ? own.tearReceipt(stay) : this.anywhere(() => own.tearReceipt(stay))), anotherYear: () => this.begin(() => own.anotherYear?.(), null),
       quit: after(() => { own.quit(); if (game.view.state.phase === 'title') { game.rehearse(); this.stage.cut(this.world.cab); void this.arrive(); } }), erase: after(own.erase), save: after(own.save), importSave: (text) => { const ok = own.importSave?.(text) ?? false; link.refresh(); return ok; },
       settings: (s) => this.apply(s), hurry: () => { if (game.view.state.story?.line) this.o.sound.hush(); own.hurry?.(); }, noise: (kind) => this.o.sound.noise(kind), tune: (to) => this.o.sound.tune(to), heat: () => { if (game.view.state.phase === 'driving') this.pressed.heat = true; }, photo: (set) => { this.photo = set; this.rested = 1; }, snap: () => new Promise((done) => { this.waiting.push(done); this.rested = 1; }),
     };
   }
+  private cruiseFrom(id: string): { x: number; z: number } | null { const { map } = this.world, p = map.places.find((q) => q.id === id); return p ? standAt(map, p) : null; }
   /** Starts a drive: the curtain comes down on where we were and goes up where we are. */
-  begin(start: () => void): void { start(); const { cab } = this.world; this.overture = atOpening(cab) && this.game.view.state.phase === 'driving' && this.view === 'chase' && !this.o.ui.state.settings.peek().reducedMotion ? new Overture((x, z, y) => this.o.map.ground(x, z, y)) : null; this.stage.cut(this.world.cab); void this.arrive(); }
+  begin(start: () => void, /** Where that is: null for anywhere in town. */ at: { x: number; z: number } | null = this.world.cab): void {
+    // Within the first seconds the map may still be arriving. Then the curtain waits for it.
+    const { arrived } = this.o.map, r = at && Math.hypot(at.x - START.x, at.z - START.z) > JUMP ? LIVELY /* everything that moves there is put in the street at once */ : HOLD; if (arrived && !(at ? arrived.here(at.x, at.z, r) : arrived.whole)) {
+      // Whoever asks for something else meanwhile gets that, and its own streets are waited for.
+      const first = !this.pending, mine = (this.pending = { start }); this.hurry = true; if (first) { this.arriving++; this.curtain(); this.said = this.black(); }
+      void arrived.near(at?.x ?? 0, at?.z ?? 0, at ? r : undefined).then(() => { if (this.pending !== mine) return; this.pending = null; this.said(); this.arriving--; this.curtain(); this.begin(start, at); }); return;
+    }
+    start(); this.feel(); const { cab } = this.world; this.overture = atOpening(cab) && this.game.view.state.phase === 'driving' && this.view === 'chase' && !this.o.ui.state.settings.peek().reducedMotion ? new Overture((x, z, y) => this.o.map.ground(x, z, y)) : null; this.stage.cut(this.world.cab); void this.arrive(); }
 
+  /** What was pressed before the map was all here, and whether somebody waits for it. */ private pending: { start: () => void } | null = null; private hurry = false; private said = (): void => undefined;
+  /** For what may take the cab to any street in town: behind the curtain until the whole map is here. Nearly always it is, and nobody waits. */
+  private anywhere(go: () => void): void {
+    const { arrived } = this.o.map, then = (): void => { go(); this.link.refresh(); }; if (!arrived || arrived.whole) return then(); if (this.going) return;
+    this.going = true; this.hurry = true; this.arriving++; this.curtain(); const black = this.black(); void arrived.near(0, 0).then(() => { this.going = false; black(); this.arriving--; this.curtain(); then(); });
+  }
+  private going = false;
+  /** A foot that went down before the drive began, while the menu still had the keys, need not be lifted first. */
+  private feel(): void { if (this.game.view.state.phase === 'driving') this.input.hold(this.o.keys?.down() ?? []); }
   /** The camera of the first seconds, while it has the picture. */ private overture: Overture | null = null;
 
   apply(s: Settings): void {
@@ -144,7 +173,7 @@ export class Session {
   frame(now: number, by?: number): void {
     if (this.renewing) return;
     const { ui, sound } = this.o, { game, world, stage } = this, began = performance.now(), { dt, stalled, gap } = by === undefined ? this.clock.next(now) : { dt: by, stalled: false, gap: by }; if (stalled) this.governor.pardon();
-    const seen = this.input.poll(dt, world.cab), title = game.view.state.phase === 'title', still = game.view.state.paused || this.arriving > 0; this.input.touchControls = !ui.busy && !this.bot.on; game.thumbs = seen.device === 'touch'; this.press(seen); if (!still) this.time += dt;
+    const seen = this.input.poll(dt, world.cab), title = game.view.state.phase === 'title', { arrived } = this.o.map; if (arrived && !arrived.whole && !this.arriving && !arrived.here(world.cab.x, world.cab.z, HOLD)) void this.arrive(); /* the ground ahead is not here yet */ const still = game.view.state.paused || this.arriving > 0; this.input.touchControls = !ui.busy && !this.bot.on; game.thumbs = seen.device === 'touch'; this.press(seen); if (!still) this.time += dt;
     // A level that was given up comes back while nothing moves, at a red light or in a pause: it takes the chip a moment, and on the move that would show.
     this.idle = still || Math.abs(world.cab.speed) < 0.3 ? this.idle + dt : 0; if (this.idle > 1.5 && !this.arriving) this.better();
     this.stepper.advance(still ? 0 : dt, () => this.feet(title)); if (!still) this.bot.think(dt);
@@ -192,17 +221,26 @@ export class Session {
 
   // ---- Getting there
 
+  /** Something has asked for a square of the map that cannot be had at the moment (`NotHere`): the world stands still until it is here. */
+  hold(k: number): void { const [x0, z0, ni, , size] = GRID; if (this.arriving) return; this.held = true; void this.arrive(this.o.map.arrived?.near(x0 + ((k % ni) + 0.5) * size, z0 + (Math.floor(k / ni) + 0.5) * size, 1)).finally(() => { this.held = false; }); } private held = false;
+  /** Is it the map that we wait for? */
+  private get lacking(): boolean { const { arrived } = this.o.map, { x, z } = this.world.cab; return !!arrived && !arrived.whole && (this.held || this.going || !!this.pending || !arrived.here(x, z, HOLD)); }
   /** Holds the world until the streets around the cab are built, behind the curtain. */
-  private async arrive(): Promise<void> {
+  private async arrive(also?: Promise<void>): Promise<void> {
     this.arriving++; this.curtain(); this.better(); const card = this.o.ui.state.timeCard, wait = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), { x, z } = this.world.cab;
     const black = this.black();
-    try { await Promise.all([this.stage.arrive({ x, z }), wait(card.peek() ? CARD * 1000 : 260)]); } catch (e) { console.warn('Some streets are missing', e); } finally {
-      black(); this.arriving--; if (!this.arriving) { card.value = null; this.ahead = false; } this.last = { x: this.world.cab.x, z: this.world.cab.z }; this.clock.reset(); this.governor.pardon(); this.curtain();
+    try { await Promise.all([this.stage.arrive({ x, z }), this.o.map.arrived?.near(x, z, HOLD), also, wait(card.peek() ? CARD * 1000 : 260)]); } catch (e) { console.warn('Some streets are missing', e); } finally {
+      black(); this.arriving--; if (!this.arriving) { card.value = null; this.ahead = false; } this.last = { x: this.world.cab.x, z: this.world.cab.z }; this.clock.reset(); this.governor.pardon(); this.curtain(); if (!this.arriving) this.feel();
     }
   }
-  /** Plain black for longer than a moment looks like a hang, whatever we are waiting for: then a card says where we will come out. Call what it gives back when the waiting is over. */
+  /** Plain black for longer than a moment looks like a hang, whatever we are waiting for: then a card says where we will come out, and why it takes so long if something is wrong. Call what it gives back when the waiting is over. */
   private black(): () => void {
-    const card = this.o.ui.state.timeCard, t = setTimeout(() => { const name = this.streetHere(), { phase, clock } = this.game.view.state; if (this.arriving && !card.peek() && name && phase === 'driving') card.value = { from: clock.text, to: clock.text, line: '', place: name }; }, BLACK); return () => clearTimeout(t);
+    const card = this.o.ui.state.timeCard; let own: TimeCard | null = null, looks = 0;
+    const t = setInterval(() => {
+      const { phase, clock } = this.game.view.state, line = this.o.why?.(this.lacking) ?? '', up = card.peek(), driving = phase === 'driving', name = driving ? this.streetHere() : ''; looks++; if (!this.arriving || (up && up === own && up.line === line)) return;
+      if (up && up !== own && !(line && looks * BLACK > CARD * 1000)) return; /* somebody else's, and it has not been read yet */ if (line || (name && driving)) card.value = own = { from: clock.text, to: clock.text, line, ...(name ? { place: name } : {}) }; else if (up) card.value = own = null;
+    }, BLACK);
+    return () => { clearInterval(t); if (own && card.peek() === own) card.value = null; };
   }
   /** Name of the street the cab stands in. The simulation only says it once the wheels turn. */
   private streetHere(): string { const { graph } = this.world.map, { x, z } = this.world.cab, at = graph.nearestEdge(x, z, { maxDist: 40, profile: 'cab' }); return at ? graph.names[graph.edges[at.edge]!.name] ?? '' : ''; }

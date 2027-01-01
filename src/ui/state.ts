@@ -130,7 +130,7 @@ export interface RadioShown { on: boolean; name: string; mhz: string; /** Who is
 
 export interface UiState {
   screen: Signal<Screen>; sheets: Signal<Sheet[]>;
-  loading: Signal<Loading>; shift: Signal<ShiftInfo>; job: Signal<Job | null>; meter: Signal<Meter>; talk: Signal<Talk>; street: Signal<Street | null>;
+  loading: Signal<Loading>; /** Somebody has said go, and waits for the street. */ chosen: Signal<boolean>; shift: Signal<ShiftInfo>; job: Signal<Job | null>; meter: Signal<Meter>; talk: Signal<Talk>; street: Signal<Street | null>;
   slips: Signal<SlipShown[]>; lesson: Signal<Lesson | null>; receipt: Signal<Receipt | null>; hut: Signal<Hut | null>; arch: Signal<Arch | null>; year: Signal<Year | null>;
   timeCard: Signal<TimeCard | null>; cruise: Signal<CruiseSet>; spots: Signal<Spot[]>; tonight: Signal<TonightRun | null>; result: Signal<TonightResult | null>;
   way: Signal<Way>; prompt: Signal<string>; can: Signal<Can>; cruiseEnd: Signal<CruiseEnd | null>; simMap: Signal<SimMap | null>; /** Something about the save that needs saying. */ notice: Signal<string>; caption: Signal<Caption | null>; radio: Signal<RadioShown | null>;
@@ -167,7 +167,7 @@ export type TouchState = Pick<CabInput, 'throttle' | 'brake' | 'steer' | 'handbr
 export function createUiState(settings: Settings): UiState {
   return {
     screen: signal<Screen>('title'), sheets: signal<Sheet[]>([]),
-    loading: signal<Loading>({ done: 0, label: 'Fetching London', ready: false }),
+    loading: signal<Loading>({ done: 0, label: 'Fetching London', ready: false }), chosen: signal(false),
     shift: signal<ShiftInfo>({ mode: 'story', month: 1, shift: 'night', job: 1, jobs: 3, takings: 0 }),
     job: signal<Job | null>(null), meter: signal<Meter>({ state: 'for-hire', fare: 0, tariff: 1, extras: 0 }), talk: signal<Talk>(QUIET), street: signal<Street | null>(null),
     slips: signal<SlipShown[]>([]), lesson: signal<Lesson | null>(null), receipt: signal<Receipt | null>(null), hut: signal<Hut | null>(null), arch: signal<Arch | null>(null), year: signal<Year | null>(null),

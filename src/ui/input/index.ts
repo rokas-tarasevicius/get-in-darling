@@ -23,6 +23,7 @@ export type CabNow = Pick<CabState, 'speed' | 'vx' | 'vz' | 'indicator' | 'boost
 export interface Input {
   /** Once per drawn frame, before its ticks, `dt` in seconds. In menus and with the game paused too, because gamepads are only heard here, with real time or 0 for `dt` as you like; leave the cab out where there is none yet. */ poll(dt: number, cab?: CabNow): InputFrame;
   /** Once per sim tick: what the driver is doing. A quick press is never lost on a 144 Hz screen, where a frame can have no tick, and never doubled on a slow one, where a frame has several. */ read(): CabInput;
+  /** Keys that are down already, although somebody else heard them go down: a foot on a pedal and a hand on the wheel count, nothing else. */ hold(down: Iterable<string>): void;
   bindings: Bindings; settings: InputSettings;
   /** Set to false while a menu or a scene has the screen: the touch controls step aside and fingers do not drive. A gamepad button that is down then, or while no ticks are read, does nothing to the cab until it has been let go; only the triggers count at once. */ touchControls: boolean;
   /** Shakes the gamepad or phone, if that is what is being used. Strength 0 to 1. */ rumble(strength: number, seconds: number): void; dispose(): void;
@@ -61,6 +62,7 @@ const isTheirs = (t: EventTarget | null, code: string): boolean => /^(Arrow|Spac
 /** The browser's storage, unless even asking for it is forbidden. */
 const browserStore = (): Store | null => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
+const FEET: ReadonlySet<Action> = new Set<Action>(['accelerate', 'brake', 'left', 'right']);
 export function createInput(o: InputOptions = {}): Input {
   const win = typeof window === 'undefined' ? null : window, doc = win?.document ?? null, nav = win?.navigator;
   const target = o.target ?? win ?? new EventTarget(), view = o.view === undefined ? doc?.getElementById('view') ?? null : o.view;
@@ -144,6 +146,7 @@ export function createInput(o: InputOptions = {}): Input {
 
   const input: Input = {
     bindings, settings: saved.settings, touchControls: true,
+    hold(down) { for (const code of down) if (FEET.has(bindings.find(code)!)) keys.add(code); },
     poll(dt, cab = PARKED) {
       dt = Math.max(0, Math.min(MAX_FRAME, dt || 0));
       const s = input.settings; if (SETTINGS.some((k) => s[k] !== kept[k])) { kept = tidySettings(s); Object.assign(s, kept); save(store, bindings, s); }

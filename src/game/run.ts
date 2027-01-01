@@ -20,7 +20,7 @@ export function tonightsRun(map: SimMap, date: string): TonightsRun {
   for (let tries = 0; tries < 60; tries++) {
     const from = rng.pick(pool), to = rng.pick(pool), d0 = crow(from.stop, to.stop); if (from === to) continue;
     const miss = d0 < lo ? lo - d0 : d0 > hi ? d0 - hi : 0; if (miss >= off) continue;
-    const a = legTo(from, true).pos, b = legTo(to, true).pos, cab = map.graph.route(a, b, 'cab'), w = satnavSeconds(map, [a, b], { minutes: start, weekday: when.getUTCDay() }, weather); if (!cab || w.seconds === null) continue;
+    const a = legTo(from, true).pos, b = legTo(to, true).pos, cab = map.graph.route(a, b, 'cab', { flat: true }), w = satnavSeconds(map, [a, b], { minutes: start, weekday: when.getUTCDay() }, weather); if (!cab || w.seconds === null) continue;
     best = { date, number: Math.max(1, Math.round((when.getTime() - FIRST) / 86400000) + 1), from, to, month: m, day: d, weekday: when.getUTCDay(), start, weather, satnav: Math.round(w.seconds), metres: Math.round(w.metres), cabMetres: Math.round(cab.length) }; off = miss;
     if (miss === 0) break;
   }

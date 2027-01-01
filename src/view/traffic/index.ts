@@ -1,7 +1,7 @@
 import { Contacts } from '../cab/contact';
 import { Frustum, Matrix4, Object3D, Sphere, Vector3 } from 'three';
 import type { SimWorld, Vehicle, VehicleKind } from '../../contracts';
-import type { CityView, FrameInput, SimView } from '../contracts';
+import type { CityView, FrameInput, Quality, SimView } from '../contracts';
 import { detail, disposeModel, type Light, Pose, readModel, sendLights } from '../cab/vehicles';
 import { Batch, trafficMaterials } from './batch';
 import { Parked } from './parked';
@@ -27,6 +27,22 @@ class Track extends Pose {
 }
 
 export { standIns } from './batch';
+
+interface Shape { name: string; level: number }
+const all = (): Shape[] => [2,1].flatMap(level => Object.values(fleet).flat().map(name => ({name,level})));
+/** Which model a vehicle has. The sim has four footprints: the short one varies by number, and whatever was chosen by name stays. */
+const nameOf = (v: Pick<Vehicle,'id'|'kind'|'variant'>): string => v.kind === 'car' && v.variant === 0 && fleet.car.length >= 6 ? ['hatch','hatch','crossover','ev'][Math.abs(v.id) % 4] : modelName(v);
+/** The shapes in which the vehicles about here are seen first, with a few metres to spare. The very closest one is sent for by itself (`TrafficView.close`). */
+export function shapesFor(vehicles: readonly Pick<Vehicle,'id'|'kind'|'variant'|'x'|'z'|'length'>[], at: { x: number; z: number }, quality: Quality): Shape[] {
+  const found = new Map<string,Shape>();
+  for (const v of vehicles) {
+    const d = Math.hypot(v.x-at.x,v.z-at.z); if (d > 250) continue;
+    const name = nameOf(v), level = Math.max(1,detail(Math.max(0,d-18)/Math.max(1,v.length/5.4),quality)); found.set(name+level,{name,level});
+  }
+  return [...found.values()].sort((a,b) => a.level-b.level);
+}
+/** Where a shape lies in the published folder. */
+export const shapeFile = ({name,level}: Shape): string => `models/vehicles/${name}-${level}.glb`;
 
 export class TrafficView implements SimView {
   private materials;
@@ -57,9 +73,13 @@ export class TrafficView implements SimView {
   /** World transform for the people renderer. Returns undefined when culled. */
   riderMatrix(id: number) { return this.tracks.get(id)?.rider; }
 
-  load() { return this.loading ??= this.prepare(); }
-  private async prepare() {
-    const jobs = [2,1].flatMap(level => Object.values(fleet).flat().map(name => ({name,level})));
+  /** `first`: the shapes that the first picture shows (`shapesFor`). They are all that is waited for, and `rest` brings the others. Without it: every kind, as it looks from some way off. */
+  load(first?: readonly Shape[]) { return this.loading ??= this.fetch(first ?? all()); }
+  /** The kinds the front page did not wait for. Those far away first: each stands in for its closer shape until that is here. */
+  async rest() { await this.loading; await this.fetch(all().filter(({name,level}) => !this.sent.has(name+level))); }
+  private sent = new Set<string>();
+  private async fetch(shapes: readonly Shape[]) {
+    const jobs = [...shapes]; for (const {name,level} of jobs) this.sent.add(name+level);
     // Bound parallel decode work, making distant traffic available first.
     const worker = async () => {
       while (jobs.length && !this.disposed) {
@@ -115,10 +135,7 @@ export class TrafficView implements SimView {
       const d = camera.position.distanceTo(pos);
       const head = night || v.siren;
       const apart = d / Math.max(1, v.length / 5.4), level = detail(apart,quality);
-      // The sim has four footprint classes. Vary the short class by id while
-      // preserving explicit model selections and the other three footprints.
-      const name = v.kind === 'car' && v.variant === 0 && fleet.car.length >= 6
-        ? ['hatch','hatch','crossover','ev'][Math.abs(v.id) % 4] : modelName(v);
+      const name = nameOf(v);
       const batch = this.batches.get(name+level) ?? this.batches.get(name+1) ?? this.batches.get(name+2);
       // Lamps come with the vehicle: while its shape is still on the way, two bright dots would hang over the road.
       if (batch && (head || v.braking) && d < 68) {

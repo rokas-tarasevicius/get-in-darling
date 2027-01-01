@@ -97,3 +97,16 @@ export interface SimMap { readonly streetRules?: import('./setpieces').StreetRul
 export interface Solid { /** Movable street furniture. Never cache in a static raster. */ temporary?: boolean }
 
 export interface GroundHit { /** A deck moving under the tyre, even at rest. */ moving?: boolean }
+
+/**
+ * The same points as `pts`, for whoever goes over the whole city and looks at x and z alone. The heights in it may be missing (NaN): in the game the ground arrives square by square,
+ * and asking a road at the other end of town for `pts` fetches the ground under it on the spot. Read `e.line ?? e.pts`; small test maps have only `pts`.
+ */
+export interface RoadEdge { readonly line?: Float32Array }
+export interface Lane { readonly line?: Float32Array }
+export interface LaneLink { readonly line?: Float32Array; /** The square of 32 m its middle is in: (column + 32768) * 65536 + row + 32768. */ readonly cell?: number }
+export interface RoadGraph { /** Lanes that lie on one coming the other way, worked out beforehand (`layered` in `src/sim/traffic/net.ts`). */ readonly pinched?: ArrayLike<number> & Iterable<number> }
+export interface RouteOptions { /** Only where the way goes and how long it takes: the heights in it then mean nothing. (Without this they are right as far as the ground has arrived, about right beyond, and put right in the same list when it is here.) */ flat?: boolean }
+/** What has arrived of the ground, the outlines and the things one can hit. Absent where the whole map is there from the start. */
+export interface SimMap { arrived?: MapArrival }
+export interface MapArrival { readonly whole: boolean; /** Is the ground under this line of x,y,z triples here? */ under(line: ArrayLike<number>, /** And this far to each side. */ r?: number): boolean; /** Is everything in this circle here? */ here(x: number, z: number, r: number): boolean; /** Resolves when it is; without a radius, when all of it is. */ near(x: number, z: number, r?: number): Promise<void> }

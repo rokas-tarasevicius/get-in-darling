@@ -53,7 +53,7 @@ export class Kerb {
     const { net, router } = this.sc, g = net.graph, rng = createRng(4711), stops = this.sc.host.map.busStops, ends: number[] = [];
     g.edges.forEach((e, i) => { if ((e.cls === 'primary' || e.cls === 'trunk' || e.cls === 'secondary') && e.length > 30 && e.width > 6) for (const d of [i * 2, i * 2 + 1]) if (net.allows(d, true) && !net.deadEnd(d, true) && net.lanesOf(d).length) ends.push(d); });
     if (ends.length < 4) return;
-    const at = (l: number): number[] => { const p = g.lanes[l].pts; return [p[0], p[2]]; }, size = Math.max(this.sc.host.map.bounds.maxX - this.sc.host.map.bounds.minX, 600), used = new Map<number, number>();
+    const at = (l: number): number[] => { const p = g.lanes[l].line ?? g.lanes[l].pts; return [p[0], p[2]]; }, size = Math.max(this.sc.host.map.bounds.maxX - this.sc.host.map.bounds.minX, 600), used = new Map<number, number>();
     for (const [ref, to] of BUSES) for (let tries = 0; tries < 3; tries++) {
       const a = net.lanesOf(rng.pick(ends))[0].id, [ax, az] = at(a); router.find(a, -1, 'big', true, 9000);
       // The far end that takes it past the most stops on roads the other lines have not had yet.
@@ -70,7 +70,7 @@ export class Kerb {
   }
   /** The part of a real route that a bus to be followed can take from here to the end of the line it was given: which one, and its directed edges. Null if none goes there. */
   runs(label: string, from: { x: number; z: number }, to: Float32Array): { line: number; way: number[] } | null {
-    const { net } = this.sc, ref = label.split(' ')[0], n = to.length, mid = (d: number, x: number, z: number): number => { const p = net.edgeOf(d).pts; let best = Infinity; for (let i = 0; i + 3 < p.length; i += 3) { const dx = p[i + 3] - p[i], dz = p[i + 5] - p[i + 2], u = clamp(((x - p[i]) * dx + (z - p[i + 2]) * dz) / Math.max(1e-6, dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(p[i] + dx * u - x, p[i + 2] + dz * u - z)); } return best; };
+    const { net } = this.sc, ref = label.split(' ')[0], n = to.length, mid = (d: number, x: number, z: number): number => { const e = net.edgeOf(d), p = e.line ?? e.pts; let best = Infinity; for (let i = 0; i + 3 < p.length; i += 3) { const dx = p[i + 3] - p[i], dz = p[i + 5] - p[i + 2], u = clamp(((x - p[i]) * dx + (z - p[i + 2]) * dz) / Math.max(1e-6, dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(p[i] + dx * u - x, p[i + 2] + dz * u - z)); } return best; };
     for (let k = 0; k < this.lines.length; k++) {
       const { way } = this.lines[k]; if (this.lines[k].ref !== ref) continue; let a = -1, b = -1, near = 60, far = 45;
       way.forEach((d, i) => { const e = mid(d, from.x, from.z); if (e < near) { near = e; a = i; } }); if (a < 0) continue;
@@ -81,7 +81,7 @@ export class Kerb {
   private joined(a: number, b: number): boolean { const { net } = this.sc; for (let k = net.hopAt[a]; k < net.hopAt[a + 1]; k++) if (net.hopTo[k] === b && net.hopFlags[k] & 1) return true; return false; }
   addLine(ref: string, to: string, night: boolean, way: number[], stops: { id: number; edge: number; dir: 1 | -1; x: number; z: number }[]): void {
     const { net } = this.sc, line: BusLine = { ref, to, night, way: [...way], stops: [] }, i = this.lines.length;
-    for (const s of stops) { const d = s.edge * 2 + (s.dir === 1 ? 0 : 1), at = way.indexOf(d), l = net.lanesOf(d)[0]; if (at < 0 || !l) continue; const on = along(l.pts, s.x, s.z); if (on > 14 && on < l.length - 2) line.stops.push({ at, lane: l.id, s: on + 0.8, id: s.id }); }
+    for (const s of stops) { const d = s.edge * 2 + (s.dir === 1 ? 0 : 1), at = way.indexOf(d), l = net.lanesOf(d)[0]; if (at < 0 || !l) continue; const on = along(l.line ?? l.pts, s.x, s.z); if (on > 14 && on < l.length - 2) line.stops.push({ at, lane: l.id, s: on + 0.8, id: s.id }); }
     line.stops.sort((a, b) => a.at - b.at || a.s - b.s); this.lines.push(line);
     way.forEach((d, at) => { const l = this.served.get(d); if (l) l.push([i, at]); else this.served.set(d, [[i, at]]); });
   }

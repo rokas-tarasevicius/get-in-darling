@@ -14,7 +14,7 @@ const ROUGH_FOR = 28;
 function outline(world: SimWorld, p: Place): number[] {
   const out = [p.x, p.z, p.stop.x, p.stop.z]; if (p.kind !== 'bridge' && p.kind !== 'street') return out;
   const { edges, names } = world.map.graph, own = streetEdges(world.map, p.id), all = own.length ? own : p.real ? streetEdges(world.map, slug(names[edges[p.stop.edge]?.name] ?? '')) : [];
-  for (const id of all) { const e = edges[id]; for (let t = 0; t < e.length; t += 25) { const q = pointAt(e.pts, t); out.push(q.x, q.z); } } return out;
+  for (const id of all) { const e = edges[id]; for (let t = 0; t < e.length; t += 25) { const q = pointAt(e.line ?? e.pts, t); out.push(q.x, q.z); } } return out;
 }
 
 export interface SensesOptions {

@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { openBlt } from '../../src/map/blt';
-import type { SimHead } from '../../src/map/head';
+import { CORE, loadSimMap, measureMap, type Pieces } from '../../src/map';
 import { fileSource } from '../../src/map/node';
 import { MOST, Solids } from '../../src/map/solids';
 
 let solids: Solids;
-beforeAll(async () => { const file = await fileSource()('sim.blt'); solids = new Solids(await openBlt<SimHead>(file as never), () => 0); });
+beforeAll(async () => { const { head } = await measureMap(await fileSource()(CORE)); solids = new Solids(head.counts, (await loadSimMap(fileSource())).arrived as Pieces, () => 0); });
 
 describe('what you can hit', () => {
   it('forgets the outlines of streets nobody has been near for a while, and makes the same ones again', () => {

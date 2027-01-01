@@ -112,7 +112,7 @@ class Traffic implements Streets, Scene {
   private pedestrians(): void {
     const { roadPeds, peds, host } = this; roadPeds.begin(host.cab.x, host.cab.z);
     for (let i = 0; i < peds.length && i < 1024; i++) {
-      const p = peds[i]; if (this.inRoadId[i] !== p.id || (this.tick + i) % 6 === 0) { this.inRoadId[i] = p.id; this.inRoad[i] = isRoad(this.decks.has(deckAt(p.x, p.z)) ? host.map.ground(p.x, p.z, p.y, this.hit).surface : host.map.surface(p.x, p.z)) ? 1 : 0; }
+      const p = peds[i]; if (this.inRoadId[i] !== p.id || (this.tick + i) % 6 === 0) { this.inRoadId[i] = p.id; this.inRoad[i] = (!host.map.arrived || host.map.arrived.here(p.x, p.z, 1)) /* or they wait at the other end of town, and no car is there either */ && isRoad(this.decks.has(deckAt(p.x, p.z)) ? host.map.ground(p.x, p.z, p.y, this.hit).surface : host.map.surface(p.x, p.z)) ? 1 : 0; }
       if (this.inRoad[i]) roadPeds.add(i, p.x, p.z);
     }
   }

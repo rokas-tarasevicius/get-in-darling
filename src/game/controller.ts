@@ -10,7 +10,7 @@ import { slug, StoryRide, type Flags, type Library, type RideDrive, type RideScr
 import { approach, bookingVia } from './booking';
 import { BREAKFAST, hutClock, atMinute, bookingMinute, chapterMinute, forecast, DAY_NAMES, MONTH_NAMES, chapter, clockAt, clockText, nextChapter, shiftMinutes, toMinutes, type Chapter, type Half } from './calendar';
 import { Fare, type FareOptions, type FarePlan, type Receipt, type Spot } from './fare';
-import { HailStand, spotAt, waitAt, wants, workAbout, type Moment } from './hails';
+import { HailStand, paved, spotAt, waitAt, wants, workAbout, type Moment } from './hails';
 import { dressing, FOODS, LATE, mechanicSays, wordOn } from './hut';
 import { Lessons, type LessonId } from './lessons';
 import { MESS, UPGRADES, hasButton, offend, payRent, post, rentMan, rewardFor, settle, tuningOf, upgradeState, whipRound, type Bill, type Life } from './life';
@@ -137,7 +137,7 @@ export class GameController {
   }
   /** Ten times a second. */
   private slow(dt: number): void {
-    const { world, life } = this, c = world.cab;
+    const { world, life } = this, c = world.cab; this.settle();
     { const now = !!this.frame?.choices.length; if (this.asking && !now) life.stats.answers++; this.asking = now; }
     if (this.phase === 'driving') {
       const moved = crow(c, this.last); if (moved < 30) { life.stats.metres += moved; if (this.shift && !this.shift.cruise) life.battery = clamp(life.battery - moved / 52000, 0.05, 1); } this.last = { x: c.x, z: c.z };
@@ -327,7 +327,14 @@ export class GameController {
     if (!pickup || !to) return false;
     const from = waitAt(this.world.map, pickup, script.ride.passengers.length), plan: FarePlan = { kind: 'story', script, people: script.ride.passengers, from, to: to.id, via: bookingVia(script.ride) };
     const peds = plan.people.map((character, i) => this.world.spawnPed({ x: from.x - Math.sin(from.heading) * i * 0.8, z: from.z + Math.cos(from.heading) * i * 0.8, heading: from.heading + Math.PI / 2, character, anim: i ? 'talk' : 'hail', hailing: i === 0 }));
-    this.story = this.makeFare(plan, peds); this.shift!.stage = 'looking'; this.leadOn(); return true;
+    this.story = this.makeFare(plan, peds); this.stood = paved(this.world.map, pickup) ? null : { story: this.story, pickup }; this.shift!.stage = 'looking'; this.leadOn(); return true;
+  }
+  /** A booking at the other end of town, where the map had not arrived yet: they stand where the cab will stop. */ private stood: { story: Fare; pickup: Place } | null = null;
+  /** Once it has, they find the pavement. */
+  private settle(): void {
+    const { stood } = this, { map } = this.world; if (!stood || (stood.story === this.story && !paved(map, stood.pickup))) return; this.stood = null; if (stood.story !== this.story) return;
+    const { from } = stood.story.plan, at = waitAt(map, stood.pickup, stood.story.people.length), way = this.leading?.leg; if (way && way.x === from.x && way.z === from.z) { way.x = at.x; way.z = at.z; } Object.assign(from, at);
+    stood.story.peds.forEach((id, i) => this.world.setPed(id, { x: at.x - Math.sin(at.heading) * i * 0.8, z: at.z + Math.cos(at.heading) * i * 0.8 }));
   }
   private makeFare(plan: FarePlan, peds: number[], saved?: ShiftSave['fare']): Fare {
     const o: FareOptions = { luggage: (word) => this.life.lost.filter((item) => ('-' + slug(item.thing) + '-').includes('-' + word + '-')).length, next: (id) => this.lib.rides.find((r) => r.ride.id === id), checkpoint: () => this.save(), whereTo: (value) => { this.life.flags.where_to_answer = value; }, world: this.world, places: this.places, half: this.shift!.chapter.half, flags: this.life.flags, seed: saved?.seed ?? hashString(`${plan.script?.ride.id ?? 'quiet'} ${this.fareCount++}`, this.data.seed + this.data.n), satnav: () => this.life.navigation === 'satnav', duration: this.o.duration, slow: () => this.settings.talk, patient: () => this.settings.patient, haste: () => this.haste(), sound: (name, on) => this.events.emit('sound', on === undefined ? { name } : { name, on }), looks: (who, how) => this.events.emit('looks', { who, how }), weather: (w) => this.world.setWeather(w as WeatherPreset, 25), trouble: (what) => this.events.emit('trouble', { what }), enough: () => this.notice({ kind: 'note', text: 'They have had enough. Pull over anywhere' }), off: (ped) => this.walkOff(ped, 1.35, this.fareCount % 2 === 1), peds };
@@ -564,7 +571,7 @@ export class GameController {
     if (r.state !== 'going') return;
     r.seconds += TICK; c.forHire = false; r.still = Math.abs(c.speed) < 0.45 ? r.still + TICK : 0;
     if (r.still > 0.3 && crow(c, r.r.to.stop) < 26) {
-      r.state = 'done'; r.yours = Float32Array.from(r.track); const way = this.world.map.graph.route(legTo(r.r.from, true).pos, legTo(r.r.to, true).pos, 'car'); r.said = way ? Float32Array.from({ length: (way.pts.length / 3) * 2 }, (_, i) => way.pts[(i >> 1) * 3 + (i & 1 ? 2 : 0)]) : null; const runs = this.life.runs, date = r.r.date, old = runs.find((x) => x.date === date); r.won = r.seconds <= r.r.satnav;
+      r.state = 'done'; r.yours = Float32Array.from(r.track); const way = this.world.map.graph.route(legTo(r.r.from, true).pos, legTo(r.r.to, true).pos, 'car', { flat: true }); r.said = way ? Float32Array.from({ length: (way.pts.length / 3) * 2 }, (_, i) => way.pts[(i >> 1) * 3 + (i & 1 ? 2 : 0)]) : null; const runs = this.life.runs, date = r.r.date, old = runs.find((x) => x.date === date); r.won = r.seconds <= r.r.satnav;
       if (old) { old.tries++; old.seconds = Math.min(old.seconds, r.seconds); } else runs.push({ date, seconds: r.seconds, satnavSeconds: r.r.satnav, tries: 1 }); if (runs.length > 400) runs.shift();
       r.share = shareText(r.r, { seconds: r.seconds, metres: r.trip.driven, wrongTurns: r.trip.wrongTurns, savoys: r.savoys, knocks: r.knocks, cameras: r.cameras, tries: old?.tries ?? 1, streak: this.streak(date) }, this.o.url); this.setPhase('run', 'run-end'); this.save();
     }

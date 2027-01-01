@@ -19,7 +19,10 @@ import { streets, Unpacker } from './tiles';
 /** Metres around the cab that are there before the player sees anything: houses with all their details, and streets at all. */
 export const READY: Record<Quality, { houses: number; streets: number }> = { low: { houses: 24, streets: 120 }, medium: { houses: 40, streets: 190 }, high: { houses: 55, streets: 208 }, ultra: { houses: 70, streets: 226 } };
 
-export interface StageOptions { canvas: HTMLCanvasElement; map: SimMap; manifest: MapManifest; files: MapSource; quality: Quality }
+/** Our cab, the people and the traffic as they are drawn: all they need is the city, so they can be put together while the map is still on its way. */
+export interface Crew { city: CityView; cab: CabView; people: PeopleView; traffic: TrafficView }
+export const crewOf = (city: CityView): Crew => ({ city, cab: new CabView(city), traffic: new TrafficView(city), people: new PeopleView(city) });
+export interface StageOptions { canvas: HTMLCanvasElement; map: SimMap; manifest: MapManifest; files: MapSource; quality: Quality; /** Those who have been made ready for this very city. */ crew?: Crew | null }
 /** The world at the moment of one picture. */
 export interface Moment {
   world: SimWorld; /** The cab smoothed between ticks. */ cab: CabState; /** How far this picture is from the last tick to the next. */ alpha: number; dt: number; look: CameraLook;
@@ -37,14 +40,14 @@ export class Stage {
     this.city = createCityView(o.canvas, streets(o.map, o.manifest, o.files, this.unpacker), o.quality, false); const gl = this.city.renderer.getContext() as WebGL2RenderingContext;
     this.chip = chipOf(gl); this.gpu = new GpuTimer(gl);
     this.furniture = new StreetView(this.city);
-    this.cab = new CabView(this.city); this.traffic = new TrafficView(this.city); this.people = new PeopleView(this.city); this.river = new RiverView(this.city); this.back = new BackSeat(this.city, { low: 0, medium: 4, high: 2, ultra: 1 }[o.quality]); this.rig = createCameraRig(o.map);
+    const { cab, traffic, people } = o.crew?.city === this.city ? o.crew : crewOf(this.city); this.cab = cab; this.traffic = traffic; this.people = people; this.river = new RiverView(this.city); this.back = new BackSeat(this.city, { low: 0, medium: 4, high: 2, ultra: 1 }[o.quality]); this.rig = createCameraRig(o.map);
     this.frame = { dt: 0, time: 0, clock: undefined as never, weather: undefined as never, focus: { x: 0, y: 0, z: 0 } }; this.fit();
   }
   get quality(): Quality { return this.city.quality; }
   get camera() { return this.city.camera; }
 
   /** What has to be there before driving, each with a promise. Everything else keeps arriving afterwards. */
-  load(): { cab: Promise<void>; people: Promise<void>; traffic: Promise<void>; back: Promise<void> } { return { cab: this.cab.load(), people: this.people.load(), traffic: this.traffic.load(), back: this.back.load() }; }
+  load(shapes?: Parameters<TrafficView['load']>[0]): { cab: Promise<void>; people: Promise<void>; traffic: Promise<void>; back: Promise<void> } { return { cab: this.cab.load(), people: this.people.load(), traffic: this.traffic.load(shapes), back: this.back.load() }; }
   /** Where the cab will be put next: the streets there are made ready while nobody is waiting for them. */
   expect(at: P2 | null): void { this.city.expect?.(at && { x: at.x, z: at.z, radius: READY[this.quality].houses }); }
   /** Resolves when the streets around a point are built. */
@@ -53,7 +56,7 @@ export class Stage {
   async warmUp(weather: SimWorld['weather']): Promise<void> { try { await this.city.open?.(weather); } catch { /* Then they are made as they are needed. */ } }
 
   /** What will be needed when the first fare gets in. Nobody has to wait for it. */
-  async ahead(): Promise<void> { void this.people.rest(); void this.furniture.warm(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }
+  async ahead(): Promise<void> { void this.city.rest?.(); void this.cab.rest(); void this.traffic.rest(); void this.people.rest(); void this.furniture.warm(); try { await this.back.warm(); } catch (e) { console.warn('The mirror is not warm yet', e); } }
 
   /** Size of the page, and how much of the sharpness we can afford. */
   fit(scale = this.scale): void { this.scale = scale; this.view = { width: Math.max(1, innerWidth), height: Math.max(1, innerHeight) }; this.city.resize(this.view.width, this.view.height, Math.min(devicePixelRatio || 1, LOOKS[this.quality].maxRatio) * scale); }
@@ -69,7 +72,7 @@ export class Stage {
     this.furniture.update(world);
     // On the front page whoever walks past right in front of the lens is not drawn: they would be all of the picture.
     const eye = this.camera.position, about = pose?.lens ? (Object.create(world, { peds: { value: world.peds.filter((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > 3) } }) as SimWorld) : world;
-    this.people.update(this.furniture.brass.people(about), alpha, f); this.cab.update(world, alpha, f); this.traffic.update(world, alpha, f); this.river.update(world, alpha, f);
+    this.people.posing = !!pose?.lens; this.people.update(this.furniture.brass.people(about), alpha, f); this.cab.update(world, alpha, f); this.traffic.update(world, alpha, f); this.river.update(world, alpha, f);
   }
   /** Has everybody dressed and in place once, unseen, while the street is still being built. The city then makes their shaders before anybody needs them. */
   rehearse(m: Moment): void { this.aim(m); this.place(m); }

@@ -213,7 +213,7 @@ export class Landmarks {
 
   private async load(id: string): Promise<Model> {
     const url = this.base + 'models/landmarks/' + id;
-    const [meta, binary] = await Promise.all(['.json', FIRST].map(ext => fetch(url + ext, { signal: AbortSignal.timeout(45000) })));
+    const [meta, binary] = await Promise.all(['.json', FIRST].map(ext => fetch(url + ext))); // no clock: what nobody waits for may stand in the queue for a minute on a slow line, and `Downloads` notices a dead one by itself
     if (!meta.ok || !binary.ok) throw Error('Missing landmark asset');
     const info: Details = await meta.json();
     const { scene: group } = await slim(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)).parseAsync(await binary.arrayBuffer(), '');
@@ -249,7 +249,7 @@ export class Landmarks {
   private async bringNear(id: string, model: Model, now: boolean): Promise<void> {
     model.near = 'coming';
     try {
-      const r = await fetch(`${this.base}models/landmarks/${id}-near.glb`, { signal: AbortSignal.timeout(45000), ...(now ? { priority: 'high' as const } : {}) }); if (!r.ok) throw Error(String(r.status));
+      const r = await fetch(`${this.base}models/landmarks/${id}-near.glb`, now ? { priority: 'high' } : {}); if (!r.ok) throw Error(String(r.status));
       const { scene } = await slim(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)).parseAsync(await r.arrayBuffer(), ''), level = scene.getObjectByName('lod0'); if (!level) throw Error('Incomplete landmark');
       if (this.entries.get(id)?.model !== model) { release(scene); return; }
       this.paint(level, model.info); level.visible = false; const old = model.levels[0]; old.removeFromParent(); model.group.add(level); model.levels[0] = level; level.updateMatrixWorld(true);
@@ -257,12 +257,13 @@ export class Landmarks {
     } catch (error) { console.warn('A landmark stays as it is from far off: ' + id, String(error)); model.near = performance.now() + 20000; }
   }
   /** Where the first pictures are taken, and the one way they all look. What stands wholly behind the camera there may sharpen a second later: nobody has to wait for it. */ first: { x: number; z: number; look: number } | null = null;
+  /** That way, for anybody who stands there, or null. */ ahead(x: number, z: number): number | null { const f = this.first; return f && Math.hypot(f.x - x, f.z - z) <= 12 ? f.look : null; }
   private behind(model: Model, x: number, z: number): boolean {
-    const f = this.first; if (!f || Math.hypot(f.x - x, f.z - z) > 12) return false; const { min, max } = (model.box ??= new Box3().setFromObject(model.levels[1]!)), fx = Math.sin(f.look), fz = -Math.cos(f.look); return Math.max(fx * (min.x - f.x), fx * (max.x - f.x)) + Math.max(fz * (min.z - f.z), fz * (max.z - f.z)) < -10; // the camera is no more than that behind the middle of the cab
+    const f = this.first; if (!f || this.ahead(x, z) === null) return false; const { min, max } = (model.box ??= new Box3().setFromObject(model.levels[1]!)), fx = Math.sin(f.look), fz = -Math.cos(f.look); return Math.max(fx * (min.x - f.x), fx * (max.x - f.x)) + Math.max(fz * (min.z - f.z), fz * (max.z - f.z)) < -10; // the camera is no more than that behind the middle of the cab
   }
   /** How many landmarks here still lack the level that a picture from this point shows. Sends for them. */
   lacking(x: number, z: number): number {
-    this.alone(x, z); let n = 0; for (const [id, { model, again }] of this.entries) { if (!model && id in ALONE && !again) n++; if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= this.close(id) || this.behind(model, x, z)) continue; if (id in ALONE || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius < CLOSE) n++; /* the Palace from across the river may sharpen a second later */ if (model.near === 'away') void this.bringNear(id, model, true); } return n;
+    this.alone(x, z); let n = 0; for (const [id, { model, again }] of this.entries) { if (!model && id in ALONE && !again) n++; if (!model || model.near === 'here' || typeof model.near === 'number' || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius >= this.close(id) || this.behind(model, x, z)) continue; const waits = (id in ALONE && this.ahead(x, z) === null) || Math.hypot(model.group.position.x - x, model.group.position.z - z) - model.radius < CLOSE; if (waits) n++; /* the Palace from across the river and, on the front page, the great clock three hundred metres off may sharpen a moment later: 0.8 MB nobody waits for */ if (model.near === 'away') void this.bringNear(id, model, waits); } return n;
   }
 
   async prepare(t: TileRef): Promise<number[]> {

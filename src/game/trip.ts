@@ -50,7 +50,7 @@ export class Trip {
     const { leg } = this, arrive = leg.stop && leg.heading !== undefined ? { arrive: leg.heading } : {};
     this.route = (this.guide && this.alongWith(this.guide)) ?? graph.route({ x: c.x, y: c.y, z: c.z }, this.leg.pos, 'cab', { heading: c.heading, ...arrive }) ?? graph.route({ x: c.x, y: c.y, z: c.z }, this.leg.pos, 'cab');
     this.failed = this.route ? 0 : this.failed + 1; this.i = 0; this.along = 0; this.off = 0; this.since = 0;
-    if (all) { this.rest = []; this.restSeconds = []; this.later = []; for (let k = this.at; k < this.legs.length - 1; k++) { const r = graph.route(this.legs[k].pos, this.legs[k + 1].pos, 'cab'); this.later.push(r); this.rest.push(r?.length ?? crow(this.legs[k], this.legs[k + 1]) * 1.4); this.restSeconds.push(r?.seconds ?? crow(this.legs[k], this.legs[k + 1]) / 5); } }
+    if (all) { this.rest = []; this.restSeconds = []; this.later = []; for (let k = this.at; k < this.legs.length - 1; k++) { const r = graph.route(this.legs[k].pos, this.legs[k + 1].pos, 'cab', { flat: true }); this.later.push(r); this.rest.push(r?.length ?? crow(this.legs[k], this.legs[k + 1]) * 1.4); this.restSeconds.push(r?.seconds ?? crow(this.legs[k], this.legs[k + 1]) / 5); } }
   }
   /** Call about ten times a second. */
   update(dt: number): void {
@@ -131,7 +131,7 @@ const HALF = 0.94;
 /** How well the cab is parked. Null when it is nowhere near a road. */
 export function kerbSide(map: SimMap, c: { x: number; z: number; y: number; heading: number }): KerbFix | null {
   const near = map.graph.nearestEdge(c.x, c.z, { maxDist: 25, hintY: c.y }); if (!near) return null;
-  const e = map.graph.edges[near.edge], [dx, dz] = directionAt(e.pts, near.t), along = Math.abs(wrapAngle(headingOf(dx, dz) - c.heading)) < Math.PI / 2;
+  const e = map.graph.edges[near.edge], [dx, dz] = directionAt(e.line ?? e.pts, near.t), along = Math.abs(wrapAngle(headingOf(dx, dz) - c.heading)) < Math.PI / 2;
   // `side` is the side of the road looking from a to b; ours is to the left of the way we are pointing.
   const left = (near.side === 'left') === along ? near.dist : -near.dist;
   return { gap: e.width / 2 - left - HALF, edge: near.edge, t: near.t, withTraffic: e.oneway ? along : left > -0.5 };
@@ -144,7 +144,7 @@ export function inQueue(w: SimWorld): boolean {
 /** Standing at the end of a street that has traffic lights: waiting, not parked. */
 export function atLights(map: SimMap, c: { x: number; z: number; y: number; heading: number }): boolean {
   const near = map.graph.nearestEdge(c.x, c.z, { maxDist: 15, hintY: c.y }); if (!near) return false;
-  const e = map.graph.edges[near.edge], [dx, dz] = directionAt(e.pts, near.t), along = Math.abs(wrapAngle(headingOf(dx, dz) - c.heading)) < Math.PI / 2;
+  const e = map.graph.edges[near.edge], [dx, dz] = directionAt(e.line ?? e.pts, near.t), along = Math.abs(wrapAngle(headingOf(dx, dz) - c.heading)) < Math.PI / 2;
   return map.graph.nodes[along ? e.b : e.a].signal >= 0 && (along ? e.length - near.t : near.t) < 34;
 }
 export function directionAt(p: Float32Array, t: number): [number, number] {

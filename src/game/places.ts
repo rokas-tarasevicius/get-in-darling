@@ -35,19 +35,19 @@ export function streetEdges(map: SimMap, id: string): number[] {
 /** A kerb on a street: as near as a cab can stop to `at`, or about half way along it. */
 export function kerbOn(map: SimMap, street: string, at?: P2): Place['stop'] | null {
   const { edges } = map.graph, ids = streetEdges(map, street); if (!ids.length) return null;
-  const mid = (id: number): { x: number; z: number } => pointAt(edges[id].pts, edges[id].length / 2);
+  const mid = (id: number): { x: number; z: number } => pointAt(edges[id].line ?? edges[id].pts, edges[id].length / 2);
   let to = at; if (!to) { let x = 0, z = 0, n = 0; for (const id of ids) { const m = mid(id), l = edges[id].length; x += m.x * l; z += m.z * l; n += l; } to = { x: x / n, z: z / n }; }
   let best: { id: number; t: number } | null = null, least = Infinity;
   for (const id of ids) {
     const e = edges[id], margin = Math.min(14, e.length * 0.45);
     // A few metres clear of the corners, and a long bit of street before a short one.
-    for (let t = margin; t <= e.length - margin + 1e-6; t += Math.max(4, (e.length - margin * 2) / 24)) { const d = crow(pointAt(e.pts, t), to) + (e.length < 30 ? 30 - e.length : 0); if (d < least) { least = d; best = { id, t }; } }
+    for (let t = margin; t <= e.length - margin + 1e-6; t += Math.max(4, (e.length - margin * 2) / 24)) { const d = crow(pointAt(e.line ?? e.pts, t), to) + (e.length < 30 ? 30 - e.length : 0); if (d < least) { least = d; best = { id, t }; } }
   }
   if (!best) return null;
-  const e = edges[best.id], p = pointAt(e.pts, best.t), side = at ? Math.sign((at.x - p.x) * p.dz - (at.z - p.z) * p.dx) : 1;
+  const e = edges[best.id], { t } = best, p = pointAt(e.line ?? e.pts, t), side = at ? Math.sign((at.x - p.x) * p.dz - (at.z - p.z) * p.dx) : 1;
   // Pull up on their side of the road if traffic goes that way there, on the left as ever.
   const dir = e.cab && e.cabBack ? (side >= 0 ? 1 : -1) : e.cab ? 1 : -1, fx = p.dx * dir, fz = p.dz * dir, off = Math.max(0, e.width / 2 - 1.25);
-  return { x: p.x + fz * off, y: p.y, z: p.z - fx * off, heading: headingOf(fx, fz), edge: e.id, t: best.t };
+  return { x: p.x + fz * off, /* Asked for when somebody goes there: these are all over town, and the ground may still be on its way. */ get y() { return pointAt(e.pts, t).y; }, z: p.z - fx * off, heading: headingOf(fx, fz), edge: e.id, t };
 }
 /** Knows a place by the map's list, by its door, or by the name of the street. Null when London has no such thing. */
 export function findPlace(map: SimMap, id: string, doors: readonly Door[] = []): Place | null {

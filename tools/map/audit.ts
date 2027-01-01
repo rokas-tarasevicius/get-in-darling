@@ -3,6 +3,7 @@ import { EdgeKind, GroundMat, KERB, Surface, type Prop } from '../../src/contrac
 import { loadManifest, loadSimMap, loadTile } from '../../src/map';
 import { openBlt } from '../../src/map/blt';
 import { Ground } from '../../src/map/ground';
+import type { Pieces } from '../../src/map';
 import type { SimHead } from '../../src/map/head';
 import { insideRing } from '../../src/sim/vehicle/collide';
 import { fileSource } from '../../src/map/node';
@@ -10,7 +11,7 @@ import { fileSource } from '../../src/map/node';
 const src = fileSource(process.env.BL_MAP ?? 'public/map'), map = await loadSimMap(src), man = await loadManifest(src);
 // Deck triangles are stored separately, at the same centimetre positions in
 // both files. Compare each layer separately, even on the hidden street below.
-const data = await openBlt<SimHead>(await src('sim.blt')), streets = new Ground(data);
+const data = await openBlt<SimHead>(await src('sim.blt')), streets = new Ground(data.head, map.arrived as Pieces);
 const dv = data.floats('deckv'), deckVertices = new Set<string>();
 const vertex = (v: Float32Array, i: number) => [v[i], v[i + 1], v[i + 2]].map((x) => Math.round(100 * x)).join(',');
 for (let k = 0; k < dv.length; k += 3) deckVertices.add(vertex(dv, k));

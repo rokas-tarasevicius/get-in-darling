@@ -9,7 +9,7 @@ import { windowFigure } from './windows';
 import { Contact } from './contact';
 import { AnimalActor } from './animals';
 import { Actor } from './actor';
-import { cast, firstBodies, lookFor, mannequins, plain, type Body, type Look } from './cast';
+import { cast, firstBodies, lookFor, nextBodies, mannequins, plain, type Body, type Look } from './cast';
 import { Haberdashery } from './gear';
 import { seasonOf, wardrobes, type Season } from './wardrobe';
 import { CrowdModel, crowdReady, RainGear } from './crowd';
@@ -76,6 +76,7 @@ export class PeopleView implements SimView {
   private shop: Haberdashery;
   private season: Season = 'cold';
   private rested = false;
+  /** The picture is the front page's: people are small in it, off to the side. */ posing = false;
   private asked = new Set<Body>();
   private sun: SunPatches;
   private unseen: Actor[] = [];
@@ -109,6 +110,7 @@ export class PeopleView implements SimView {
   /** Everybody the front page did not wait for, one by one. */
   async rest() {
     await this.load();
+    await Promise.all(nextBodies.map((body) => this.enlist(body).catch((e) => console.warn('Somebody in the street is late', body, e))));
     const wings = this.disposed ? undefined : await this.stand(firstBodies[1], plain(firstBodies[1])).catch(() => undefined);
     if (wings) void this.city.prepare?.(wings); // one at a time and last of all: nobody else has to wait for that
     this.rested = true;
@@ -134,7 +136,7 @@ export class PeopleView implements SimView {
   /** Whoever stands in for a body that has not come yet. */
   private standIn(body: Body, seed: number): Body {
     if (this.crowd.has(body)) return body;
-    const here = wardrobes[this.season].filter((b) => this.crowd.has(b) && b.includes('f') === body.includes('f')), all = here.length > 2 ? here : firstBodies.filter((b) => b.includes('f') === body.includes('f'));
+    const here = wardrobes[this.season].filter((b) => this.crowd.has(b) && b.includes('f') === body.includes('f')), all = here.length ? here : firstBodies.filter((b) => b.includes('f') === body.includes('f'));
     return all[(seed >>> 3) % all.length];
   }
   /** Behind the scenes, so that the city makes the shaders of people close by before the first of them comes close. */
@@ -252,7 +254,7 @@ export class PeopleView implements SimView {
       let s = this.states.get(id);
       const anim = animation(ped);
       // Whoever has had to make do with another body gets their own when it is there, if nobody can see it happen.
-      const swap = !!s?.waits && s.distance > 40 && !s.actor && this.crowd.has(s.waits);
+      const swap = !!s?.waits && s.distance > (this.posing ? 14 : 40) && !s.actor && this.crowd.has(s.waits);
       if (!s || swap || s.character !== character || s.seed !== seed || s.underTen !== ped.underTen) {
         s?.actor?.dispose();
         let look = manifest.street(ped);

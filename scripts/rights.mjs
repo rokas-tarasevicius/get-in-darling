@@ -91,12 +91,12 @@ export function rights({ pub = join(root, 'public'), tools = join(root, 'tools')
     else if (f === 'models/river/bed.bin') claim(f, 'ODbL 1.0', /^Piers, moorings, houseboats/);
     else if (f.startsWith('models/river/')) claim(f, 'Ours', /^Boats, ships and piers of the Thames/);
     else if ((m = /^models\/vehicles\/(.+)-\d\.glb$/.exec(f))) { if (VEHICLES[m[1]]) claim(f, 'CC BY 4.0', VEHICLES[m[1]]); else if (OWN_VEHICLES.includes(m[1])) ours(f); else fault(`${f}: nobody has said what this vehicle was made from (VEHICLES in scripts/rights.mjs)`); }
-    else if (f.startsWith('models/vehicles/')) ours(f);
+    else if (f.startsWith('models/vehicles/') || f === 'textures/first/surface.webp') ours(f);
     else if (/^textures\/city\/(alb|hgt|nrm)\w*\//.test(f)) claim(f, 'Ours', /^Wall, roof and road materials/, ...(SCANS[id] ?? []));
     else if (f.startsWith('textures/city/rooms')) claim(f, 'Ours', /^Rooms behind windows/);
-    else if (/^textures\/city\/(print|screens)/.test(f)) claim(f, 'Ours', /^Print atlas and screens/, /lettering in print atlas/, /rendered into|rendered, then repainted|product renders/);
-    else if (/^textures\/city\/leaves/.test(f)) claim(f, 'Ours', /^Leaf, twig/, /^Bark (Brown|Platanus)/);
-    else if (/^textures\/city\/(macro|materials)/.test(f)) claim(f, 'Ours', /^Wall, roof and road materials/);
+    else if (/^textures\/(city|first)\/(print|screens)/.test(f)) claim(f, 'Ours', /^Print atlas and screens/, /lettering in print atlas/, /rendered into|rendered, then repainted|product renders/);
+    else if (/^textures\/(city|first)\/leaves/.test(f)) claim(f, 'Ours', /^Leaf, twig/, /^Bark (Brown|Platanus)/);
+    else if (/^textures\/(city|first)\/(macro|materials)/.test(f)) claim(f, 'Ours', /^Wall, roof and road materials/);
     else if ((m = /^textures\/signs\/brands\/(commons|photographs)\/(.+)$/.exec(f))) { const c = credits.find((x) => x.name.endsWith(f)); claim(f, (c && licenceOf(c.licence)) ?? 'CC BY-SA 4.0', (x) => x.name.endsWith(f)); }
     else if (f.startsWith('textures/signs/brands/')) claim(f, 'Ours', /brand wordmarks and transport symbols/);
     else if ((m = /^textures\/signs\/(-?\d+_-?\d+\.webp)$/.exec(f))) claim(f, 'CC BY-SA 4.0', (c) => c.name.startsWith(`London signs — ${m[1]}`));

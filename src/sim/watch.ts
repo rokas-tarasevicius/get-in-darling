@@ -41,7 +41,7 @@ export class Watcher {
     const g = this.map.graph, out = new Map<number, StopLine[]>();
     for (const l of g.lanes) {
       const e = g.edges[l.edge], links = l.links.filter((k) => k.signal >= 0); if (!links.length) continue;
-      const p = l.pts, n = p.length, dx = p[n - 3] - p[n - 6], dz = p[n - 1] - p[n - 4], d = Math.hypot(dx, dz) || 1, line: StopLine = { x: p[n - 3], y: p[n - 2], z: p[n - 1], dx: dx / d, dz: dz / d, half: e.width / Math.max(1, e.lanesFwd + e.lanesBack) / 2 + 0.4, node: (l.dir === 1 ? g.nodes[e.b] : g.nodes[e.a]).signal, links, past: NaN, seen: -9 };
+      const p = l.line ?? l.pts, n = p.length, dx = p[n - 3] - p[n - 6], dz = p[n - 1] - p[n - 4], d = Math.hypot(dx, dz) || 1, line: StopLine = { x: p[n - 3], get y() { return l.pts[n - 2]; }, z: p[n - 1], dx: dx / d, dz: dz / d, half: e.width / Math.max(1, e.lanesFwd + e.lanesBack) / 2 + 0.4, node: (l.dir === 1 ? g.nodes[e.b] : g.nodes[e.a]).signal, links, past: NaN, seen: -9 };
       const key = Math.floor(line.x / 32) * 65536 + Math.floor(line.z / 32), at = out.get(key); if (at) at.push(line); else out.set(key, [line]);
     }
     return out;

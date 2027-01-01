@@ -87,6 +87,6 @@ try {
     }
     const tiles = [...requests].filter(file => !baked || file.startsWith('tiles/'));
     if (problems.length || !tiles.length) throw Error('Driver proof failed to load the corrected tiles');
-    console.log(tiles.length, 'corrected tiles loaded', requests.has('sim.blt') ? 'with corrected sim' : 'with published sim');
+    console.log(tiles.length, 'corrected tiles loaded', requests.has('sim/core.blt') ? 'with corrected sim' : 'with published sim');
   });
 } finally { await server.close(); }

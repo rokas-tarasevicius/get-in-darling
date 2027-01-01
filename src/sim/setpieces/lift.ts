@@ -61,14 +61,20 @@ export class Lift implements BridgeLift {
   /** Old tiles contain solid building outlines instead of the tower arches and the old
    * Zone 1 diagonal clips both approaches. Only supply those repairs for the affected bake. */
   approaches(base: SimMap) {
-    const {x,z}=this.site, bad=new Set<number>(), ring=base.playable.flatMap(q=>[q.x,q.z]);
+    const {x,z}=this.site, ring=base.playable.flatMap(q=>[q.x,q.z]);
+    // Found when somebody drives up to it, and not while the game starts at the other end of town.
+    let found: Set<number> | undefined;
+    const old = () => {
+      if (found) return found; const bad=new Set<number>();
     for (const s of base.solidsNear(x,z,168)) {
       if(s.kind!=='building' || s.maxY<10 || s.minY>15) continue;
       const u=(s.minX+s.maxX)/2,v=(s.minZ+s.maxZ)/2,d=Math.abs(this.along(u,v));
       if (Math.abs(this.across(u,v))<10 && (Math.abs(d-41)<9 || Math.abs(d-139)<9 || d<1)) bad.add(s.id);
     }
+      return found=bad;
+    };
     const playable=base.playable.slice(), i=playable.findIndex(q=>q.x===3772.8 && q.z===-601.3);
     if (i>0 && !insideRing(ring,x,z)) playable.splice(i,0,{x:3140,z:185},{x:3595,z:84},{x:3800,z:-472});
-    return { playable, obstructs:(s: Solid)=>bad.has(s.id) };
+    return { playable, obstructs:(s: Solid)=>old().has(s.id) };
   }
 }

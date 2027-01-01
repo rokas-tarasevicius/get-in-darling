@@ -50,13 +50,13 @@ export class Raster {
   warm(x: number, z: number, r: number): void {
     const i0 = Math.floor((x - r) / this.size), i1 = Math.floor((x + r) / this.size), j0 = Math.floor((z - r) / this.size), j1 = Math.floor((z + r) / this.size);
     if (this.blocks.size > 500) { for (const k of this.blocks.keys()) if (Math.abs((Math.floor(k / 65536) - 32768) * this.size - x) > 700 + this.size || Math.abs(((k % 65536) - 32768) * this.size - z) > 700 + this.size) this.blocks.delete(k); this.lastKey = NaN; } // what has been left far behind
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!this.blocks.has((i + 32768) * 65536 + (j + 32768))) { this.block(i, j); return; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!this.blocks.has((i + 32768) * 65536 + (j + 32768)) && (this.map.arrived?.here((i + 0.5) * this.size, (j + 0.5) * this.size, this.size * 0.7072) ?? true)) { this.block(i, j); return; }
   }
 }
 
 /** The 64 m squares with a bridge or an underpass in them, where looking down from above does not say what somebody is standing on. */
 export const deckAt = (x: number, z: number): number => (Math.floor(x / 64) + 32768) * 65536 + Math.floor(z / 64) + 32768;
-export const deckCells = (map: SimMap): Set<number> => { const out = new Set<number>(); for (const e of map.graph.edges) if (e.bridge || e.tunnel || e.layer !== 0) for (let i = 0; i < e.pts.length; i += 3) for (const a of [-14, 14]) for (const b of [-14, 14]) out.add(deckAt(e.pts[i] + a, e.pts[i + 2] + b)); return out; };
+export const deckCells = (map: SimMap): Set<number> => { const out = new Set<number>(); for (const e of map.graph.edges) if (e.bridge || e.tunnel || e.layer !== 0) { const p = e.line ?? e.pts; for (let i = 0; i < p.length; i += 3) for (const a of [-14, 14]) for (const b of [-14, 14]) out.add(deckAt(p[i] + a, p[i + 2] + b)); } return out; };
 
 /** How high the buildings stand, for "can they see me?". Someone up on a bridge looks over roofs that hide everything from the street. */
 export class Skyline extends Raster {

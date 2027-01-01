@@ -12,18 +12,19 @@ interface Rank { place: Place; seg: Seg; /** Where the player's front bumper wou
  * then the first in the queue of people takes the first of them. Only where there is room for everybody else to get by.
  */
 export class Ranks {
-  private readonly all: Rank[] = []; private fresh = true;
+  private all: Rank[] = []; /** Ranks nobody has been near yet: which lane they are in is looked up then. */ private far: Place[]; private fresh = true;
   constructor(private readonly sc: Scene, private readonly fleet: Fleet) {
-    const { net, host: { map } } = sc;
-    for (const place of map.places) {
-      if (place.kind !== 'rank' || place.stop.edge < 0) continue; const { x, z } = place.stop;
-      for (const id of map.graph.edges[place.stop.edge].lanes) { const seg = net.lane(id), s = seg.path.project(x, z, seg.len / 2, seg.len, seg.len); if (seg.lane!.left < 0 && seg.lane!.kind !== 'bus' && Math.abs(seg.path.lateral(x, z, s, seg.path.seg(s))) < 2.5) { this.all.push({ place, seg, s, next: 20, cabs: [], behind: 0, shut: 0 }); break; } }
-    }
+    this.far = sc.host.map.places.filter((p) => p.kind === 'rank' && p.stop.edge >= 0);
+  }
+  private find(place: Place): Rank | null {
+    const { net, host: { map } } = this.sc, { x, z } = place.stop;
+    for (const id of map.graph.edges[place.stop.edge].lanes) { const seg = net.lane(id), s = seg.path.project(x, z, seg.len / 2, seg.len, seg.len); if (seg.lane!.left < 0 && seg.lane!.kind !== 'bus' && Math.abs(seg.path.lateral(x, z, s, seg.path.seg(s))) < 2.5) return { place, seg, s, next: 20, cabs: [], behind: 0, shut: 0 }; } return null;
   }
   /** Everybody has been put somewhere else. */ reset(): void { this.fresh = true; for (const r of this.all) { r.cabs.length = 0; r.shut = 0; } }
 
   tick(dt: number): void {
     const { host: { cab, clock, streetRules, density }, cars, rng } = this.sc, fresh = this.fresh; this.fresh = false; if (!fresh && this.sc.tick % 20) return;
+    const close = this.far.filter((p) => Math.hypot(p.x - cab.x, p.z - cab.z) <= 300); if (close.length) { this.far = this.far.filter((p) => !close.includes(p)); const order = this.sc.host.map.places; this.all = [...this.all, ...close.flatMap((p) => this.find(p) ?? [])].sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place)); }
     for (const r of this.all) {
       const d = Math.hypot(r.place.x - cab.x, r.place.z - cab.z); r.cabs = r.cabs.filter((c) => cars.includes(c) && c.halt?.kind === 'rank'); if (d > 300) continue;
       r.shut -= dt * 20; if (r.shut > 0 || streetRules?.offDuty?.has('cab') || density.traffic < 0.3) continue; const h = clock.minutes / 60, most = h > 1.5 && h < 6 ? 1 : 3;

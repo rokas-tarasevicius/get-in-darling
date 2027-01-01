@@ -249,8 +249,8 @@ export class Crowd implements PeopleSystem, Scene {
   get(id: number): Person | undefined { return this.byId.get(id); }
 
   spawn(o: Parameters<PeopleSystem['spawn']>[0]): number {
-    const { map, cab } = this.host, p = new Person(this.next++, (this.rng() * 0x7fffffff) | 0); map.ground(o.x, o.z, cab.y, this.hit);
-    p.x = p.tx = o.x; p.z = p.tz = o.z; p.y = p.ground = this.hit.y; p.level = this.hit.y - map.terrain(o.x, o.z) > 1.4 ? 1 : 0; p.heading = p.face = p.th = o.heading; p.anim = p.act = o.anim; p.character = o.character ?? ''; p.hailing = o.hailing ?? false; p.temper = 0.6; p.job = Job.Game; p.begin(Do.Stand);
+    const { map, cab } = this.host, p = new Person(this.next++, (this.rng() * 0x7fffffff) | 0), here = map.arrived?.here(o.x, o.z, 1) ?? true; if (here) map.ground(o.x, o.z, cab.y, this.hit); else this.hit.y = cab.y; /* somebody at the other end of town, where no ground has arrived: whoever put them there puts them right (`setPed`) */
+    p.x = p.tx = o.x; p.z = p.tz = o.z; p.y = p.ground = this.hit.y; p.level = here && this.hit.y - map.terrain(o.x, o.z) > 1.4 ? 1 : 0; p.heading = p.face = p.th = o.heading; p.anim = p.act = o.anim; p.character = o.character ?? ''; p.hailing = o.hailing ?? false; p.temper = 0.6; p.job = Job.Game; p.begin(Do.Stand);
     this.people.push(p); this.byId.set(p.id, p); return p.id;
   }
 

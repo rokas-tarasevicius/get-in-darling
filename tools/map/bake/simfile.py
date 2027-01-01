@@ -1,6 +1,6 @@
 """Step 9. sim.blt: everything the game needs to know about London, in one file read once at the start."""
 from __future__ import annotations
-import json, math
+import json, math, subprocess
 from collections import defaultdict
 import numpy as np
 import shapely
@@ -8,7 +8,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point
 from .blt import Blt
 from .carriageway import arclen
-from .common import OUT, TILE, Timer, load, playable_polygon, view_polygon
+from .common import OUT, REPO, TILE, Timer, load, playable_polygon, view_polygon
 from .heights import GRID, get
 from .decks import level_of
 from .lanes import simplify3
@@ -182,5 +182,7 @@ def run(area: str = "zone1") -> None:
     kept = {id(s): k for k, s in enumerate(st)}; f.meta["routes"] = [dict(ref=r["ref"], to=r["to"], night=r["night"], steps=[eid[i] * 2 + (d < 0) for i, d in r["steps"] if i in eid], stops=[kept[id(S["stops"][k])] for k in r["stops"] if id(S["stops"][k]) in kept]) for r in load(f"routes_{area}")]
     with Timer("compress"): n = f.write(OUT / "sim.blt", compact=True); sizes = sorted(((len(__import__("zlib").compress(d, 3)), k) for d, k in zip(f.data, [k for k, v in f.arrays.items() if v[1]])), reverse=True)
     print(f"  sim.blt {n / 1e6:.2f} MB: " + ", ".join(f"{k} {v / 1000:.0f}K" for v, k in sizes[:12])); print(f"  nodes {len(nodes)} edges {len(order)} lanes {len(lo)} links {len(ko)} solids {len(rings)}+{len(po)}+{len(wa)} parked {len(pk)} places {len(f.meta['places'])}", "unplaced:" if lost else "", lost)
+    # What the game loads is cut from it: the roads of the whole city, and the ground square by square.
+    subprocess.run(["node", "tools/run.mjs", "tools/map/cut.ts", str(OUT.resolve())], cwd=REPO, check=True)
     man = dict(version="1", area=area, tiles=[dict(i=i, j=j, bytes=d["bytes"], buildings=d["buildings"]) for (i, j), d in sorted(D.items())], heroes=heroes(B, T, view))
     (OUT / "manifest.json").write_text(json.dumps(man, separators=(",", ":")))

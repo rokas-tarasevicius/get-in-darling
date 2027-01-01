@@ -21,8 +21,8 @@ export function Title(): JSX.Element {
     if (ui.device.peek() !== 'touch') ui.root.querySelector<HTMLElement>(confirm ? '.restart [data-first]' : '.title [data-first]')?.focus();
   }, [confirm]);
   const last = saves.find((x) => x.auto) ?? saves[0], gone = useRef(false);
-  useEffect(() => { if (!chosen || !loading.ready || gone.current) return; gone.current = true; if (ui.actions.start(chosen) === false) { gone.current = false; setChosen(null); } }, [chosen, loading.ready]);
-  const go = (what: Start): void => { if (!chosen) setChosen(what); };
+  useEffect(() => { if (!chosen || !loading.ready || gone.current) return; gone.current = true; if (ui.actions.start(chosen) === false) { gone.current = false; setChosen(null); s.chosen.value = false; } }, [chosen, loading.ready]);
+  const go = (what: Start): void => { if (!chosen) { setChosen(what); s.chosen.value = true; } };
   const spare = ['no shifts yet', 'first', 'second', 'third'];
   return <div class="title" data-scope>
     <Backdrop />
