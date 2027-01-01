@@ -2,7 +2,7 @@
 <html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <meta name="kept" content='{"id":"2b6cc81459","of":{"audio/sfx/":"9ccade6987","audio/voice/index.json":"2fd4c019cf","map/LICENCE.txt":"5a07cfe4ae","map/beyond/":"cf9f87426a","map/cards/":"a73d85e209","map/distance.blt":"d64ec021a5","map/far.blt":"ceea3b7925","map/fronts/":"6411990394","map/manifest.json":"0f827a7ea1","map/plain/":"6fdcc39191","map/sim.blt":"c9a9311b34","map/tiles/":"8c2849da7b","models/landmarks/":"37510b7164","models/people/":"7f6dfb815f","models/river/":"7ca489bce5","models/vehicles/":"92da71e368","textures/city/":"e82b638534","textures/floor/":"262b905f41","textures/signs/":"b6065ec046","textures/skins/":"195e706d79"}}' />
+    <meta name="kept" content='{"id":"14cb65dbb5","of":{"audio/sfx/":"9ccade6987","audio/voice/index.json":"2fd4c019cf","map/LICENCE.txt":"5a07cfe4ae","map/beyond/":"cf9f87426a","map/cards/":"a73d85e209","map/distance.blt":"d64ec021a5","map/far.blt":"ceea3b7925","map/fronts/":"6411990394","map/manifest.json":"0f827a7ea1","map/plain/":"6fdcc39191","map/sim.blt":"c9a9311b34","map/sim/":"91fac6cfcf","map/tiles/":"8c2849da7b","models/landmarks/":"37510b7164","models/people/":"7f6dfb815f","models/river/":"7ca489bce5","models/vehicles/":"92da71e368","textures/city/":"e82b638534","textures/first/":"24949a7f5f","textures/floor/":"262b905f41","textures/signs/":"b6065ec046","textures/skins/":"195e706d79"}}' />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Get In, Darling · Drive a London black cab for a year</title>
     <link rel="canonical" href="https://get-in-darling.vercel.app/" />
@@ -48,22 +48,22 @@
         var old = 'This browser is older than the cab. Chrome, Edge, Firefox or Safari from the last few years will do it.';
         function dated(e) { return e && e.name === 'SyntaxError'; } // it cannot even read the program
         addEventListener('bl-load-failed', function (e) { waiting = !dated(e.detail); say(waiting ? 'Part of the game didn’t arrive. Check your connection and try again.' : old); });
-        addEventListener('error', function (e) { if (dated(e.error)) say(old); else if (e.target && e.target.tagName === 'SCRIPT') { waiting = true; say('The line went dead before we had even set off. Check your connection, then turn the key again.'); } }, true);
+        addEventListener('error', function (e) { if (dated(e.error)) say(old); else if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module' /* ours: whoever blocks the counter of visits can drive all the same */) { waiting = true; say('The line went dead before we had even set off. Check your connection, then turn the key again.'); } }, true);
         // Back on the line: nobody has to press anything.
-        addEventListener('online', function () { if (waiting) location.reload(); });
+        addEventListener('online', function () { if (waiting && document.getElementById('hello')) location.reload(); });
         addEventListener('load', function () { if (!('noModule' in HTMLScriptElement.prototype)) say(old); });
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-1LKOix76.js"></script>
+    <script type="module" crossorigin src="./assets/index-CDcYM9ii.js"></script>
     <link rel="preload" as="style" crossorigin href="./assets/main-C5z0qojt.css" />
-    <link rel="modulepreload" crossorigin href="./assets/main-BJAEitkl.js" />
-    <link rel="modulepreload" crossorigin href="./assets/prepare-De-BrSab.js" />
-    <link rel="modulepreload" crossorigin href="./assets/city-view-s4Vvtv1G.js" />
-    <link rel="modulepreload" crossorigin href="./assets/traffic-BdnbDxh2.js" />
-    <link rel="modulepreload" crossorigin href="./assets/patches-CD_8dPFG.js" />
-    <link rel="modulepreload" crossorigin href="./assets/people-Dn_-DLC3.js" />
+    <link rel="modulepreload" data-first crossorigin href="./assets/main-7BWzHhUR.js" />
+    <link rel="modulepreload" crossorigin href="./assets/prepare-BAKjHFVL.js" />
+    <link rel="modulepreload" crossorigin href="./assets/city-view-CksOBbb8.js" />
+    <link rel="modulepreload" crossorigin href="./assets/traffic-C6RSwNZq.js" />
+    <link rel="modulepreload" crossorigin href="./assets/patches-YJQEb7sJ.js" />
+    <link rel="modulepreload" crossorigin href="./assets/people-HvRvn6JJ.js" />
     <link rel="modulepreload" crossorigin href="./assets/all-L3uM8zb1.js" />
-    <script>try{var k=document.querySelector('meta[name="kept"]'),i=k&&JSON.parse(k.content).id;if(!/[?&](shot|fixture)\b/.test(location.search)&&(!i||localStorage.getItem('get-in-darling.kept')!==i))["./map/sim.blt","./map/manifest.json"].forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=u;document.head.append(l)})}catch(e){}</script>
+    <script>try{var q=location.search,s='get-in-darling',k=document.querySelector('meta[name="kept"]'),i=k&&JSON.parse(k.content).id,had=localStorage.getItem(s+'.kept'),ask=function(u,p){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(p)l.fetchPriority=p;l.href=u;document.head.append(l)};if(!/[?&](shot|fixture)\b/.test(q)&&(!i||had!==i)){["./map/sim/core.blt","./map/manifest.json"].forEach(function(u){ask(u)});if(!had&&!localStorage.getItem(s+'.where')&&!/[?&](at|shift|ride|bot|time|month|weather|q)\b/.test(q)){var gone=0,left=[].filter.call(document.querySelectorAll('link[data-first],link[as=style],link[as=font]'),function(l){return!performance.getEntriesByName(l.href).length}),n=left.length,go=function(){if(gone++)return;["./textures/city/materials.json","./textures/city/print.json","./textures/city/rooms.json","./map/sim/8_5.blt","./map/sim/8_6.blt","./map/sim/9_5.blt","./map/sim/7_5.blt","./map/sim/7_6.blt","./map/sim/9_4.blt","./map/sim/8_4.blt","./map/sim/9_6.blt","./map/tiles/2_1.blt","./map/tiles/1_1.blt","./map/tiles/2_0.blt","./map/tiles/1_0.blt","./map/tiles/2_2.blt","./map/tiles/1_2.blt","./map/tiles/3_1.blt","./map/tiles/3_0.blt","./map/tiles/3_2.blt","./map/tiles/0_1.blt","./map/tiles/0_0.blt","./map/tiles/2_-1.blt","./map/tiles/1_-1.blt","./map/tiles/0_2.blt","./map/tiles/3_-1.blt","./map/tiles/2_3.blt","./map/tiles/1_3.blt","./map/tiles/0_-1.blt","./map/tiles/0_3.blt","./models/landmarks/south-bank-lion.json","./models/landmarks/south-bank-lion-far.glb","./models/landmarks/st-thomas.json","./models/landmarks/st-thomas-far.glb","./models/landmarks/palace-of-westminster.json","./models/landmarks/palace-of-westminster-far.glb","./models/landmarks/london-eye.json","./models/landmarks/london-eye-far.glb","./models/landmarks/county-hall.json","./models/landmarks/county-hall-far.glb","./models/landmarks/elizabeth-tower.json","./models/landmarks/elizabeth-tower-far.glb","./map/plain/-2_-1.blt","./map/plain/-2_0.blt","./map/plain/-2_1.blt","./map/plain/-2_2.blt","./map/plain/-1_-2.blt","./map/plain/-1_-1.blt","./map/plain/-1_0.blt","./map/plain/-1_1.blt","./map/plain/-1_2.blt","./map/plain/-1_3.blt","./map/plain/-1_4.blt","./map/plain/0_-2.blt","./map/plain/0_-1.blt","./map/plain/0_0.blt","./map/plain/0_1.blt","./map/plain/0_2.blt","./map/plain/0_3.blt","./map/plain/0_4.blt","./map/plain/1_-1.blt","./map/plain/1_0.blt","./map/plain/1_1.blt","./map/plain/1_2.blt","./map/plain/2_0.blt","./map/plain/2_1.blt","./textures/city/alb/128.ktx2","./textures/city/nrm/128.ktx2","./textures/city/rooms/128.ktx2","./textures/first/leaves.webp","./textures/first/macro.webp","./textures/first/print.webp","./textures/first/screens.webp"].forEach(function(u){ask(u,'low')});["./assets/map-worker-BDYevNT7.js","./assets/worker-aSupG7Qf.js"].forEach(function(u){fetch(u,{priority:'low'}).then(function(r){return r.blob()}).catch(function(){})})};left.forEach(function(l){l.onload=l.onerror=function(){if(!--n)go()}});if(!n)go();if(!document.createElement('link').relList.supports('modulepreload'))addEventListener('load',go)}}}catch(e){}</script>
   </head>
   <body>
     <canvas id="view" role="img" aria-label="London, seen from the cab"></canvas>
